@@ -2,7 +2,7 @@
 
 These are the native integer and floats available in LLVM. In LLVM the size of the
 integers can be any bit width from 1 to 8,388,608 bits. For performance reasons
-a builtin LLVM integer type only exists when it is used in the program.
+the built-in LLVM numeric symbols only exists when they are used in the program.
 
    Type          | # bits                     | Description
   :------------- |:-------------------------- |:----------------
@@ -27,16 +27,19 @@ cryptographically-signed for security.
 
 ## Integers
 
-Integers are stored as 2's compliment in the endian order of the target machine.
-If the target machine has a different endian order from the source machine, then
-the source machine may emulate the target's endian order for the purpose of
-compile-time execution.
+A `__i<N>` a `<N>` bit integer number. This type does not denote that they
+are signed or unsigned, this is based on the operator being used on it.
+
+Signed integers are stored as 2's compliment in the endian order of the target
+machine. If the target machine has a different endian order from the source
+machine, then the source machine may emulate the target's endian order for the
+purpose of compile-time execution.
 
 A `__ip` is an integer sized to hold a pointer, it can be used for pointer
-tagging. However casting between `__ip` and `__ptr` may not work on all
-operating systems and the casting implies the loss of pointer-providence.
+tagging. However casting between `__ip` and `__ptr` may not work on all CPUs and
+operating systems and casting implies the loss of pointer-providence.
 
-A `__is` is an integer sized to hold an offset compatible with
+A `__is` is an signed integer sized to hold an offset compatible with
 pointer-arithmetic.
 
 A `__ia` is an integer that can be used as the operands on a wide multiply CPU

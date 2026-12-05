@@ -124,6 +124,8 @@ add_library(hk_objects OBJECT
     "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer/token.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer/tokenizer.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer/tokenizer.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/token.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenizer.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/base32.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/base32.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/command_line.cpp"

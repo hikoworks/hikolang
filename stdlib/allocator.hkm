@@ -1,31 +1,27 @@
 
 
-module std.allocator_intf
-import raw_ptr
+module std.allocator
 
-interface allocator_intf {
-    class allocate_r {
-        var ptr : __builtin_pointer
-        var size : __builtin_size
-    }
-
+@dynamic
+struct allocator {
     /** Allocate bytes.
      *
      * @param size The minimum number of bytes to reserve.
      * @return A allocation object with the pointer and the size that was
      *         allocated.
      */
-    fn allocate(size : __builtin_size) -> allocate_r
+    @dynamic
+    fn allocate(size : __is) -> (:__ptr, :__is) = abstract
 
     /** Allocate object.
      *
      * @param T type of the object.
      * @return A pointer to an non-constructed object.
      */
-    fn allocate(T : type) -> raw_prt[T]
+    fn allocate(T : type) -> &move T
     {
-        var a = allocate(sizeof(T))
-        return raw_ptr(a)
+        try (a, _) = allocate(sizeof(T))
+        return make_move_ref(a, T, 0)
     }
 
     /** Allocate object.
@@ -33,10 +29,11 @@ interface allocator_intf {
      * @param T type of the object.
      * @return A pointer to an non-constructed object.
      */
-    fn allocate(T : type) -> span[T]
+    fn allocate(T : type, n : __is) -> span[T]
     {
-        var a = allocate(sizeof(T) * size)
-        return span(a.ptr, a.size / sizeof(T))
+        try (a, actual_size) = allocate(sizeof(T) * n)
+        actual_n = actual_size / sizeof(T)
+        return span[T](a, actual_n)
     }
 
     /** Deallocate an allocation.
@@ -47,16 +44,17 @@ interface allocator_intf {
      *             to quickly find the allocation to remove. If size is zero,
      *             the deallocation will be slow.
      */
-    fn deallocate(ptr : __builtin_pointer, size : __builtin_size)
+    @dynamic
+    fn deallocate(ptr : __ptr, size : __is) = abstract
 
-    fn deallocate(ptr : raw_ptr)
+    fn deallocate(o : &move)
     {
-        return deallocate(ptr.raw(), sizeof(ptr.value_type))
+        return deallocate(make_ptr(o), sizeof(o))
     }
 
     fn deallocate(s : span)
     {
-        return deallocate(s.data().raw(), sizeof(s.value_type) * s.size())
+        return deallocate(s.ptr(), sizeof(s.value_type) * s.size())
     }
 }
 
