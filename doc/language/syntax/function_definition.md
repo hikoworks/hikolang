@@ -28,6 +28,7 @@ _function-definition_ :=\
 
 _constraint_ :=\
       [_attribute_]\
+    __|__ `require` `(` [_expression_] `)`\
     __|__ `expect` `(` [_expression_] `)`\
     __|__ `pre` `(` [_expression_] `)`\
     __|__ `post` `(` [_expression_] `)`

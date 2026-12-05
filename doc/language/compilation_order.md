@@ -29,7 +29,6 @@ compilation flags.
 
  - Inserts missing semicolons
  - Replace superscript numbers with power operator `**` and normal numbers
- - Replace documentation-comments with `@doc()` attributes
 
 
 ## 2. Parsing and Initial Elaboration

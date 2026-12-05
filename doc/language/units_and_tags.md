@@ -9,31 +9,35 @@ operations between values are meaningful.
 The unit system is based on three related concepts: **units**, **domains**, and
 **domain vectors**.
 
+
 ## Units
 
 A unit describes a quantity and its relationship to a base representation. For
 example, the standard SI units can be declared as:
 
-```text
-.std.unit = enum {
-    SI
-    @domain(SI, 0) s
-    @domain(SI, 1) m
-    @domain(SI, 2) kg
+```rust
+enum unit {
+    @prefix(k, 10³)
+    @domain si
+
+    @prefix @base(si) s
+    @prefix @base(si) m
+    @prefix @base(si, kg) g
 }
 ```
 
 Additional units can then be defined in terms of existing units:
 
-```text
-.std.unit = enum {
-    @unit(1000.0 m) km
+```rust
+@extend
+enum unit {
+    @unit(1000 m) km
     @unit(3600.0 s) h
 }
 ```
 
 The declaration of `km` states that one kilometer is one thousand meters.
-Similarly, one hour is three thousand six hundred seconds.
+Similarly, `1` hour is `3600.0` seconds.
 
 Units can be combined using multiplication, division, and integer powers.
 Consequently, compound units such (force in Newton) as meters per second or
@@ -55,24 +59,24 @@ dimensions in other domains.
 
 The full SI domain, for example, contains the seven SI base dimensions:
 
-```text
-.std.unit = enum {
-    SI
-    @domain(SI, 0) s
-    @domain(SI, 1) m
-    @domain(SI, 2) kg
-    @domain(SI, 3) A
-    @domain(SI, 4) K
-    @domain(SI, 5) mol
-    @domain(SI, 6) cd
+```rust
+enum unit {
+    @domain si
+    @prefix @base(si) s
+    @prefix @base(si) m
+    @prefix @base(si, kg) g
+    @prefix @base(si) A
+    @prefix @base(si) K
+    @prefix @base(si) mol
+    @prefix @base(si) cd
 }
 ```
 
 The positions in the domain identify dimensions. An exponent associated with a
 position describes how many times that dimension occurs in a unit expression.
 
-For example: `m` has the SI dimension vector: `SI(0,1,0,0,0,0,0)`. While: `m/s`
-has: `SI(-1,1,0,0,0,0,0)`.
+For example: `m` has the dimension vector: `(0,1,0,0,0,0,0)`. While: `m/s`
+has: `(-1,1,0,0,0,0,0)`.
 
 The first position represents seconds and the second represents meters, so `m/s`
 contains one meter dimension and minus one second dimension.
@@ -80,12 +84,17 @@ contains one meter dimension and minus one second dimension.
 Domains are independent. This is important because not every quantity
 represented by a unit needs to belong to the same system of dimensions.
 
+Internally however, the compiler will merge all domains into a single dimension
+vector. Each dimension of each domain is assigned a unique position in the
+merged vector.
+
 For example, a screen can have its own domain:
 
-```text
-.std.unit = enum {
-    screen
-    @domain(screen, 0) px
+```rust
+@extend
+enum unit {
+    @domain screen
+    @base(screen) px
 }
 ```
 > [!note]
@@ -94,14 +103,11 @@ For example, a screen can have its own domain:
 
 
 A screen density expressed as pixels per meter (`px/m`) then has two independent
-components:
+components: `(0,-1,0,0,0,0,0,1)`
 
-```text
-screen(1) * SI(0,-1,0,0,0,0,0)
-```
-
-The `screen` dimension does not interact with the `SI` dimensions. This allows
-the type system to distinguish pixels from physical length while still allowing
+The `screen` dimension does not interact with the `SI` dimensions, even though
+they are both part of the same merged dimension vector. This allows the type
+system to distinguish pixels from physical length while still allowing
 them to participate in ordinary unit algebra.
 
 
@@ -110,19 +116,19 @@ them to participate in ordinary unit algebra.
 A **domain vector** is the normalized representation of the dimensions belonging
 to one domain.
 
-For the SI domain: `SI(0,1,0,0,0,0,0)` represents length, while:
-`SI(-1,1,0,0,0,0,0)` represents velocity.
+For the SI domain: `(0,1,0,0,0,0,0)` represents length, while:
+`(-1,1,0,0,0,0,0)` represents velocity.
 
 A complete unit expression can contain vectors from multiple domains. Such an
 expression is therefore represented as a collection of domain vectors.
 
-For example: `px/inch` can be reduced to: `screen(1) * SI(0,-1,0,0,0,0,0)`.
+For example: `px/inch` can be reduced to: `(0,-1,0,0,0,0,0,1)`.
 Notice how`px/inch` and `px/m` are reduced to the same domain vector.
 
 The scalar conversion factor is kept separately. Thus the complete normalized
 representation consists of: conversion factor + domain vectors.
 
-For example, `55 km/h` is converted to: `15.2778 × SI(-1,1,0,0,0,0,0)`.
+For example, `55 km/h` is converted to: `15.2778 × (-1,1,0,0,0,0,0)`.
 
 The names `km` and `h` are no longer relevant after normalization. Only their
 conversion factor and dimensions remain.
@@ -154,8 +160,9 @@ give a value a nominal tag.
 
 A tag is declared using `@tag`:
 
-```text
-.std.unit = enum {
+```rust
+@extend
+enum unit {
     @tag my_tag
 }
 ```
@@ -163,15 +170,16 @@ A tag is declared using `@tag`:
 A tag is a unit in its own domain with a single dimension and a conversion
 factor of one. Consequently: `#my_tag` has the domain vector: `my_tag(1)`.
 
-Tags use exactly the same algebra as other units. Applying the inverse tag gives
-an exponent of `-1`: `#-my_tag`. The two cancel when combined: `#my_tag
-#-my_tag` resulting in the scalar value.
+Tags use exactly the same algebra as other units, adding a exponent to the
+domain vector. Applying the inverse tag gives an exponent of `-1`: `#-my_tag`.
+The two cancel when combined: `#my_tag #-my_tag` resulting in the scalar
+value.
 
 This allows units to be used not only for physical measurements, but also as
 lightweight nominal constraints on values. For example:
 
-```text
-foo = fn(flag : bool #my_tag) {
+```rust
+fn foo(flag : bool #my_tag) {
     if (flag) {   // tagged values, can still be used as scalars.
         return 42
     } else {
@@ -189,8 +197,8 @@ Because tags do not have a conversion-factor like units do, a tagged value can
 still be used as a scalar. So a tagged value can be passed to a function that
 does not constrain on that tag.
 
-```text
-bar = fn(flag : bool) {
+```rust
+fn bar(flag : bool) {
   ...
 }
 
@@ -209,22 +217,19 @@ domain vectors.
 
 For example, these values all represent the same dimension:
 
-```text
+```rust
 20.0 #(km/h)
 5.0 #(m/s)
 300.0 #(m/min)
 ```
 
-Their scalar representations are different, but their domain vector is the same:
-
-```text
-SI(-1,1,0,0,0,0,0)
-```
+Their scalar representations are different, but their domain vector is the
+same: `(-1,1,0,0,0,0,0)`
 
 Therefore a function declared as:
 
-```text
-distance = fn(speed : f64 #(m/s), duration : f64 #s) {
+```rust
+fn distance(speed : f64 #(m/s), duration : f64 #s) {
     return speed * duration
 }
 ```

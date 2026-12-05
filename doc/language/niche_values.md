@@ -73,7 +73,7 @@ niche-mask, even if that object's types does not expose an explicit niche-mask
 itself.
 
 ```rust
-enum {
+enum foo {
     a(int[0...127])
     b(int[0...127])
 }

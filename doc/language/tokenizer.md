@@ -1,13 +1,16 @@
 # Tokenizer
 
 ## Character Set
+
 A source code file is encoded in UTF-8. The following limitations apply and
 violations are reported as errors:
  - The source code file must only contain valid UTF-8 sequences.
  - The encoded characters must be valid Unicode characters.
  - The source code file must not contain any null characters (U+0000).
 
+
 ## Line directive
+
 The tokenizer keeps track of the path, file name, line number and column of each token.
 Since source code files may be generated, the tokenizer should use the original template
 file name and line number. This is done through the use of a line directive.
@@ -17,55 +20,9 @@ file name and line number. This is done through the use of a line directive.
 This line directive must be located at the start of the line. The line directive is used to set the path,
 file name, line number of the next line.
 
-## scramble directive
-The tokenizer supports a scramble directive that can be used to scramble the source code.
-
-`#scramble` [_integer_literal_](syntax/integer_literal.md)
-
-This scramble directive must be located at the start of the line. The scramble directive is used to
-set the _key_ used for scrambling the source code from the next line onwards.
-
-The scramble directive must appear after the prologue. The tool that scrambles the source code
-will place the `#scramble` directive directly after the prologue, and before the first line of code.
-
-> [INFO]
-> The prologue is the part of the file that contains the `module` and `import` directives.
-
-### Scramble algorithm
-The scamble algorithm is handled by the tokenizer. Since the tokenizer works on a stream of
-unicode code-points, the scramble algorithm will scramble the codepoints in the stream.
-
-To allow scrambled source code to be loaded in an editor, the UTF-8 encoding should remain valid,
-and the characters should remain visible characters. Therefor we only scramble the ASCII visible
-characters in range U+0021 to U+007E.
-
-The following algorithm is used to scramble each characters after the vertical-space character
-after the `#scramble` directive:
-
-```cpp
-char32_t scramble(char32_t c, uint32_t &key) {
-    if (key != 0) {
-        if (c >= '!' and c <= '~') {
-            // Basically a caesar cipher with a rotating key.
-            c -= '!';
-            c += key & 0xff;
-            c %= '~' - '!' + 1;
-            c += '!';
-        }
-
-        // Use xorshift32 to schedule the key.
-        // This algorithm ensures that the key will not become zero.
-        key ^= key << 13;
-        key ^= key >> 17;
-        key ^= key << 5;
-    }
-
-    return c;
-}
-```
-
 
 ## Tokens
+
 The following is a list of all the tokens that are used in the language:
  - *identifier* - A name that is used to identify a variable, function, namespace, type or keyword.
  - *string* - A string literal, enclosed in double quotes. The string can contain escape sequences.
@@ -79,7 +36,9 @@ The following is a list of all the tokens that are used in the language:
  - *end-of-statement* - A virtual token that is used to mark the end of a statement.
  - *whitespace* - A character used to separate tokens. Whitespace are not considered tokens.
 
+
 ### Identifiers
+
 Identifiers are used to name variables, functions, namespaces, types and
 keywords.
 
@@ -87,6 +46,7 @@ Identifiers follow the Unicode UAX #31 (Unicode Identifier and Syntax)
 rules for identifiers. Identifiers are case sensitive. The following characters
 are added to ID_Start:
  - `_` UNDERSCORE
+ - `$` DOLLAR SIGN
  - `°` DEGREE SIGN: This is used for units like °C and °F, or ° (angle).
 
 For security purposes, it is a reportable error when an identifier violates the
@@ -103,7 +63,9 @@ identifiers are compared in NFC form.
 Identifier that include a double underscore `__` are reserved for the language
 implementation.
 
+
 ### Strings
+
 Strings are enclosed in double quotes `"` and can contain escape sequences.
 Strings can be empty, and can contain any valid Unicode character except for
 a non-escaped `"` character.
@@ -122,15 +84,20 @@ For example:
  - `r"he""o"` - A raw string that contains the text `he"o`.
  - `r""""` - A raw string that contains the text `"`.
 
+
 ### Characters
+
 Characters are enclosed in single quotes `'` it contains a single character,
 this single character may be an escape sequence. See the section on escape
 sequences in Strings for more information.
 
+
 ### Backticks
+
 Backticks `\`` are used to enclose...
 
 ### Escape Sequences
+
 Escape sequences are used to represent characters that are not easily typed.
 
 The following escape sequences are supported:
@@ -153,7 +120,9 @@ The following escape sequences are supported:
 Strings are stored in UTF-8 format without normalization, after unescaping the
 escape sequences.
 
+
 ### Integers
+
 Integers are whole numbers that can be positive or negative. Integers can be
 of the following formats:
  - `[+-]?[0-9']+` - Decimal format.
@@ -164,7 +133,9 @@ of the following formats:
 
 The length of the integer literal is unlimited.
 
+
 ### Floats
+
 Floats are numbers that can be positive or negative. Floats can be of the
 following formats:
  - `[+-]?[0-9]+[.][0-9]*([eE][+-]?[0-9]+)?` - Decimal format.
@@ -172,7 +143,9 @@ following formats:
 
 The length of the float literal is unlimited.
 
+
 ### Brackets
+
 Brackets are used to group expressions and to define the scope of blocks of code.
 Brackets can be of the following types:
  - Parentheses `(` `)` - Used to group expressions.
@@ -185,7 +158,9 @@ not closed properly before the end of the file.
 The tokenizer will keep track of the nesting level of brackets for determining
 when to insert the end-of-statement token.
 
+
 ### Operators
+
 Operators are used to perform operations on values.
 
 Operators are the maximum sequence of Pattern_Syntax characters from
@@ -194,7 +169,9 @@ Unicode UAX #31 (Unicode Identifier and Syntax).
 As part of the syntax operators may also be keywords, but not as part of the
 tokenizer.
 
+
 ### Comments
+
 Comments are used to add notes to source code, or to document functionality.
 Comments are not considered tokens. But the text from documentation comments
 is stored with a nearby token in the AST, so that it becomes easy to generate
@@ -215,13 +192,17 @@ Comments come in several forms:
 The comment text itself has a specific format, this is documented in
 documentation.md.
 
+
 ## Whitespace
+
 Whitespace is used to separate tokens. Whitespace is not considered a token.
 
 Whitespace characters are defined by Pattern_White_Space from Unicode UAX #31
 (Unicode Identifier and Syntax).
 
+
 ## Semicolon
+
 Each statement in the source code is ended by a semicolon `;`.
 
 Modern languages have mostly eliminated the need for semicolons at the end
@@ -233,7 +214,9 @@ The following rules are used to handle semicolons `;`:
    * there are tokens on the line that are not terminated with a semicolon `;`, and
    * the bracket stack is empty or its top is a brace `{`.
 
+
 ## Semicolon and comma handling
+
 The semicolon `;` and `,` are used to separate statements, expressions and
 arguments.
 
@@ -258,15 +241,18 @@ The following rules apply to semicolons and commas:
  - A comman `,` or semicolon `;` that directly preceding a closing bracket
    `}`, `]`, `)` or end-of-file is removed.
 
+
 ## Syntactic Sugar
 
 ### super-script integers
+
 The tokenizer will recognise an superscript-integer-literal in the following format:
  - `[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+`
 
 This token is translated into `**` power-operator-token and a normal integer-literal.
 
 This is useful for describing SI-units expressions.
+
 
 ## Errors
 

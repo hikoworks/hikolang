@@ -10,19 +10,22 @@ source files. The hierarchy is completely free-form, and the developer is
 free to organize the files as they see fit.
 
 The compiler will scan the directory hierarchy for every `*.hkm` file, but
-will ignore files and directories that start with a dot `.`.
+will ignore files and directories that start with a dot `.` or underscore `_`.
 
 `*.hkm` files are of three different types:
- - **Application**: A file that declares and contains code for an executable
+ - **Program**: A file that declares and contains code for an executable
    program.
- - **Package**: A file that declares a package for a module hierarchy.
-   Packages can be imported by another repository.
+ - **Library**: A file that declares and contains code for a library that can
+   be used by other programs and libraries, including programs written in
+   other programming languages.
+ - **Package**: A file that declares a package, the top-level of a module
+   hierarchy. Packages can be imported by another repository.
  - **Module**: A file that declares a module that contains code that can be
-   used by other modules, applications, and packages.
+   used by other modules, applications, libraries and packages.
 
 Each repository must have at least one `*.hkm` file that declares itself as
-either a `package` or an `application`. A repository may contain multiple
-packages and applications.
+either a `package`, `library` or `application`. A repository may contain
+multiple packages, libraries and applications.
 
 
 ### Host repository

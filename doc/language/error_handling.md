@@ -28,6 +28,7 @@ Features:
 ## Adding error codes
 
 ```rust
+@extend
 enum error_code {
     out_of_bounds
     @auto_rethrow out_of_memory
@@ -208,7 +209,7 @@ In particular, it does not need to touch the per-thread trace table. This keeps
 the common case of throwing an error as cheap as possible. The initial throw
 always starts with a throw depth of zero:
 
-```asm
+```assembly
         mov edx, imm:<error-code shl 8>
         lea rax, [rip + 0]
         bts rdx, 63
@@ -228,7 +229,7 @@ provides a compact way to distinguish errors from successful values.
 For an error, the error code occupies `RDX[31:8]`. The error-code is only 24
 bits so that a shift right by 8, will allow `jz` to check for a zero error-code.
 
-```asm
+```assembly
         call foo
         test rdx, rdx
         js catch_handlers           ; error-flag == '1'
@@ -266,7 +267,7 @@ is no need to reset or clear the trace table when an error is handled.
 The old error code is preserved during an ordinary rethrow, while the throw ID
 is replaced:
 
-```asm
+```assembly
         mov fs:[throw_table + rcx * 8], rax  ; entry 255 may get clobbered
         add cl, 1
         sbb cl, 0                           ; saturate to 255
@@ -288,7 +289,7 @@ Only the newly accumulated depth needs to survive from the old error. Clearing
 `RDX` down to its low byte achieves this directly, after which the new error
 code and throw ID can be inserted as a complete error value.
 
-```asm
+```assembly
         mov fs:[throw_table + rcx * 8], rax  ; entry 255 may get clobbered
         add cl, 1
         sbb cl, 0                           ; saturate to 255

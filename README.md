@@ -176,7 +176,10 @@ struct my_type {
   $allocator <- std.default_allocator
   x <- ""
 
-  fn __init__() {
+  // The explicit $allocator argument declaration, it to force the function
+  // to take $allocator, since otherwise $allocator is satisfied by the
+  // member variable.
+  fn __init__($allocator) {
     // Copy the $allocator hidden context argument to the instance variable.
     // Since $allocator is used directly, __init__ requires the $allocator
     // argument.

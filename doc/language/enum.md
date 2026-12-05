@@ -29,18 +29,18 @@ integral value greater than the greatest value assigned to any member.
 If the enum has no members, implicit values start at zero.
 
 
-### Reopening members and merging
+### Reopening members and extending enums
 
 If a member declaration has the same name as an existing member,
 it declares that member again. If it specifies a value, that value
-must equal the existing member's value. Its annotations are merged with
+must equal the existing member's value. Its annotations are extended with
 those of the existing member.
 
 ```rust
-enum foo {   // int[0...6]
-    a          // 0
-    b = 5      // 5
-    "c"        // 6
+enum foo {   // automatically determined int[0...6]
+    a        // 0
+    b = 5    // 5
+    c        // 6
 }
 ```
 
@@ -50,22 +50,26 @@ type, and the value has not been used yet.
 
 ```rust
 // The underlying was not specified so the range can grow.
+@extend
 enum foo {   // int[0...7]
-    d          // 7
+    d        // 7
 }
 
-freeze foo
+// This freezes the enum, so the underlying type is now int[0...7].
+tmp = foo()
 
+@extend
 enum foo {
      e = 1      // 1 was not yet used, so can be added.
 }
 ```
 
 A member declaration whose name matches an existing member extends that
-member. Its annotations are merged with the existing member's annotations.
+member. Its annotations are extended with the existing member's annotations.
 If it specifies a value, that value must equal the existing member's value.
 
 ```rust
+@extend
 enum bar {
     a = 1
     // b = 1   ERROR: values must be unique
@@ -122,7 +126,7 @@ enum error_code : __i32 {
 }
 
 // Adding a new error-code
-@merge
+@extend
 enum error_code {
     io_error
 }
@@ -183,13 +187,13 @@ enum unit __i32 {
     @unit(kg m s⁻²) N 
 }
 
-@merge
+@extend
 enum unit {
     screen
     @domain(screen, 0) px
 }
 
-@merge
+@extend
 enum unit {
     @tag my_tag
 }

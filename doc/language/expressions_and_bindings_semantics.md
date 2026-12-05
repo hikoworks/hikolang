@@ -41,7 +41,7 @@ Goals:
    nor do they establish intrinsic immutability or guarantee that a value
    remains unconsumed.
  * **Distinct update semantics.** `<-` uses `__assign__()` to update an existing
-   binding, while `=` uses `__merge__()`. The type defines the supported
+   binding, while `=` uses `__extend__()`. The type defines the supported
    operation and its semantics.
 
 > [!note]

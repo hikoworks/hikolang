@@ -10,51 +10,59 @@ remain unchanged; the update operator determines the operation to perform.
 
 The `<-` and `=` operators determine which operation is called:
 * `<-` calls `__assign__()`.
-* `=` calls `__merge__()`.
+* `=` calls `__extend__()`.
 
 ```rust
 a <- 1.0
 a <- 2.0       // Calls a.__assign__(2.0).
 
 b = 1.0        // Creates a const-restricted binding.
-// b = 2.0     // Error: f64 does not support __merge__().
+// b = 2.0     // Error: f64 does not support __extend__().
 
 fn f(a : *int) {}     // Creates an overload-set.
-fn f(a : *string) {}  // Merges the overload-sets, std.overload_set supports __merge__().
+fn f(a : *string) {}  // Extends the overload-sets, std.overload_set supports __extend__().
 ```
 
 Although both operators introduce or update bindings, their update semantics
-differ. `<-` assigns a new value, while `=` merges a definition or value
+differ. `<-` assigns a new value, while `=` extends a definition or value
 according to the type's semantics.
 
 The operations use binding qualifiers that reflect their permitted access:
 
 ```rust
 fn __assign__(@self self : &, other : &const)
-fn __merge__(@self self : &const, other : &const)
+fn __extend__(@self self : &const, other : &const)
 ```
 
 Consequently, `<-` cannot update a const-restricted binding through
 `__assign__`, because that operation requires unqualified access. The `=`
-operator can invoke `__merge__` through const-restricted access, but only when
+operator can invoke `__extend__` through const-restricted access, but only when
 the type supports merging.
 
-An implementation of `__merge__()` may explicitly remove the const restriction
-from its receiver's access path to perform the merge. Any resulting mutation is
+An implementation of `__extend__()` may explicitly remove the const restriction
+from its receiver's access path to perform the extend. Any resulting mutation is
 authorized by that explicit cast, not by the `=` operator itself. As with other
 explicit qualification casts, the implementation is responsible for ensuring
 that the resulting operations are valid.
 
-Very few types support `__merge__()`, examples that do support it:
+Very few types support `__extend__()`, examples that do support it:
  - Function overload-sets allow new functions to be added.
  - Types allow member functions and member variables, or enum names to be
-   merged.
+   extended.
  - Templated types, functions and global variables also creates an overload-set
    of types, functions and variables.
 
-The semantics of `__assign__()` and `__merge__()` are defined by the type. An
+The semantics of `__assign__()` and `__extend__()` are defined by the type. An
 update is invalid when the required operation is unsupported or its binding
 qualifications cannot be satisfied.
+
+### @extend attribute
+
+For certain types, the `@extend` attribute can be used to indicate that a type
+will be extended. Some types will be extended by default, such as function
+overload-sets, templated types and templated variables. Other types, such as
+enums, structs, require the `@extend` attribute to be specified, otherwise
+it is a compilation error.
 
 
 ### Updating References
@@ -64,7 +72,7 @@ binding qualifier or type annotation. An explicit binding operator that produces
 a reference reseats the existing reference, preserving its qualification. This
 rule takes precedence over the normal `<-` /` =` update dispatch. Otherwise:
  * `<-` calls `__assign__()` on the referenced object, and
- * `=` calls `__merge__()` on the referenced object.
+ * `=` calls `__extend__()` on the referenced object.
 
 ```rust
 a <- 1.0

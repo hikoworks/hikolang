@@ -61,7 +61,7 @@ reverse order of their definitions.
 
 Updating an existing variable does not, by itself, end the lifetime of its
 associated object. The `<-` operator calls `__assign__()`, while `=` calls
-`__merge__()`. These operations determine how the object's value is changed;
+`__extend__()`. These operations determine how the object's value is changed;
 their implementations are responsible for managing the lifetimes of any objects
 they replace or destroy.
 
