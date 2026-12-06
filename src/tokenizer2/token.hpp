@@ -111,6 +111,14 @@ public:
          */
         floating_point,
 
+        /** A documentation comment.
+         *
+         * A documentation comment is a sequence of characters that starts with
+         * `/**` and continues until `*\/`. And it can only appear before a
+         * definition.
+         */
+        doc_comment,
+
         /** An operator.
          *
          * Operators is the largest sequence of characters from the following
@@ -123,7 +131,14 @@ public:
          * Limiting the operators to ASCII characters makes it possible to
          * tokenize based on the byte values.
          */
-        _operator,
+        op,
+
+        /** A directive.
+         *
+         * A directive is a sequence of characters that starts with `#` and
+         * continues until the end of the line.
+         */
+        directive,
 
         /** An error token.
          *
