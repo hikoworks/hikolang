@@ -475,6 +475,15 @@ constexpr auto tokenizer_table_subspan(std::span<tokenizer_instruction, static_c
     return std::span<tokenizer_instruction, 256>(table.data() + static_cast<size_t>(state) * 256, 256);
 }
 
+constexpr auto tokenizer_table_init_optimize(std::span<tokenizer_instruction, static_cast<size_t>(tokenizer_state::tokenizer_state_count) * 256> table)
+{
+    auto num_changes = 0uz;
+
+    
+
+    return num_changes;
+}
+
 constexpr auto tokenizer_table_init()
 {
     auto table = std::array<tokenizer_instruction, static_cast<size_t>(tokenizer_state::tokenizer_state_count) * 256>{};
@@ -504,6 +513,12 @@ constexpr auto tokenizer_table_init()
     tokenizer_table_init_floating_point_exp_hex(tokenizer_table_subspan(table, tokenizer_state::floating_point_exp_hex));
     tokenizer_table_init_floating_point_exp_hex_continue(tokenizer_table_subspan(table, tokenizer_state::floating_point_exp_hex_continue));
     tokenizer_table_init_operator(tokenizer_table_subspan(table, tokenizer_state::_operator));
+
+    auto num_changes = 0uz;
+    do {
+        num_changes = tokenizer_table_init_optimize(table);
+    } while (num_changes != 0);
+
     return table;
 }
 

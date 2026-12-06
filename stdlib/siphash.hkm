@@ -1,0 +1,18 @@
+
+module std.siphash;
+
+fn siphash_round(v02: u64x2, v13: u64x2) -> (u64x2, u64x2)
+{
+    s1_v02 = v02 ^ v13;
+    s1_v13 = v13 <<< u64x2(13, 16);
+
+    s2_v13 = s1_v02 &+ s1_v13;
+    s2_v02 = (s2_v02 <<< u64x2(32,0)).yx;
+
+    s3_v02 = s2_v02 ^ s2_v13;
+    s3_v13 = s2_v13 <<< u64x2(17, 21);
+
+    s4_v13 = s3_v02 &+ s3_v13;
+    s4_v02 = (s4_v02 <<< u64x2(32, 0)).yx;
+    return (s4_v02, s4_v13);
+}
