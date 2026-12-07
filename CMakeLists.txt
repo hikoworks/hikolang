@@ -184,7 +184,6 @@ if(WIN32)
     target_compile_definitions(hk_objects PRIVATE "_UNICODE") # Use Unicode
 endif()
 
-
 # The hic compiler.
 add_executable(hkc)
 target_sources(hkc PRIVATE
@@ -194,6 +193,10 @@ target_sources(hkc PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/options.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/options.hpp"
 )
+
+if (${CMAKE_CXX_COMPILER_ID} MATCHES Clang)
+    target_compile_options(hkc PRIVATE "-fconstexpr-steps=100000000")
+endif()
 
 target_include_directories(hkc PRIVATE "${CMAKE_SOURCE_DIR}/src")
 #target_compile_definitions(hkc PRIVATE ${LLVM_DEFINITIONS})
@@ -213,6 +216,10 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/src/repository/repository_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer/tokenizer_semicolon_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer/tokenizer_tests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenizer_float_tests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenizer_identifier_tests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenizer_integer_tests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenizer_operator_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/defer_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/git_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/interned_string_tests.cpp"
@@ -247,6 +254,10 @@ if(BUILD_TESTING)
     if (NOT WIN32)
         target_compile_options(hktests PRIVATE -fsanitize=address)
         target_link_options(hktests PRIVATE -fsanitize=address)
+    endif()
+
+    if (${CMAKE_CXX_COMPILER_ID} MATCHES Clang)
+        target_compile_options(hktests PRIVATE "-fconstexpr-steps=100000000")
     endif()
 
     add_test(NAME hktests COMMAND hktests)

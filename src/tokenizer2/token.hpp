@@ -4,14 +4,18 @@
 #include <vector>
 #include <string_view>
 
-namespace hk {
+namespace hk2 {
 
 class token {
 public:
     enum class kind_type : uint8_t {
-        /** End of file token.
-         * 
+        /** Nil token
+         *
          * This is used for default initialization.
+         *
+         * Internal to the tokenizer, nil is used as the representation of a
+         * simple token which value will be replaced based on the character
+         * encountered.
          */
         nil = 0,
 
@@ -114,8 +118,8 @@ public:
         /** A documentation comment.
          *
          * A documentation comment is a sequence of characters that starts with
-         * `/**` and continues until `*\/`. And it can only appear before a
-         * definition.
+         * slash-star-star and continues until star-slash. And it can only
+         * appear before a definition.
          */
         doc_comment,
 
@@ -140,8 +144,13 @@ public:
          */
         directive,
 
-        /** An error token.
+        /** An end-of-file token.
          *
+         * The end-of-file token is used to indicate the end of the input.
+         */
+        eof,
+
+        /** An error token.
          */
         error = 255,
     };
@@ -152,7 +161,7 @@ private:
     uint32_t _offset : 32;
 
 public:
-    constexpr token() : _kind(static_cast<uint32_t>(kind_type::eof)), _size(0), _offset(0) {}
+    constexpr token() : _kind(static_cast<uint32_t>(kind_type::nil)), _size(0), _offset(0) {}
 
     constexpr token(kind_type kind, uint32_t size, uint32_t offset) :
         _kind(static_cast<uint32_t>(kind)),
@@ -180,5 +189,6 @@ public:
     }
 };
 
+static_assert(sizeof(token) == 8, "Unexpected token size");
 
 }
