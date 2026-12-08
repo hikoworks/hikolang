@@ -99,6 +99,13 @@
       "configuration": "Release"
     },
     {
+      "name": "x64-windows-rwdi",
+      "displayName": "RelWithDebInfo",
+      "inherits": "targets",
+      "configurePreset": "x64-windows",
+      "configuration": "RelWithDebInfo"
+    },
+    {
       "name": "x64-linux-dbg",
       "displayName": "Debug",
       "inherits": "targets",

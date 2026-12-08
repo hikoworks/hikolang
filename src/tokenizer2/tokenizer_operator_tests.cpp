@@ -97,4 +97,47 @@ TEST_CASE(operators_with_other_tokens_and_whitespace)
 	REQUIRE(result.tokens[1].offset() == 7);
 }
 
+TEST_CASE(plus_and_minus_between_integers_are_operators)
+{
+	auto result = hk2::tokenize("1+ 2 --3");
+	REQUIRE(result.tokens.size() == 5);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::integer);
+	REQUIRE(result.tokens[0].size() == 1);
+	REQUIRE(result.tokens[0].offset() == 0);
+
+    REQUIRE(result.tokens[1].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[1].size() == 1);
+	REQUIRE(result.tokens[1].offset() == 1);
+
+	REQUIRE(result.tokens[2].kind() == hk2::token::kind_type::integer);
+	REQUIRE(result.tokens[2].size() == 1);
+	REQUIRE(result.tokens[2].offset() == 3);
+
+    REQUIRE(result.tokens[3].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[3].size() == 2);
+	REQUIRE(result.tokens[3].offset() == 5);
+
+	REQUIRE(result.tokens[4].kind() == hk2::token::kind_type::integer);
+	REQUIRE(result.tokens[4].size() == 1);
+	REQUIRE(result.tokens[4].offset() == 7);
+
+}
+
+TEST_CASE(slash_operator_is_distinct_from_line_comment)
+{
+	auto result = hk2::tokenize("1 / 2 // comment\n + -");
+	REQUIRE(result.tokens.size() == 5);
+	REQUIRE(result.tokens[1].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[1].size() == 1);
+	REQUIRE(result.tokens[1].offset() == 2);
+	REQUIRE(result.tokens[3].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[3].size() == 1);
+	REQUIRE(result.tokens[3].offset() == 18);
+	REQUIRE(result.tokens[4].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[4].size() == 1);
+	REQUIRE(result.tokens[4].offset() == 20);
+}
+
+
+
 };

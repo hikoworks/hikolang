@@ -59,33 +59,56 @@ enum tokenizer_state : uint8_t {
 constexpr size_t tokenizer_state_size = static_cast<size_t>(tokenizer_state::tokenizer_state_count);
 constexpr size_t tokenizer_table_size = tokenizer_state_size * 256;
 
+/**
+ * A tokenizer instruction encodes the next state, flags, and token kind into a single 32-bit value.
+ * 
+ *  - v[0] : token kind from start character (single byte)
+ *  - v[1] : emit token flag
+ *  - v[2] : start token flag
+ *  - v[3] : advance flag
+ *  - v[15:8] : token kind
+ *  - v[31:16] : next state
+ */
 struct tokenizer_instruction {
-    uint8_t _flags;
-    uint8_t _next_state;
-    uint8_t _token_kind;
+    uint32_t v = 0;
 
-    constexpr static uint8_t emit_token_mask = 0b001;
-    constexpr static uint8_t advance_mask = 0b010;
-    constexpr static uint8_t start_token_mask = 0b100;
+    constexpr static uint32_t emit_token_mask     = 0x0000'0001;
+    constexpr static uint32_t directive_mask      = 0x0000'0002;
+    constexpr static uint32_t start_token_mask    = 0x0000'0004;
+    constexpr static uint32_t eof_mask            = 0x0000'0008;
+    constexpr static uint32_t advance_mask        = 0x0000'0010;
 
-    constexpr tokenizer_instruction() : _next_state(0), _flags(0), _token_kind(0)  {}
+    constexpr static uint32_t kind_from_char_mask = 0x0000'0020;
+
+    constexpr tokenizer_instruction() = default;
 
     constexpr tokenizer_instruction(tokenizer_state next_state, char const *flags = "", token::kind_type token_kind = token::kind_type::nil) :
-        _next_state(static_cast<uint8_t>(next_state)),
-        _flags(0),
-        _token_kind(static_cast<uint8_t>(token_kind))
+        v(0)
     {
+        // Next state is pre-shifted by 8 bits, ready to be combined with the character byte.
+        v |= static_cast<uint32_t>(next_state) << 24;
+        v |= static_cast<uint32_t>(token_kind) << 8;
+
         for (auto i = 0uz; flags[i] != '\0'; ++i) {
             auto c = flags[i];
             switch (c) {
                 case 'E':
-                    _flags |= emit_token_mask;
+                    v |= emit_token_mask;
                     break;
-                case '+':
-                    _flags |= advance_mask;
+                case 'K':
+                    v |= kind_from_char_mask;
+                    break;
+                case 'D':
+                    v |= directive_mask;
+                    break;
+                case '!':
+                    v |= eof_mask;
                     break;
                 case 'S':
-                    _flags |= start_token_mask;
+                    v |= start_token_mask;
+                    break;
+                case '+':
+                    v |= advance_mask;
                     break;
                 default:
                     throw std::invalid_argument("Invalid flag character");
@@ -95,33 +118,59 @@ struct tokenizer_instruction {
 
     [[nodiscard]] constexpr bool empty() const
     {
-        return _flags == 0 and _next_state == 0 and _token_kind == 0;
+        return v == 0;
     }
 
-    [[nodiscard]] constexpr tokenizer_state next_state() const
+    [[nodiscard]] constexpr bool kind_from_char() const
     {
-        return static_cast<tokenizer_state>(_next_state);
+        return static_cast<bool>(v & kind_from_char_mask);
     }
 
     [[nodiscard]] constexpr bool emit_token() const
     {
-        return static_cast<bool>(_flags & emit_token_mask);
-    }
-
-    [[nodiscard]] constexpr bool advance() const
-    {
-        return static_cast<bool>(_flags & advance_mask);
+        return static_cast<bool>(v & emit_token_mask);
     }
 
     [[nodiscard]] constexpr bool start_token() const
     {
-        return static_cast<bool>(_flags & start_token_mask);
+        return static_cast<bool>(v & start_token_mask);
     }
 
-    [[nodiscard]] constexpr token::kind_type token_kind() const
+    [[nodiscard]] constexpr bool advance() const
     {
-        return static_cast<token::kind_type>(_token_kind);
+        return static_cast<bool>(v & advance_mask);
     }
+
+    [[nodiscard]] constexpr bool directive() const
+    {
+        return static_cast<bool>(v & directive_mask);
+    }
+
+    [[nodiscard]] constexpr bool eof() const
+    {
+        return static_cast<bool>(v & eof_mask);
+    }
+
+    [[nodiscard]] constexpr bool unlikely_operation() const
+    {
+        return static_cast<bool>(v & (emit_token_mask | directive_mask | start_token_mask | eof_mask));
+    }
+
+    [[nodiscard]] constexpr uint16_t next_state() const
+    {
+        return static_cast<uint16_t>(v >> 16);
+    }
+
+    [[nodiscard]] constexpr token::kind_type kind() const
+    {
+        return static_cast<token::kind_type>(static_cast<uint8_t>(v >> 8));
+    }
+
+    constexpr void set_kind(uint8_t c)
+    {
+        v = (v & 0xffff00ff) | (static_cast<uint32_t>(c) << 8);
+    }
+
 
     /** Merge two instructions together and return if changes were made.
      *
@@ -135,28 +184,28 @@ struct tokenizer_instruction {
      * is preserved.
      * 
      */
-    constexpr bool merge(tokenizer_instruction const &other) {
-        auto const old_flags = _flags;
-        // Other may not trigger an operation that conflicts with the current
-        // flags.
-        auto const conflict_mask = (std::bit_floor(_flags) << 1) + 1;
-
-        if (_flags == 0) {
-            assert(_token_kind == 0);
-            _flags |= other._flags;
-            _next_state = other._next_state;
-            _token_kind = other._token_kind;
-            return _flags != old_flags;
-        
-        } else if ((other._flags & conflict_mask) == 0) {
-            _flags |= other._flags;
-            _next_state = other._next_state;
-            return _flags != old_flags;
-
-        } else {
-            return false;
-        }
-    }
+    //constexpr bool merge(tokenizer_instruction const &other) {
+    //    auto const old_flags = _flags;
+    //    // Other may not trigger an operation that conflicts with the current
+    //    // flags.
+    //    auto const conflict_mask = (std::bit_floor(_flags) << 1) + 1;
+//
+    //    if (_flags == 0) {
+    //        assert(_token_kind == 0);
+    //        _flags |= other._flags;
+    //        _next_state = other._next_state;
+    //        _token_kind = other._token_kind;
+    //        return _flags != old_flags;
+    //    
+    //    } else if ((other._flags & conflict_mask) == 0) {
+    //        _flags |= other._flags;
+    //        _next_state = other._next_state;
+    //        return _flags != old_flags;
+//
+    //    } else {
+    //        return false;
+    //    }
+    //}
 };
 
 
@@ -178,7 +227,7 @@ constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> t
 {
     tokenizer_table_init_any(table, tokenizer_state::error, "S+");
 
-    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::eof};
+    table['\0'] = {tokenizer_state::idle, "!"};
 
     table[' '] = {tokenizer_state::idle, "+"};
     table['\t'] = {tokenizer_state::idle, "+"};
@@ -194,7 +243,6 @@ constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> t
     table['-'] = {tokenizer_state::plus_minus, "S+"};
     table['/'] = {tokenizer_state::slash, "S+"};
     table['*'] = {tokenizer_state::op, "S+"};
-    table['/'] = {tokenizer_state::op, "S+"};
     table['%'] = {tokenizer_state::op, "S+"};
     table['^'] = {tokenizer_state::op, "S+"};
     table['&'] = {tokenizer_state::op, "S+"};
@@ -258,14 +306,14 @@ constexpr void tokenizer_table_init_directive(std::span<tokenizer_instruction, 2
 {
     tokenizer_table_init_any(table, tokenizer_state::idle, "+");
 
-    table['\f'] = {tokenizer_state::idle, "E", token::kind_type::directive};
-    table['\r'] = {tokenizer_state::idle, "E", token::kind_type::directive};
-    table['\n'] = {tokenizer_state::idle, "E", token::kind_type::directive};
+    table['\f'] = {tokenizer_state::idle, "D", token::kind_type::directive};
+    table['\r'] = {tokenizer_state::idle, "D", token::kind_type::directive};
+    table['\n'] = {tokenizer_state::idle, "D", token::kind_type::directive};
 }
 
 constexpr void tokenizer_table_init_punctuation(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::nil);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "KE");
 }
 
 constexpr void tokenizer_table_init_plus_minus(std::span<tokenizer_instruction, 256> table)
@@ -325,15 +373,17 @@ constexpr void tokenizer_table_init_line_comment(std::span<tokenizer_instruction
 {
     tokenizer_table_init_any(table, tokenizer_state::line_comment, "+");
 
-    table['\f'] = {tokenizer_state::idle, "+"};
-    table['\n'] = {tokenizer_state::idle, "+"};
-    table['\r'] = {tokenizer_state::idle, "+"};
+    table['\0'] = {tokenizer_state::idle, ""};
+    table['\f'] = {tokenizer_state::idle, ""};
+    table['\n'] = {tokenizer_state::idle, ""};
+    table['\r'] = {tokenizer_state::idle, ""};
 }
 
 constexpr void tokenizer_table_init_slash_star(std::span<tokenizer_instruction, 256> table)
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
+    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['*'] = {tokenizer_state::doc_comment, "+"};
 }
 
@@ -342,6 +392,7 @@ constexpr void tokenizer_table_init_block_comment(std::span<tokenizer_instructio
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
+    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['*'] = {tokenizer_state::block_comment_star, "+"};
 }
 
@@ -349,6 +400,7 @@ constexpr void tokenizer_table_init_block_comment_star(std::span<tokenizer_instr
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
+    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['/'] = {tokenizer_state::idle, "+"};
 }
 
@@ -356,6 +408,7 @@ constexpr void tokenizer_table_init_doc_comment(std::span<tokenizer_instruction,
 {
     tokenizer_table_init_any(table, tokenizer_state::doc_comment, "+");
 
+    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['*'] = {tokenizer_state::doc_comment_star, "+"};
 }
 
@@ -363,6 +416,7 @@ constexpr void tokenizer_table_init_doc_comment_star(std::span<tokenizer_instruc
 {
     tokenizer_table_init_any(table, tokenizer_state::doc_comment, "+");
 
+    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['/'] = {tokenizer_state::doc_comment_end, "+"};
 }
 
@@ -551,6 +605,7 @@ constexpr void tokenizer_table_init_double_quoted_string(std::span<tokenizer_ins
 {
     tokenizer_table_init_any(table, tokenizer_state::double_quoted_string, "+");
 
+    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['"'] = {tokenizer_state::double_quoted_string_end, "+"};
     table['\\'] = {tokenizer_state::double_quoted_string_escape, "+"};
 }
@@ -558,6 +613,8 @@ constexpr void tokenizer_table_init_double_quoted_string(std::span<tokenizer_ins
 constexpr void tokenizer_table_init_double_quoted_string_escape(std::span<tokenizer_instruction, 256> table)
 {
     tokenizer_table_init_any(table, tokenizer_state::double_quoted_string, "+");
+
+    // Any character including eof can be escaped, eof will then be handled in the double_quoted_string state.
 }
 
 constexpr void tokenizer_table_init_double_quoted_string_end(std::span<tokenizer_instruction, 256> table)
@@ -569,6 +626,7 @@ constexpr void tokenizer_table_init_single_quoted_string(std::span<tokenizer_ins
 {
     tokenizer_table_init_any(table, tokenizer_state::single_quoted_string, "+");
 
+    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['\''] = {tokenizer_state::single_quoted_string_end, "+"};
     table['\\'] = {tokenizer_state::single_quoted_string_escape, "+"};
 }
@@ -576,6 +634,8 @@ constexpr void tokenizer_table_init_single_quoted_string(std::span<tokenizer_ins
 constexpr void tokenizer_table_init_single_quoted_string_escape(std::span<tokenizer_instruction, 256> table)
 {
     tokenizer_table_init_any(table, tokenizer_state::single_quoted_string, "+");
+
+    // Any character including eof can be escaped, eof will then be handled in the single_quoted_string state.
 }
 
 constexpr void tokenizer_table_init_single_quoted_string_end(std::span<tokenizer_instruction, 256> table)
@@ -587,6 +647,7 @@ constexpr void tokenizer_table_init_backtick_quoted_string(std::span<tokenizer_i
 {
     tokenizer_table_init_any(table, tokenizer_state::backtick_quoted_string, "+");
 
+    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['`'] = {tokenizer_state::backtick_quoted_string_end, "+"};
     table['\\'] = {tokenizer_state::backtick_quoted_string_escape, "+"};
 }
@@ -594,6 +655,8 @@ constexpr void tokenizer_table_init_backtick_quoted_string(std::span<tokenizer_i
 constexpr void tokenizer_table_init_backtick_quoted_string_escape(std::span<tokenizer_instruction, 256> table)
 {
     tokenizer_table_init_any(table, tokenizer_state::backtick_quoted_string, "+");
+
+    // Any character including eof can be escaped, eof will then be handled in the backtick_quoted_string state.
 }
 
 constexpr void tokenizer_table_init_backtick_quoted_string_end(std::span<tokenizer_instruction, 256> table)
@@ -616,6 +679,7 @@ constexpr void tokenizer_table_init_identifier(std::span<tokenizer_instruction, 
     }
     table['_'] = {tokenizer_state::identifier, "+"};
     table['$'] = {tokenizer_state::identifier, "+"};
+
     for (auto c = 0x80; c <= 0xFF; ++c) {
         table[c] = {tokenizer_state::identifier, "+"};
     }
@@ -646,22 +710,22 @@ constexpr bool tokenizer_table_check(std::span<tokenizer_instruction, tokenizer_
     return true;
 }
 
-constexpr void tokenizer_table_init_optimize(std::span<tokenizer_instruction, tokenizer_table_size> table)
-{
-    auto made_changes = false;
-    do {
-        made_changes = false;
-        for (auto state = uint16_t{0}; state != tokenizer_state_size; ++state) {
-            for (auto c = uint16_t{0}; c != 0x100; ++c) {
-                auto &instruction = table[(state << 8) | c];
-                auto &next_instruction = table[(static_cast<uint16_t>(instruction.next_state()) << 8) | c];
-
-                made_changes |= instruction.merge(next_instruction);
-            }
-        }
-
-    } while (made_changes);
-}
+//constexpr void tokenizer_table_init_optimize(std::span<tokenizer_instruction, tokenizer_table_size> table)
+//{
+//    auto made_changes = false;
+//    do {
+//        made_changes = false;
+//        for (auto state = uint16_t{0}; state != tokenizer_state_size; ++state) {
+//            for (auto c = uint16_t{0}; c != 0x100; ++c) {
+//                auto &instruction = table[(state << 8) | c];
+//                auto &next_instruction = table[(static_cast<uint16_t>(instruction.next_state()) << 8) | c];
+//
+//                made_changes |= instruction.merge(next_instruction);
+//            }
+//        }
+//
+//    } while (made_changes);
+//}
 
 constexpr auto tokenizer_table_init()
 {
@@ -716,7 +780,7 @@ constexpr auto tokenizer_table_init()
 
 constexpr static auto tokenizer_table = tokenizer_table_init();
 
-}
+} // namespace detail
 
 struct tokenize_result {
     /** The vector of tokens extracted from the input string.
@@ -739,73 +803,81 @@ struct tokenize_result {
  *                    for the vector. The default value is 0.25, which means
  *                    that the vector will be allocated with a size of 25% of
  *                    the string length.
- * @param lookahead The number of eof token to append to the end of the vector.
- *                  This is used to allow for lookahead in the parser. The
- *                  default value is 0, which means that no eof tokens will be
- *                  appended.
  * @return A `tokenize_result` containing the vector of tokens and directive offsets.
  */
-[[nodiscard]] constexpr tokenize_result tokenize(std::u8string_view s, double token_ratio = 0.25, size_t lookahead = 0)
+[[nodiscard]] constexpr tokenize_result tokenize(std::u8string_view s, double token_ratio = 0.25)
 {
     auto result = tokenize_result{};
     result.tokens.reserve(static_cast<size_t>(s.size() * token_ratio));
 
-    auto i = uint32_t{0};
-    auto state = detail::tokenizer_state::idle;
-    auto token_start = i;
+    auto state = uint16_t{0};
+    auto const begin = s.data();
+    auto const end = s.data() + s.size();
+    auto p = begin;
+    auto token_start = p;
     while (true) {
-        auto const c = i < s.size() ? s[i] : '\0';
-        auto const table_index = (static_cast<uint16_t>(state) << 8) | static_cast<uint16_t>(c);
-        auto const &instruction = detail::tokenizer_table[table_index];
-
-        if (instruction.emit_token()) {
-            auto const kind = instruction.token_kind();
-
-            switch (kind) {
-            case static_cast<token::kind_type>('\0'):
-                // Unknown token is extracted based on a single character token.
-                assert(i - token_start == 1);
-                result.tokens.emplace_back(static_cast<token::kind_type>(s[token_start]), 1, token_start);
-                break;
-
-            case static_cast<token::kind_type>(' '):
-                // Whitespace is dropped.
-                break;
-
-            case token::kind_type::eof:
-                for (auto count = 0uz; count != lookahead; ++count) {
-                    result.tokens.emplace_back(token::kind_type::nil, 0, i);
-                }
-                result.tokens.shrink_to_fit();
-                return result;
-
-            case token::kind_type::directive:
-                result.directive_offsets.push_back(token_start);
-                break;
-
-            default:
-                result.tokens.emplace_back(kind, i - token_start, token_start);
+        auto const table_index = [=]{
+            if (p < end) [[likely]] {
+                auto const c = *p;
+                return static_cast<uint16_t>(state | c);
+            } else {
+                return static_cast<uint16_t>(state);
             }
-        }
+        }();
 
-        if (instruction.start_token()) {
-            token_start = i;
+        auto const instruction = detail::tokenizer_table[table_index];
+
+        if (instruction.unlikely_operation()) [[unlikely]] {
+            if (instruction.emit_token()) {
+                auto t = token{};
+
+                auto const offset = std::distance(begin, token_start);
+                assert(offset >= 0 and offset < 0x1'0000'0000); // Ensure offset fits in a 32-bit unsigned integer
+                t.set_offset(offset);
+
+                auto const size = std::distance(token_start, p);
+                assert(size >= 0 and size < 0x100'0000); // Ensure size fits in a 24-bit unsigned integer
+                t.set_size(size);
+
+                if (instruction.kind_from_char()) {
+                    t.set_kind(static_cast<token::kind_type>(*token_start));
+                } else {
+                    t.set_kind(instruction.kind());
+                }
+
+                result.tokens.push_back(t);
+            }
+
+            if (instruction.directive()) {
+                auto const offset = std::distance(begin, token_start);
+                assert(offset >= 0 and offset < 0x1'0000'0000); // Ensure offset fits in a 32-bit unsigned integer
+
+                result.directive_offsets.push_back(offset);
+            }
+
+            if (instruction.start_token()) {
+                token_start = p;
+            }
+
+            if (instruction.eof()) {
+                return result;
+            }
         }
 
         // Advance is done after emitting, so that the idle table can be merged
         // in the other tables.
         if (instruction.advance()) {
-            ++i;
+            ++p;
         }
 
         state = instruction.next_state();
     }
 }
 
-[[nodiscard]] constexpr tokenize_result tokenize(std::string_view s, double token_ratio = 0.25, size_t lookahead = 0)
+[[nodiscard]] constexpr tokenize_result tokenize(std::string_view s, double token_ratio = 0.25)
 {
     auto const s8 = std::u8string_view(reinterpret_cast<char8_t const *>(s.data()), s.size());
-    return tokenize(s8, token_ratio, lookahead);
+    return tokenize(s8, token_ratio);
 }
 
 }

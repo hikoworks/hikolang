@@ -144,15 +144,15 @@ public:
          */
         directive,
 
-        /** An end-of-file token.
+        /** An end-of-file error token.
          *
-         * The end-of-file token is used to indicate the end of the input.
+         * The end-of-file error token is used to indicate an unexpected end of input.
          */
-        eof,
+        unexpected_eof_error = 200,
 
         /** An error token.
          */
-        error = 255,
+        error,
     };
 
 private:
@@ -173,6 +173,11 @@ public:
         return static_cast<kind_type>(_kind);
     }
 
+    constexpr void set_kind(kind_type kind)
+    {
+        _kind = static_cast<uint32_t>(kind);
+    }
+
     [[nodiscard]] constexpr bool operator==(kind_type kind) const
     {
         return _kind == static_cast<uint32_t>(kind);
@@ -183,9 +188,19 @@ public:
         return _size;
     }
 
+    constexpr void set_size(uint32_t size)
+    {
+        _size = size;
+    }
+
     [[nodiscard]] constexpr uint32_t offset() const
     {
         return _offset;
+    }
+
+    constexpr void set_offset(uint32_t offset)
+    {
+        _offset = offset;
     }
 };
 
