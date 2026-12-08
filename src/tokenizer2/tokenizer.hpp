@@ -807,18 +807,23 @@ struct tokenize_result {
  */
 [[nodiscard]] constexpr tokenize_result tokenize(std::u8string_view s, double token_ratio = 0.25)
 {
+    assert(s.size() < 0x1'0000'0000);
+
     auto result = tokenize_result{};
-    result.tokens.reserve(static_cast<size_t>(s.size() * token_ratio));
+
+    // Manage token storage and capacity to skip expensive std::vector::push_back calls.
+    auto token_size_cap = static_cast<size_t>(s.size() * token_ratio) << 32;
+    result.tokens.resize(token_size_cap >> 32);
 
     auto state = uint16_t{0};
-    auto const begin = s.data();
-    auto const end = s.data() + s.size();
-    auto p = begin;
-    auto token_start = p;
+    auto i = 0uz;
+    auto size = s.size();
+    auto data = s.data();
+    auto token_start = i;
     while (true) {
         auto const table_index = [=]{
-            if (p < end) [[likely]] {
-                auto const c = *p;
+            if (i < size) [[likely]] {
+                auto const c = data[i];
                 return static_cast<uint16_t>(state | c);
             } else {
                 return static_cast<uint16_t>(state);
@@ -831,35 +836,48 @@ struct tokenize_result {
             if (instruction.emit_token()) {
                 auto t = token{};
 
-                auto const offset = std::distance(begin, token_start);
-                assert(offset >= 0 and offset < 0x1'0000'0000); // Ensure offset fits in a 32-bit unsigned integer
-                t.set_offset(offset);
+                assert(token_start < 0x1'0000'0000);
+                t.set_offset(token_start);
 
-                auto const size = std::distance(token_start, p);
+                auto const size = i - token_start;
                 assert(size >= 0 and size < 0x100'0000); // Ensure size fits in a 24-bit unsigned integer
                 t.set_size(size);
 
                 if (instruction.kind_from_char()) {
-                    t.set_kind(static_cast<token::kind_type>(*token_start));
+                    t.set_kind(static_cast<token::kind_type>(data[token_start]));
                 } else {
                     t.set_kind(instruction.kind());
                 }
 
-                result.tokens.push_back(t);
+                if (static_cast<uint32_t>(token_size_cap) != (token_size_cap >> 32)) [[likely]] {
+                    result.tokens[static_cast<uint32_t>(token_size_cap)] = t;
+                    ++token_size_cap;
+
+                } else {
+                    // If we reach here, it means the token storage is full and we need to expand it.
+                    // Use normal std::vector::push_back() to naturally expand the storage.
+                    assert(result.tokens.size() == static_cast<uint32_t>(token_size_cap));
+                    result.tokens.push_back(t);
+
+                    // Update the token capacity and resize the storage accordingly.
+                    token_size_cap = (result.tokens.capacity() << 32) | result.tokens.size();
+                    result.tokens.resize(result.tokens.capacity());
+                }
             }
 
             if (instruction.directive()) {
-                auto const offset = std::distance(begin, token_start);
-                assert(offset >= 0 and offset < 0x1'0000'0000); // Ensure offset fits in a 32-bit unsigned integer
+                assert(i < 0x1'0000'0000);
 
-                result.directive_offsets.push_back(offset);
+                result.directive_offsets.push_back(i);
             }
 
             if (instruction.start_token()) {
-                token_start = p;
+                token_start = i;
             }
 
             if (instruction.eof()) {
+                // Trim any excess capacity before returning
+                result.tokens.resize(static_cast<uint32_t>(token_size_cap));
                 return result;
             }
         }
@@ -867,7 +885,7 @@ struct tokenize_result {
         // Advance is done after emitting, so that the idle table can be merged
         // in the other tables.
         if (instruction.advance()) {
-            ++p;
+            ++i;
         }
 
         state = instruction.next_state();
