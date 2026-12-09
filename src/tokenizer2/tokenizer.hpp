@@ -333,8 +333,9 @@ constexpr void tokenizer_table_init_line_start(std::span<tokenizer_instruction, 
 
 constexpr void tokenizer_table_init_directive(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "+");
+    tokenizer_table_init_any(table, tokenizer_state::directive, "+");
 
+    table['\0'] = {tokenizer_state::idle, "D", token::kind_type::directive};
     table['\f'] = {tokenizer_state::idle, "D", token::kind_type::directive};
     table['\r'] = {tokenizer_state::idle, "D", token::kind_type::directive};
     table['\n'] = {tokenizer_state::idle, "D", token::kind_type::directive};
@@ -803,7 +804,7 @@ constexpr auto tokenizer_table_init()
         throw std::runtime_error("Tokenizer table check failed");
     }
 
-    tokenizer_table_init_optimize(table);
+    //tokenizer_table_init_optimize(table);
     return table;
 }
 
@@ -865,7 +866,7 @@ namespace detail {
     result.tokens.resize(start_num_tokens);
 
     auto token_it = result.tokens.begin();
-    auto state = uint16_t{0};
+    auto state = static_cast<uint16_t>(static_cast<uint16_t>(detail::tokenizer_state::line_start) << 8);
     auto i = 0uz;
     auto size = s.size();
     auto data = s.data();
@@ -898,9 +899,9 @@ namespace detail {
             }
 
             if (instruction.directive()) {
-                assert(i < 0x1'0000'0000);
+                assert(token_start < 0x1'0000'0000);
 
-                result.directive_offsets.push_back(i);
+                result.directive_offsets.push_back(token_start);
             }
 
             if (instruction.start_token()) {

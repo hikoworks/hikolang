@@ -218,6 +218,7 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer/tokenizer_semicolon_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer/tokenizer_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenizer_comment_tests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenizer_directive_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenizer_float_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenizer_identifier_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenizer_integer_tests.cpp"
