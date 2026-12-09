@@ -62,10 +62,14 @@ constexpr size_t tokenizer_table_size = tokenizer_state_size * 256;
 /**
  * A tokenizer instruction encodes the next state, flags, and token kind into a single 32-bit value.
  * 
- *  - v[0] : token kind from start character (single byte)
- *  - v[1] : emit token flag
+ *  - v[0] : emit token flag
+ *  - v[1] : directive
  *  - v[2] : start token flag
- *  - v[3] : advance flag
+ *  - v[3] : eof mask
+ *  - v[4] : advance flag
+ *  - v[5] : reserved
+ *  - v[6] : reserved
+ *  - v[7] : token kind from start character (single byte)
  *  - v[15:8] : token kind
  *  - v[31:16] : next state
  */
@@ -161,9 +165,19 @@ struct tokenizer_instruction {
         return static_cast<uint16_t>(v >> 16);
     }
 
+    constexpr void set_next_state(uint16_t s)
+    {
+        v = (v & 0x0000ffff) | (static_cast<uint32_t>(s) << 16);
+    }
+
     [[nodiscard]] constexpr token::kind_type kind() const
     {
         return static_cast<token::kind_type>(static_cast<uint8_t>(v >> 8));
+    }
+
+    constexpr void set_kind(token::kind_type k)
+    {
+        set_kind(static_cast<uint8_t>(k));
     }
 
     constexpr void set_kind(uint8_t c)
@@ -171,6 +185,10 @@ struct tokenizer_instruction {
         v = (v & 0xffff00ff) | (static_cast<uint32_t>(c) << 8);
     }
 
+    constexpr uint8_t flags() const
+    {
+        return static_cast<uint8_t>(v & 0x1f);
+    }
 
     /** Merge two instructions together and return if changes were made.
      *
@@ -184,28 +202,36 @@ struct tokenizer_instruction {
      * is preserved.
      * 
      */
-    //constexpr bool merge(tokenizer_instruction const &other) {
-    //    auto const old_flags = _flags;
-    //    // Other may not trigger an operation that conflicts with the current
-    //    // flags.
-    //    auto const conflict_mask = (std::bit_floor(_flags) << 1) + 1;
-//
-    //    if (_flags == 0) {
-    //        assert(_token_kind == 0);
-    //        _flags |= other._flags;
-    //        _next_state = other._next_state;
-    //        _token_kind = other._token_kind;
-    //        return _flags != old_flags;
-    //    
-    //    } else if ((other._flags & conflict_mask) == 0) {
-    //        _flags |= other._flags;
-    //        _next_state = other._next_state;
-    //        return _flags != old_flags;
-//
-    //    } else {
-    //        return false;
-    //    }
-    //}
+    constexpr bool merge(tokenizer_instruction const &other) {
+        auto const conflict_mask_table = std::array<uint8_t, 32>{
+            0b00000, // no flags set
+            0b00001, // 0b00001
+            0b00011, 0b00011, // 0b0001x
+            0b00111, 0b00111, 0b00111, 0b00111, // 0b001xx
+            0b01111, 0b01111, 0b01111, 0b01111, 0b01111, 0b01111, 0b01111, 0b01111, // 0b01xxx
+            0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111,
+            0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, // 0b1xxxx
+        };
+
+        auto const old_flags = flags();
+        // Other may not trigger an operation that conflicts with the current
+        // flags.
+        auto const conflict_mask = conflict_mask_table[flags()];
+        
+        if ((other.flags() & conflict_mask) == 0) {
+            v |= other.flags();
+
+            if (other.emit_token()) {
+                set_kind(other.kind());
+            }
+
+            set_next_state(other.next_state());
+            return flags() != old_flags;
+
+        } else {
+            return false;
+        }
+    }
 };
 
 
@@ -710,22 +736,22 @@ constexpr bool tokenizer_table_check(std::span<tokenizer_instruction, tokenizer_
     return true;
 }
 
-//constexpr void tokenizer_table_init_optimize(std::span<tokenizer_instruction, tokenizer_table_size> table)
-//{
-//    auto made_changes = false;
-//    do {
-//        made_changes = false;
-//        for (auto state = uint16_t{0}; state != tokenizer_state_size; ++state) {
-//            for (auto c = uint16_t{0}; c != 0x100; ++c) {
-//                auto &instruction = table[(state << 8) | c];
-//                auto &next_instruction = table[(static_cast<uint16_t>(instruction.next_state()) << 8) | c];
-//
-//                made_changes |= instruction.merge(next_instruction);
-//            }
-//        }
-//
-//    } while (made_changes);
-//}
+constexpr void tokenizer_table_init_optimize(std::span<tokenizer_instruction, tokenizer_table_size> table)
+{
+    auto made_changes = false;
+    do {
+        made_changes = false;
+        for (auto state = uint16_t{0}; state != tokenizer_state_size; ++state) {
+            for (auto c = uint16_t{0}; c != 0x100; ++c) {
+                auto &instruction = table[state | c];
+                auto &next_instruction = table[instruction.next_state() | c];
+
+                made_changes |= instruction.merge(next_instruction);
+            }
+        }
+
+    } while (made_changes);
+}
 
 constexpr auto tokenizer_table_init()
 {
@@ -774,7 +800,7 @@ constexpr auto tokenizer_table_init()
         throw std::runtime_error("Tokenizer table check failed");
     }
 
-    //tokenizer_table_init_optimize(table);
+    tokenizer_table_init_optimize(table);
     return table;
 }
 
