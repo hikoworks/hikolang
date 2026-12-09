@@ -812,6 +812,7 @@ struct tokenize_result {
     auto result = tokenize_result{};
 
     // Manage token storage and capacity to skip expensive std::vector::push_back calls.
+    // Reduce register pressure by storing token size and capacity in a single variable.
     auto token_size_cap = static_cast<size_t>(s.size() * token_ratio) << 32;
     result.tokens.resize(token_size_cap >> 32);
 
