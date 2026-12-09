@@ -132,6 +132,13 @@
       "inherits": "targets",
       "configurePreset": "arm64-osx",
       "configuration": "Release"
+    },
+    {
+      "name": "arm64-osx-rwdi",
+      "displayName": "RelWithDebInfo",
+      "inherits": "targets",
+      "configurePreset": "arm64-osx",
+      "configuration": "RelWithDebInfo"
     }
   ],
   "testPresets": [
