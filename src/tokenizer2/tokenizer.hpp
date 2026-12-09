@@ -79,13 +79,14 @@ constexpr size_t tokenizer_table_size = tokenizer_state_size * 256;
 struct tokenizer_instruction {
     uint32_t v = 0;
 
+    // order: emit, directive, start, eof, advance
     constexpr static uint32_t emit_token_mask     = 0x0000'0001;
-    constexpr static uint32_t directive_mask      = 0x0000'0002;
-    constexpr static uint32_t start_token_mask    = 0x0000'0004;
-    constexpr static uint32_t eof_mask            = 0x0000'0008;
-    constexpr static uint32_t advance_mask        = 0x0000'0010;
+    constexpr static uint32_t kind_from_char_mask = 0x0000'0002; // Can only be set if emit_token is also set
+    constexpr static uint32_t directive_mask      = 0x0000'0004;
+    constexpr static uint32_t start_token_mask    = 0x0000'0008;
+    constexpr static uint32_t eof_mask            = 0x0000'0010;
+    constexpr static uint32_t advance_mask        = 0x0000'0020;
 
-    constexpr static uint32_t kind_from_char_mask = 0x0000'0020;
 
     constexpr tokenizer_instruction() = default;
 
@@ -160,7 +161,8 @@ struct tokenizer_instruction {
 
     [[nodiscard]] constexpr bool unlikely_operation() const
     {
-        return static_cast<bool>(v & (emit_token_mask | directive_mask | start_token_mask | eof_mask));
+        // kind_from_char_mask is included to make the test faster.
+        return static_cast<bool>(v & (emit_token_mask | kind_from_char_mask | directive_mask | start_token_mask | eof_mask));
     }
 
     [[nodiscard]] constexpr uint16_t next_state() const
@@ -190,7 +192,7 @@ struct tokenizer_instruction {
 
     constexpr uint8_t flags() const
     {
-        return static_cast<uint8_t>(v & 0x1f);
+        return static_cast<uint8_t>(v);
     }
 
     /** Merge two instructions together and return if changes were made.
@@ -206,22 +208,20 @@ struct tokenizer_instruction {
      * 
      */
     constexpr bool merge(tokenizer_instruction const &other) {
-        auto const conflict_mask_table = std::array<uint8_t, 32>{
-            0b00000, // no flags set
-            0b00001, // 0b00001
-            0b00011, 0b00011, // 0b0001x
-            0b00111, 0b00111, 0b00111, 0b00111, // 0b001xx
-            0b01111, 0b01111, 0b01111, 0b01111, 0b01111, 0b01111, 0b01111, 0b01111, // 0b01xxx
-            0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111,
-            0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, 0b11111, // 0b1xxxx
-        };
+        auto const old_v = v;
 
-        auto const old_flags = flags();
         // Other may not trigger an operation that conflicts with the current
         // flags.
-        auto const conflict_mask = conflict_mask_table[flags()];
+        auto const conflict_mask = [&]{
+            if (flags() == 0) {
+                return 0;
+            } else {
+                return (std::bit_floor(flags()) << 1) - 1;
+            }
+        }();
         
         if ((other.flags() & conflict_mask) == 0) {
+            // Merge operations.
             v |= other.flags();
 
             if (other.emit_token()) {
@@ -229,11 +229,9 @@ struct tokenizer_instruction {
             }
 
             set_next_state(other.next_state());
-            return flags() != old_flags;
-
-        } else {
-            return false;
         }
+
+        return v != old_v;
     }
 };
 
