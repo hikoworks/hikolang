@@ -155,53 +155,64 @@ public:
         error,
     };
 
-private:
-    uint32_t _kind : 8;
-    uint32_t _size : 24;
-    uint32_t _offset : 32;
-
 public:
-    constexpr token() : _kind(static_cast<uint32_t>(kind_type::nil)), _size(0), _offset(0) {}
+    constexpr token() = default;
 
-    constexpr token(kind_type kind, uint32_t size, uint32_t offset) :
-        _kind(static_cast<uint32_t>(kind)),
-        _size(size),
-        _offset(offset) {}
+    constexpr token(kind_type kind, uint32_t size, uint32_t offset) : _v(0)
+    {
+        assert(size <= 0x00FFFFFF);
+        [[assume(size <= 0x00FFFFFF)]];
+
+        _v = static_cast<uint8_t>(kind);
+        _v <<= 24;
+        _v |= size;
+        _v <<= 32;
+        _v |= offset;
+    }
 
     [[nodiscard]] constexpr kind_type kind() const
     {
-        return static_cast<kind_type>(_kind);
+        return static_cast<kind_type>(static_cast<uint8_t>(_v >> kind_shift));
     }
 
     constexpr void set_kind(kind_type kind)
     {
-        _kind = static_cast<uint32_t>(kind);
+        _v = (_v & ~kind_mask) | (static_cast<uint64_t>(kind) << kind_shift);
     }
 
-    [[nodiscard]] constexpr bool operator==(kind_type kind) const
-    {
-        return _kind == static_cast<uint32_t>(kind);
-    }
-    
     [[nodiscard]] constexpr uint32_t size() const
     {
-        return _size;
+        return static_cast<uint32_t>((_v >> size_shift) & 0x00FFFFFF);
     }
 
     constexpr void set_size(uint32_t size)
     {
-        _size = size;
+        _v = (_v & ~size_mask) | (static_cast<uint64_t>(size) << size_shift);
     }
 
     [[nodiscard]] constexpr uint32_t offset() const
     {
-        return _offset;
+        return static_cast<uint32_t>(_v & offset_mask);
     }
 
     constexpr void set_offset(uint32_t offset)
     {
-        _offset = offset;
+        _v = (_v & ~offset_mask) | offset;
     }
+
+    [[nodiscard]] constexpr bool operator==(kind_type rhs) const
+    {
+        return kind() == rhs;
+    }
+
+private:
+    uint64_t _v = 0;
+
+    constexpr static uint64_t kind_mask   = 0xFF000000'00000000;
+    constexpr static uint64_t size_mask   = 0x00FFFFFF'00000000;
+    constexpr static uint64_t offset_mask = 0x00000000'FFFFFFFF;
+    constexpr static unsigned int kind_shift   = 56;
+    constexpr static unsigned int size_shift   = 32;
 };
 
 static_assert(sizeof(token) == 8, "Unexpected token size");

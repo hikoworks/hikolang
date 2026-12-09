@@ -1,4 +1,6 @@
 
+#pragma once
+
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -9,6 +11,7 @@
 #include <cassert>
 #include <utility>
 #include <bit>
+#include "utility/numeric_iterator.hpp"
 #include "token.hpp"
 
 namespace hk2 {
@@ -806,6 +809,7 @@ constexpr auto tokenizer_table_init()
 
 constexpr static auto tokenizer_table = tokenizer_table_init();
 
+
 } // namespace detail
 
 struct tokenize_result {
@@ -817,6 +821,23 @@ struct tokenize_result {
      */
     std::vector<uint32_t> directive_offsets;
 };
+
+namespace detail {
+
+[[clang::noinline]] constexpr std::vector<token>::iterator tokenize_reserve_tokens(tokenize_result &result)
+{
+    auto const old_size = result.tokens.size();
+
+    // If we reach here, it means the token storage is full and we need to expand it.
+    // Use normal std::vector::push_back() to naturally expand the storage.
+    result.tokens.push_back(token{});
+
+    // A resize to capacity does not invalidate the end iterator.
+    result.tokens.resize(result.tokens.capacity());
+    return result.tokens.begin() + old_size;
+}
+
+}
 
 /** Tokenizes a string into a vector of tokens.
  *
@@ -831,7 +852,7 @@ struct tokenize_result {
  *                    the string length.
  * @return A `tokenize_result` containing the vector of tokens and directive offsets.
  */
-[[nodiscard]] constexpr tokenize_result tokenize(std::u8string_view s, double token_ratio = 0.25)
+[[nodiscard]] constexpr tokenize_result tokenize(std::u8string_view s, uint32_t token_ratio_shr = 2)
 {
     assert(s.size() < 0x1'0000'0000);
 
@@ -839,9 +860,11 @@ struct tokenize_result {
 
     // Manage token storage and capacity to skip expensive std::vector::push_back calls.
     // Reduce register pressure by storing token size and capacity in a single variable.
-    auto token_size_cap = static_cast<size_t>(s.size() * token_ratio) << 32;
-    result.tokens.resize(token_size_cap >> 32);
+    auto const start_num_tokens = static_cast<size_t>((s.size() >> token_ratio_shr) + 1);
+    result.tokens.reserve(start_num_tokens);
+    result.tokens.resize(start_num_tokens);
 
+    auto token_it = result.tokens.begin();
     auto state = uint16_t{0};
     auto i = 0uz;
     auto size = s.size();
@@ -849,7 +872,7 @@ struct tokenize_result {
     auto token_start = i;
     while (true) {
         auto const table_index = [=]{
-            if (i < size) [[likely]] {
+            if (i != size) [[likely]] {
                 auto const c = data[i];
                 return static_cast<uint16_t>(state | c);
             } else {
@@ -861,35 +884,17 @@ struct tokenize_result {
 
         if (instruction.unlikely_operation()) [[unlikely]] {
             if (instruction.emit_token()) {
-                auto t = token{};
-
-                assert(token_start < 0x1'0000'0000);
-                t.set_offset(token_start);
-
-                auto const size = i - token_start;
-                assert(size >= 0 and size < 0x100'0000); // Ensure size fits in a 24-bit unsigned integer
-                t.set_size(size);
-
-                if (instruction.kind_from_char()) {
-                    t.set_kind(static_cast<token::kind_type>(data[token_start]));
-                } else {
-                    t.set_kind(instruction.kind());
+                if (token_it == result.tokens.end()) [[unlikely]] {
+                    token_it = detail::tokenize_reserve_tokens(result);
                 }
 
-                if (static_cast<uint32_t>(token_size_cap) != (token_size_cap >> 32)) [[likely]] {
-                    result.tokens[static_cast<uint32_t>(token_size_cap)] = t;
-                    ++token_size_cap;
+                *token_it = token{
+                    instruction.kind_from_char() ? static_cast<token::kind_type>(data[token_start]) : instruction.kind(),
+                    static_cast<uint32_t>(i - token_start),
+                    static_cast<uint32_t>(token_start)
+                };
 
-                } else {
-                    // If we reach here, it means the token storage is full and we need to expand it.
-                    // Use normal std::vector::push_back() to naturally expand the storage.
-                    assert(result.tokens.size() == static_cast<uint32_t>(token_size_cap));
-                    result.tokens.push_back(t);
-
-                    // Update the token capacity and resize the storage accordingly.
-                    token_size_cap = (result.tokens.capacity() << 32) | result.tokens.size();
-                    result.tokens.resize(result.tokens.capacity());
-                }
+                ++token_it;
             }
 
             if (instruction.directive()) {
@@ -904,7 +909,7 @@ struct tokenize_result {
 
             if (instruction.eof()) {
                 // Trim any excess capacity before returning
-                result.tokens.resize(static_cast<uint32_t>(token_size_cap));
+                result.tokens.resize(std::distance(result.tokens.begin(), token_it));
                 return result;
             }
         }
