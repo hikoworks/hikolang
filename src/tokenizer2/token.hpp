@@ -152,7 +152,13 @@ public:
 
         /** An error token.
          */
-        error,
+        unexpected_character_error,
+
+        /** An unexpected UTF-8 sequence error token.
+         *
+         * The unexpected UTF-8 sequence error token is used to indicate an invalid UTF-8 sequence.
+         */
+        utf8_sequence_error,
     };
 
 public:

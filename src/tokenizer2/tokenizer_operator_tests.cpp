@@ -138,6 +138,69 @@ TEST_CASE(slash_operator_is_distinct_from_line_comment)
 	REQUIRE(result.tokens[4].offset() == 20);
 }
 
+TEST_CASE(operator_unicode_start)
+{
+	auto result = hk2::tokenize("∈+");
+	REQUIRE(result.tokens.size() == 1);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[0].size() == 4);
+	REQUIRE(result.tokens[0].offset() == 0);
+}
+
+TEST_CASE(operator_unicode_continue)
+{
+	auto result = hk2::tokenize("-∈+");
+	REQUIRE(result.tokens.size() == 1);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[0].size() == 5);
+	REQUIRE(result.tokens[0].offset() == 0);
+}
+
+TEST_CASE(operator_unicode_end)
+{
+	auto result = hk2::tokenize("+∈");
+	REQUIRE(result.tokens.size() == 1);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[0].size() == 4);
+	REQUIRE(result.tokens[0].offset() == 0);
+}
+
+TEST_CASE(operator_unicode_unicode_id)
+{
+	auto result = hk2::tokenize("+∈hello");
+	REQUIRE(result.tokens.size() == 2);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[0].size() == 4);
+	REQUIRE(result.tokens[0].offset() == 0);
+	REQUIRE(result.tokens[1].kind() == hk2::token::kind_type::identifier);
+	REQUIRE(result.tokens[1].size() == 5);
+	REQUIRE(result.tokens[1].offset() == 4);
+}
+
+TEST_CASE(operator_unicode_unicode_e3id)
+{
+	auto result = hk2::tokenize("+∈コーヒー");
+	REQUIRE(result.tokens.size() == 2);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[0].size() == 4);
+	REQUIRE(result.tokens[0].offset() == 0);
+	REQUIRE(result.tokens[1].kind() == hk2::token::kind_type::identifier);
+	REQUIRE(result.tokens[1].size() == 12);
+	REQUIRE(result.tokens[1].offset() == 4);
+}
+
+TEST_CASE(operator_unicode_unicode_e2id)
+{
+	auto result = hk2::tokenize("+∈⠁⠇⠗⠟");
+	REQUIRE(result.tokens.size() == 2);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[0].size() == 4);
+	REQUIRE(result.tokens[0].offset() == 0);
+	REQUIRE(result.tokens[1].kind() == hk2::token::kind_type::identifier);
+	REQUIRE(result.tokens[1].size() == 12);
+	REQUIRE(result.tokens[1].offset() == 4);
+}
+
 
 
 };

@@ -28,7 +28,6 @@ namespace detail {
  */
 enum tokenizer_state : uint8_t {
     idle,
-    error,
     line_start,
     directive,
     punctuation,
@@ -62,7 +61,12 @@ enum tokenizer_state : uint8_t {
     floating_point_hex,
     floating_point_exp_hex,
     floating_point_exp_hex_continue,
+    e2,
+    e2_op,
+    e2_id,
     op,
+    op_e2,
+    id_e2,
 
     tokenizer_state_count
 };
@@ -74,13 +78,13 @@ constexpr size_t tokenizer_table_size = tokenizer_state_size * 256;
 /**
  * A tokenizer instruction encodes the next state, flags, and token kind into a single 32-bit value.
  * 
- *  - v[0] : emit token flag
- *  - v[1] : token kind from start character (single byte)
- *  - v[2] : directive
- *  - v[3] : start token flag
- *  - v[4] : eof mask
- *  - v[5] : advance flag
- *  - v[6] : reserved
+ *  - v[0] : rewind utf-8 flag
+ *  - v[1] : emit token flag
+ *  - v[2] : token kind from start character (single byte)
+ *  - v[3] : directive
+ *  - v[4] : start token flag
+ *  - v[5] : eof mask
+ *  - v[6] : advance flag
  *  - v[7] : reserved
  *  - v[15:8] : token kind
  *  - v[31:16] : next state
@@ -89,12 +93,13 @@ struct tokenizer_instruction {
     uint32_t v = 0;
 
     // order: emit, directive, start, eof, advance
-    constexpr static uint32_t emit_token_mask     = 0x0000'0001;
-    constexpr static uint32_t kind_from_char_mask = 0x0000'0002; // Can only be set if emit_token is also set
-    constexpr static uint32_t directive_mask      = 0x0000'0004;
-    constexpr static uint32_t start_token_mask    = 0x0000'0008;
-    constexpr static uint32_t eof_mask            = 0x0000'0010;
-    constexpr static uint32_t advance_mask        = 0x0000'0020;
+    constexpr static uint32_t rewind_utf8_mask    = 0x0000'0001;
+    constexpr static uint32_t emit_token_mask     = 0x0000'0002;
+    constexpr static uint32_t kind_from_char_mask = 0x0000'0004; // Can only be set if emit_token is also set
+    constexpr static uint32_t directive_mask      = 0x0000'0008;
+    constexpr static uint32_t start_token_mask    = 0x0000'0010;
+    constexpr static uint32_t eof_mask            = 0x0000'0020;
+    constexpr static uint32_t advance_mask        = 0x0000'0040;
 
 
     constexpr tokenizer_instruction() = default;
@@ -113,7 +118,10 @@ struct tokenizer_instruction {
         for (auto i = 0uz; flags[i] != '\0'; ++i) {
             auto c = flags[i];
             switch (c) {
-                case 'E':
+                case '-':
+                    v |= rewind_utf8_mask;
+                    break;
+                case 'T':
                     v |= emit_token_mask;
                     break;
                 case 'K':
@@ -148,6 +156,11 @@ struct tokenizer_instruction {
         return static_cast<bool>(v & kind_from_char_mask);
     }
 
+    [[nodiscard]] constexpr bool rewind_utf8() const
+    {
+        return static_cast<bool>(v & rewind_utf8_mask);
+    }
+
     [[nodiscard]] constexpr bool emit_token() const
     {
         return static_cast<bool>(v & emit_token_mask);
@@ -179,7 +192,7 @@ struct tokenizer_instruction {
     [[nodiscard]] constexpr bool unlikely_operation() const
     {
         // kind_from_char_mask is included to make the test faster.
-        return static_cast<bool>(v & (emit_token_mask | kind_from_char_mask | directive_mask | start_token_mask | eof_mask));
+        return static_cast<bool>(v & (rewind_utf8_mask | emit_token_mask | kind_from_char_mask | directive_mask | start_token_mask | eof_mask));
     }
 
     [[nodiscard]] constexpr uint16_t next_state() const
@@ -286,7 +299,7 @@ constexpr void tokenizer_table_init_any(
  */
 constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::error, "S+");
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T!", token::kind_type::unexpected_character_error);
 
     // In idle state, a null character indicates end of input.
     table['\0'] = {tokenizer_state::idle, "!"};
@@ -297,6 +310,7 @@ constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> t
 
     // Vertical whitespace characters indicate a new line.
     table['\f'] = {tokenizer_state::line_start, "+"};
+    table['\v'] = {tokenizer_state::line_start, "+"};
     table['\r'] = {tokenizer_state::line_start, "+"};
     table['\n'] = {tokenizer_state::line_start, "+"};
 
@@ -327,6 +341,7 @@ constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> t
     table['.'] = {tokenizer_state::op, "S+"};
     table['@'] = {tokenizer_state::op, "S+"};
     table['#'] = {tokenizer_state::op, "S+"};
+    table['\\'] = {tokenizer_state::op, "S+"};
 
     // Handle punctuation characters.
     table['('] = {tokenizer_state::punctuation, "S+"};
@@ -357,11 +372,9 @@ constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> t
     for (auto c = 0x80; c <= 0xFF; ++c) {
         table[c] = {tokenizer_state::identifier, "S+"};
     }
-}
 
-constexpr void tokenizer_table_init_error(std::span<tokenizer_instruction, 256> table)
-{
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::error);
+    // Possible UTF-8 start bytes for operators
+    table[0xe2] = {tokenizer_state::e2, "S+"};
 }
 
 constexpr void tokenizer_table_init_line_start(std::span<tokenizer_instruction, 256> table)
@@ -371,6 +384,7 @@ constexpr void tokenizer_table_init_line_start(std::span<tokenizer_instruction, 
     table[' '] = {tokenizer_state::line_start, "+"};
     table['\t'] = {tokenizer_state::line_start, "+"};
     table['\f'] = {tokenizer_state::line_start, "+"};
+    table['\v'] = {tokenizer_state::line_start, "+"};
     table['\r'] = {tokenizer_state::line_start, "+"};
     table['\n'] = {tokenizer_state::line_start, "+"};
 
@@ -389,12 +403,12 @@ constexpr void tokenizer_table_init_directive(std::span<tokenizer_instruction, 2
 
 constexpr void tokenizer_table_init_punctuation(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "KE");
+    tokenizer_table_init_any(table, tokenizer_state::idle, "KT");
 }
 
 constexpr void tokenizer_table_init_plus_minus(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::op);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::op);
 
     table['0'] = {tokenizer_state::integer_0, "+"};
     for (auto c = '1'; c <= '9'; ++c) {
@@ -419,11 +433,14 @@ constexpr void tokenizer_table_init_plus_minus(std::span<tokenizer_instruction, 
     table['.'] = {tokenizer_state::op, "+"};
     table['@'] = {tokenizer_state::op, "+"};
     table['#'] = {tokenizer_state::op, "+"};
+
+    // Possible UTF-8 start bytes for operators
+    table[0xe2] = {tokenizer_state::op, ""};
 }
 
 constexpr void tokenizer_table_init_slash(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::op);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::op);
 
     table['+'] = {tokenizer_state::op, "+"};
     table['-'] = {tokenizer_state::op, "+"};
@@ -443,6 +460,9 @@ constexpr void tokenizer_table_init_slash(std::span<tokenizer_instruction, 256> 
     table['.'] = {tokenizer_state::op, "+"};
     table['@'] = {tokenizer_state::op, "+"};
     table['#'] = {tokenizer_state::op, "+"};
+
+    // Possible UTF-8 start bytes for operators
+    table[0xe2] = {tokenizer_state::op, ""};
 }
 
 constexpr void tokenizer_table_init_line_comment(std::span<tokenizer_instruction, 256> table)
@@ -459,7 +479,7 @@ constexpr void tokenizer_table_init_slash_star(std::span<tokenizer_instruction, 
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
-    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
     table['*'] = {tokenizer_state::doc_comment, "+"};
 }
 
@@ -468,7 +488,7 @@ constexpr void tokenizer_table_init_block_comment(std::span<tokenizer_instructio
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
-    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
     table['*'] = {tokenizer_state::block_comment_star, "+"};
 }
 
@@ -476,7 +496,7 @@ constexpr void tokenizer_table_init_block_comment_star(std::span<tokenizer_instr
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
-    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
     table['/'] = {tokenizer_state::idle, "+"};
 }
 
@@ -484,7 +504,7 @@ constexpr void tokenizer_table_init_doc_comment(std::span<tokenizer_instruction,
 {
     tokenizer_table_init_any(table, tokenizer_state::doc_comment, "+");
 
-    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
     table['*'] = {tokenizer_state::doc_comment_star, "+"};
 }
 
@@ -492,18 +512,82 @@ constexpr void tokenizer_table_init_doc_comment_star(std::span<tokenizer_instruc
 {
     tokenizer_table_init_any(table, tokenizer_state::doc_comment, "+");
 
-    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
     table['/'] = {tokenizer_state::doc_comment_end, "+"};
 }
 
 constexpr void tokenizer_table_init_doc_comment_end(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::doc_comment);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::doc_comment);
+}
+
+constexpr void tokenizer_table_init_e2(std::span<tokenizer_instruction, 256> table)
+{
+    // Any other valid UTF-8 sequence starting with 0xE2 byte may possible be
+    // a valid identifier.
+    tokenizer_table_init_any(table, tokenizer_state::e2_id, "+");
+
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
+
+    // In UTF-8 each of the entries represent a block of 0x40 code-points.
+    table[0x86] = {tokenizer_state::e2_op, "+"}; // U+2180 Number Forms - U+2190 Arrows - U+21BF
+    table[0x87] = {tokenizer_state::e2_op, "+"}; // U+21C0 Arrows - U+21FF
+    table[0x88] = {tokenizer_state::e2_op, "+"}; // U+2200 Mathematical Operators - U+223F
+    table[0x89] = {tokenizer_state::e2_op, "+"}; // U+2240 Mathematical Operators - U+227F
+    table[0x8a] = {tokenizer_state::e2_op, "+"}; // U+2280 Mathematical Operators - U+22BF
+    table[0x8b] = {tokenizer_state::e2_op, "+"}; // U+22C0 Mathematical Operators - U+22FF
+    table[0x8c] = {tokenizer_state::e2_op, "+"}; // U+2300 Miscellaneous Technical - U+233F
+    table[0x8d] = {tokenizer_state::e2_op, "+"}; // U+2340 Miscellaneous Technical - U+237F
+    table[0x8e] = {tokenizer_state::e2_op, "+"}; // U+2380 Miscellaneous Technical - U+23BF
+    table[0x8f] = {tokenizer_state::e2_op, "+"}; // U+23C0 Miscellaneous Technical - U+23FF
+    table[0x9f] = {tokenizer_state::e2_op, "+"}; // U+27C0 Miscellaneous Mathematical Symbols-A - U+27EF Supplemental Arrows-A - U+27FF
+    table[0xa4] = {tokenizer_state::e2_op, "+"}; // U+2900 Supplemental Arrows-B - U+293f
+    table[0xa5] = {tokenizer_state::e2_op, "+"}; // U+2940 Supplemental Arrows-B - U+297F
+    table[0xa6] = {tokenizer_state::e2_op, "+"}; // U+2980 Supplemental Mathematical Symbols-B - U+29BF
+    table[0xa7] = {tokenizer_state::e2_op, "+"}; // U+29C0 Supplemental Mathematical Symbols-B - U+29FF
+    table[0xa8] = {tokenizer_state::e2_op, "+"}; // U+2A00 Supplemental Mathematical Operators - U+2A3F
+    table[0xa9] = {tokenizer_state::e2_op, "+"}; // U+2A40 Supplemental Mathematical Operators - U+2A7F
+    table[0xaa] = {tokenizer_state::e2_op, "+"}; // U+2A80 Supplemental Mathematical Operators - U+2ABF
+    table[0xab] = {tokenizer_state::e2_op, "+"}; // U+2AC0 Supplemental Mathematical Operators - U+2AFF
+    table[0xac] = {tokenizer_state::e2_op, "+"}; // U+2B00 Miscellaneous Symbols and Arrows - U+2B3F
+    table[0xad] = {tokenizer_state::e2_op, "+"}; // U+2B40 Miscellaneous Symbols and Arrows - U+2B7F
+    table[0xae] = {tokenizer_state::e2_op, "+"}; // U+2B80 Miscellaneous Symbols and Arrows - U+2BBF
+    table[0xaf] = {tokenizer_state::e2_op, "+"}; // U+2BC0 Miscellaneous Symbols and Arrows - U+2BFF
+}
+
+constexpr void tokenizer_table_init_e2_op(std::span<tokenizer_instruction, 256> table)
+{
+    // The Unicode Pages selected by the previous two bytes can only form operators.
+    tokenizer_table_init_any(table, tokenizer_state::op, "+");
+
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
+
+    for (auto i = 0x01; i != 0x80; ++i) {
+        table[i] = {tokenizer_state::idle, "T!", token::kind_type::utf8_sequence_error};
+    }
+    for (auto i = 0xc0; i != 0x100; ++i) {
+        table[i] = {tokenizer_state::idle, "T!", token::kind_type::utf8_sequence_error};
+    }
+}
+
+constexpr void tokenizer_table_init_e2_id(std::span<tokenizer_instruction, 256> table)
+{
+    // The Unicode Pages selected by the previous two bytes can only form operators.
+    tokenizer_table_init_any(table, tokenizer_state::identifier, "+");
+
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
+
+    for (auto i = 0x01; i != 0x80; ++i) {
+        table[i] = {tokenizer_state::idle, "T!", token::kind_type::utf8_sequence_error};
+    }
+    for (auto i = 0xc0; i != 0x100; ++i) {
+        table[i] = {tokenizer_state::idle, "T!", token::kind_type::utf8_sequence_error};
+    }
 }
 
 constexpr void tokenizer_table_init_op(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::op);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::op);
 
     table['+'] = {tokenizer_state::op, "+"};
     table['-'] = {tokenizer_state::op, "+"};
@@ -523,11 +607,49 @@ constexpr void tokenizer_table_init_op(std::span<tokenizer_instruction, 256> tab
     table['.'] = {tokenizer_state::op, "+"};
     table['@'] = {tokenizer_state::op, "+"};
     table['#'] = {tokenizer_state::op, "+"};
+    table['\\'] = {tokenizer_state::op, "+"};
+
+    // Possible UTF-8 start bytes for operators
+    table[0xe2] = {tokenizer_state::op_e2, "+"};
+}
+
+constexpr void tokenizer_table_init_op_e2(std::span<tokenizer_instruction, 256> table)
+{
+    // Any other valid UTF-8 sequence starting with 0xE2 byte may possible be
+    // a valid identifier.
+    tokenizer_table_init_any(table, tokenizer_state::idle, "-T", token::kind_type::op);
+
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
+
+    // In UTF-8 each of the entries represent a block of 0x40 code-points.
+    table[0x86] = {tokenizer_state::e2_op, "+"}; // U+2180 Number Forms - U+2190 Arrows - U+21BF
+    table[0x87] = {tokenizer_state::e2_op, "+"}; // U+21C0 Arrows - U+21FF
+    table[0x88] = {tokenizer_state::e2_op, "+"}; // U+2200 Mathematical Operators - U+223F
+    table[0x89] = {tokenizer_state::e2_op, "+"}; // U+2240 Mathematical Operators - U+227F
+    table[0x8a] = {tokenizer_state::e2_op, "+"}; // U+2280 Mathematical Operators - U+22BF
+    table[0x8b] = {tokenizer_state::e2_op, "+"}; // U+22C0 Mathematical Operators - U+22FF
+    table[0x8c] = {tokenizer_state::e2_op, "+"}; // U+2300 Miscellaneous Technical - U+233F
+    table[0x8d] = {tokenizer_state::e2_op, "+"}; // U+2340 Miscellaneous Technical - U+237F
+    table[0x8e] = {tokenizer_state::e2_op, "+"}; // U+2380 Miscellaneous Technical - U+23BF
+    table[0x8f] = {tokenizer_state::e2_op, "+"}; // U+23C0 Miscellaneous Technical - U+23FF
+    table[0x9f] = {tokenizer_state::e2_op, "+"}; // U+27C0 Miscellaneous Mathematical Symbols-A - U+27EF Supplemental Arrows-A - U+27FF
+    table[0xa4] = {tokenizer_state::e2_op, "+"}; // U+2900 Supplemental Arrows-B - U+293f
+    table[0xa5] = {tokenizer_state::e2_op, "+"}; // U+2940 Supplemental Arrows-B - U+297F
+    table[0xa6] = {tokenizer_state::e2_op, "+"}; // U+2980 Supplemental Mathematical Symbols-B - U+29BF
+    table[0xa7] = {tokenizer_state::e2_op, "+"}; // U+29C0 Supplemental Mathematical Symbols-B - U+29FF
+    table[0xa8] = {tokenizer_state::e2_op, "+"}; // U+2A00 Supplemental Mathematical Operators - U+2A3F
+    table[0xa9] = {tokenizer_state::e2_op, "+"}; // U+2A40 Supplemental Mathematical Operators - U+2A7F
+    table[0xaa] = {tokenizer_state::e2_op, "+"}; // U+2A80 Supplemental Mathematical Operators - U+2ABF
+    table[0xab] = {tokenizer_state::e2_op, "+"}; // U+2AC0 Supplemental Mathematical Operators - U+2AFF
+    table[0xac] = {tokenizer_state::e2_op, "+"}; // U+2B00 Miscellaneous Symbols and Arrows - U+2B3F
+    table[0xad] = {tokenizer_state::e2_op, "+"}; // U+2B40 Miscellaneous Symbols and Arrows - U+2B7F
+    table[0xae] = {tokenizer_state::e2_op, "+"}; // U+2B80 Miscellaneous Symbols and Arrows - U+2BBF
+    table[0xaf] = {tokenizer_state::e2_op, "+"}; // U+2BC0 Miscellaneous Symbols and Arrows - U+2BFF
 }
 
 constexpr void tokenizer_table_init_integer_0(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::integer);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::integer);
 
     for (auto c = '0'; c <= '9'; ++c) {
         table[c] = {tokenizer_state::integer_dec, "+"};
@@ -548,7 +670,7 @@ constexpr void tokenizer_table_init_integer_0(std::span<tokenizer_instruction, 2
 
 constexpr void tokenizer_table_init_integer_hex(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::integer);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::integer);
 
     for (auto c = '0'; c <= '9'; ++c) {
         table[c] = {tokenizer_state::integer_hex, "+"};
@@ -567,7 +689,7 @@ constexpr void tokenizer_table_init_integer_hex(std::span<tokenizer_instruction,
 
 constexpr void tokenizer_table_init_integer_dec(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::integer);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::integer);
 
     for (auto c = '0'; c <= '9'; ++c) {
         table[c] = {tokenizer_state::integer_dec, "+"};
@@ -580,7 +702,7 @@ constexpr void tokenizer_table_init_integer_dec(std::span<tokenizer_instruction,
 
 constexpr void tokenizer_table_init_integer_oct(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::integer);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::integer);
 
     for (auto c = '0'; c <= '7'; ++c) {
         table[c] = {tokenizer_state::integer_oct, "+"};
@@ -590,7 +712,7 @@ constexpr void tokenizer_table_init_integer_oct(std::span<tokenizer_instruction,
 
 constexpr void tokenizer_table_init_integer_bin(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::integer);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::integer);
 
     table['0'] = {tokenizer_state::integer_bin, "+"};
     table['1'] = {tokenizer_state::integer_bin, "+"};
@@ -599,7 +721,7 @@ constexpr void tokenizer_table_init_integer_bin(std::span<tokenizer_instruction,
 
 constexpr void tokenizer_table_init_floating_point_dec(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::floating_point);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::floating_point);
 
     for (auto c = '0'; c <= '9'; ++c) {
         table[c] = {tokenizer_state::floating_point_dec, "+"};
@@ -610,7 +732,7 @@ constexpr void tokenizer_table_init_floating_point_dec(std::span<tokenizer_instr
 
 constexpr void tokenizer_table_init_floating_point_exp_dec(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::floating_point);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::floating_point);
 
     for (auto c = '0'; c <= '9'; ++c) {
         table[c] = {tokenizer_state::floating_point_exp_dec_continue, "+"};
@@ -621,7 +743,7 @@ constexpr void tokenizer_table_init_floating_point_exp_dec(std::span<tokenizer_i
 
 constexpr void tokenizer_table_init_floating_point_exp_dec_continue(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::floating_point);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::floating_point);
 
     for (auto c = '0'; c <= '9'; ++c) {
         table[c] = {tokenizer_state::floating_point_exp_dec_continue, "+"};
@@ -630,7 +752,7 @@ constexpr void tokenizer_table_init_floating_point_exp_dec_continue(std::span<to
 
 constexpr void tokenizer_table_init_floating_point_hex(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::floating_point);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::floating_point);
 
     for (auto c = '0'; c <= '9'; ++c) {
         table[c] = {tokenizer_state::floating_point_hex, "+"};
@@ -647,7 +769,7 @@ constexpr void tokenizer_table_init_floating_point_hex(std::span<tokenizer_instr
 
 constexpr void tokenizer_table_init_floating_point_exp_hex(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::floating_point);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::floating_point);
 
     for (auto c = '0'; c <= '9'; ++c) {
         table[c] = {tokenizer_state::floating_point_exp_hex_continue, "+"};
@@ -664,7 +786,7 @@ constexpr void tokenizer_table_init_floating_point_exp_hex(std::span<tokenizer_i
 
 constexpr void tokenizer_table_init_floating_point_exp_hex_continue(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::floating_point);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::floating_point);
 
     for (auto c = '0'; c <= '9'; ++c) {
         table[c] = {tokenizer_state::floating_point_exp_hex_continue, "+"};
@@ -681,7 +803,7 @@ constexpr void tokenizer_table_init_double_quoted_string(std::span<tokenizer_ins
 {
     tokenizer_table_init_any(table, tokenizer_state::double_quoted_string, "+");
 
-    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = { tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
     table['"'] = {tokenizer_state::double_quoted_string_end, "+"};
     table['\\'] = {tokenizer_state::double_quoted_string_escape, "+"};
 }
@@ -695,14 +817,14 @@ constexpr void tokenizer_table_init_double_quoted_string_escape(std::span<tokeni
 
 constexpr void tokenizer_table_init_double_quoted_string_end(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::double_quoted_string);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::double_quoted_string);
 }
 
 constexpr void tokenizer_table_init_single_quoted_string(std::span<tokenizer_instruction, 256> table)
 {
     tokenizer_table_init_any(table, tokenizer_state::single_quoted_string, "+");
 
-    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
     table['\''] = {tokenizer_state::single_quoted_string_end, "+"};
     table['\\'] = {tokenizer_state::single_quoted_string_escape, "+"};
 }
@@ -716,14 +838,14 @@ constexpr void tokenizer_table_init_single_quoted_string_escape(std::span<tokeni
 
 constexpr void tokenizer_table_init_single_quoted_string_end(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::single_quoted_string);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::single_quoted_string);
 }
 
 constexpr void tokenizer_table_init_backtick_quoted_string(std::span<tokenizer_instruction, 256> table)
 {
     tokenizer_table_init_any(table, tokenizer_state::backtick_quoted_string, "+");
 
-    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = { tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
     table['`'] = {tokenizer_state::backtick_quoted_string_end, "+"};
     table['\\'] = {tokenizer_state::backtick_quoted_string_escape, "+"};
 }
@@ -737,14 +859,14 @@ constexpr void tokenizer_table_init_backtick_quoted_string_escape(std::span<toke
 
 constexpr void tokenizer_table_init_backtick_quoted_string_end(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::backtick_quoted_string);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::backtick_quoted_string);
 }
 
 constexpr void tokenizer_table_init_identifier(std::span<tokenizer_instruction, 256> table)
 {
     // Continuation bytes are ASCII letters, digits, '_' and '$', plus all
     // bytes in the high half of the byte range.
-    tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::identifier);
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", token::kind_type::identifier);
 
     for (auto c = 'A'; c <= 'Z'; ++c) {
         table[c] = {tokenizer_state::identifier, "+"};
@@ -761,6 +883,42 @@ constexpr void tokenizer_table_init_identifier(std::span<tokenizer_instruction, 
     for (auto c = 0x80; c <= 0xFF; ++c) {
         table[c] = {tokenizer_state::identifier, "+"};
     }
+
+    table[0xe2] = {tokenizer_state::id_e2, "+"};
+}
+
+constexpr void tokenizer_table_init_id_e2(std::span<tokenizer_instruction, 256> table)
+{
+    // Any other valid UTF-8 sequence starting with 0xE2 byte may possible be
+    // a valid identifier.
+    tokenizer_table_init_any(table, tokenizer_state::e2_id, "+");
+
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::unexpected_eof_error};
+
+    // In UTF-8 each of the entries represent a block of 0x40 code-points.
+    table[0x86] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2180 Number Forms - U+2190 Arrows - U+21BF
+    table[0x87] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+21C0 Arrows - U+21FF
+    table[0x88] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2200 Mathematical Operators - U+223F
+    table[0x89] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2240 Mathematical Operators - U+227F
+    table[0x8a] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2280 Mathematical Operators - U+22BF
+    table[0x8b] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+22C0 Mathematical Operators - U+22FF
+    table[0x8c] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2300 Miscellaneous Technical - U+233F
+    table[0x8d] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2340 Miscellaneous Technical - U+237F
+    table[0x8e] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2380 Miscellaneous Technical - U+23BF
+    table[0x8f] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+23C0 Miscellaneous Technical - U+23FF
+    table[0x9f] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+27C0 Miscellaneous Mathematical Symbols-A - U+27EF Supplemental Arrows-A - U+27FF
+    table[0xa4] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2900 Supplemental Arrows-B - U+293f
+    table[0xa5] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2940 Supplemental Arrows-B - U+297F
+    table[0xa6] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2980 Supplemental Mathematical Symbols-B - U+29BF
+    table[0xa7] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+29C0 Supplemental Mathematical Symbols-B - U+29FF
+    table[0xa8] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2A00 Supplemental Mathematical Operators - U+2A3F
+    table[0xa9] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2A40 Supplemental Mathematical Operators - U+2A7F
+    table[0xaa] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2A80 Supplemental Mathematical Operators - U+2ABF
+    table[0xab] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2AC0 Supplemental Mathematical Operators - U+2AFF
+    table[0xac] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2B00 Miscellaneous Symbols and Arrows - U+2B3F
+    table[0xad] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2B40 Miscellaneous Symbols and Arrows - U+2B7F
+    table[0xae] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2B80 Miscellaneous Symbols and Arrows - U+2BBF
+    table[0xaf] = {tokenizer_state::idle, "-T", token::kind_type::identifier}; // U+2BC0 Miscellaneous Symbols and Arrows - U+2BFF
 }
 
 constexpr auto tokenizer_table_subspan(std::span<tokenizer_instruction, tokenizer_table_size> table, tokenizer_state state)
@@ -800,7 +958,9 @@ constexpr void tokenizer_table_init_optimize(std::span<tokenizer_instruction, to
         for (auto c = uint16_t{0}; c != 0x100; ++c) {
             auto &instruction = table[(state << 8) | c];
 
-            while (not instruction.advance() and not instruction.eof()) {
+            // Continue folding transitions until we hit an instruction that advances, ends, or rewinds UTF-8.
+            // Each one changes the position of the cursor or ends parsing..
+            while (not instruction.advance() and not instruction.eof() and not instruction.rewind_utf8()) {
                 auto const next_instruction = table[instruction.next_state() | c];
                 if (not instruction.merge(next_instruction)) {
                     break;
@@ -818,7 +978,6 @@ constexpr auto tokenizer_table_init()
 #define X(name) tokenizer_table_init_##name(tokenizer_table_subspan(table, tokenizer_state::name));
 
     X(idle)
-    X(error)
     X(line_start)
     X(directive)
     X(punctuation)
@@ -852,7 +1011,12 @@ constexpr auto tokenizer_table_init()
     X(floating_point_hex)
     X(floating_point_exp_hex)
     X(floating_point_exp_hex_continue)
+    X(e2)
+    X(e2_op)
+    X(e2_id)
     X(op)
+    X(op_e2)
+    X(id_e2)
 #undef X
 
     if (not tokenizer_table_check(table)) {
@@ -949,6 +1113,14 @@ namespace detail {
         auto const instruction = detail::tokenizer_table[table_index];
 
         if (instruction.unlikely_operation()) [[unlikely]] {
+            if (instruction.rewind_utf8()) {
+                // Move the cursor back to the UTF-8 code point start.
+                --i;
+                while ((data[i] & 0xc0) == 0x80) {
+                    --i;
+                }
+            }
+
             if (instruction.emit_token()) {
                 if (token_it == result.tokens.end()) [[unlikely]] {
                     token_it = detail::tokenize_reserve_tokens(result);

@@ -76,4 +76,40 @@ TEST_CASE(identifier_with_adjacent_other_tokens)
 	REQUIRE(result.tokens[1].offset() == 1);
 }
 
+TEST_CASE(identifier_op_unicode)
+{
+	auto result = hk2::tokenize("hello∈");
+	REQUIRE(result.tokens.size() == 2);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::identifier);
+	REQUIRE(result.tokens[0].size() == 5);
+	REQUIRE(result.tokens[0].offset() == 0);
+	REQUIRE(result.tokens[1].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[1].size() == 3);
+	REQUIRE(result.tokens[1].offset() == 5);
+}
+
+TEST_CASE(identifier_e3id_op_unicode)
+{
+	auto result = hk2::tokenize("コーヒー∈");
+	REQUIRE(result.tokens.size() == 2);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::identifier);
+	REQUIRE(result.tokens[0].size() == 12);
+	REQUIRE(result.tokens[0].offset() == 0);
+	REQUIRE(result.tokens[1].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[1].size() == 3);
+	REQUIRE(result.tokens[1].offset() == 12);
+}
+
+TEST_CASE(identifier_e2id_op_unicode)
+{
+	auto result = hk2::tokenize("⠁⠇⠗⠟∈");
+	REQUIRE(result.tokens.size() == 2);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::identifier);
+	REQUIRE(result.tokens[0].size() == 12);
+	REQUIRE(result.tokens[0].offset() == 0);
+	REQUIRE(result.tokens[1].kind() == hk2::token::kind_type::op);
+	REQUIRE(result.tokens[1].size() == 3);
+	REQUIRE(result.tokens[1].offset() == 12);
+}
+
 };
