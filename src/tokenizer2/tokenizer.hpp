@@ -18,6 +18,14 @@ namespace hk2 {
 
 namespace detail {
 
+/** States used by the byte-oriented tokenizer state machine.
+ *
+ * The transition table is indexed by the current state and input byte. States
+ * ending in `_escape` consume one escaped byte, while the corresponding
+ * `_end` states finish a quoted token. Numeric states distinguish radix and
+ * exponent parsing; comment states track delimiters as they are recognized.
+ * The zero byte is also used as the end-of-input sentinel by the scanner.
+ */
 enum tokenizer_state : uint8_t {
     idle,
     error,
@@ -60,19 +68,20 @@ enum tokenizer_state : uint8_t {
 };
 
 constexpr size_t tokenizer_state_size = static_cast<size_t>(tokenizer_state::tokenizer_state_count);
+// Every state has one transition for each possible byte value.
 constexpr size_t tokenizer_table_size = tokenizer_state_size * 256;
 
 /**
  * A tokenizer instruction encodes the next state, flags, and token kind into a single 32-bit value.
  * 
  *  - v[0] : emit token flag
- *  - v[1] : directive
- *  - v[2] : start token flag
- *  - v[3] : eof mask
- *  - v[4] : advance flag
- *  - v[5] : reserved
+ *  - v[1] : token kind from start character (single byte)
+ *  - v[2] : directive
+ *  - v[3] : start token flag
+ *  - v[4] : eof mask
+ *  - v[5] : advance flag
  *  - v[6] : reserved
- *  - v[7] : token kind from start character (single byte)
+ *  - v[7] : reserved
  *  - v[15:8] : token kind
  *  - v[31:16] : next state
  */
@@ -90,6 +99,10 @@ struct tokenizer_instruction {
 
     constexpr tokenizer_instruction() = default;
 
+    /** Build an instruction from its destination state, compact flag string,
+     * and optional token kind. Flag letters are decoded at compile time when
+     * used to initialize the constexpr transition table.
+     */
     constexpr tokenizer_instruction(tokenizer_state next_state, char const *flags = "", token::kind_type token_kind = token::kind_type::nil) :
         v(0)
     {
@@ -124,6 +137,7 @@ struct tokenizer_instruction {
         }
     }
 
+    /** True when no transition data or operation flags are present. */
     [[nodiscard]] constexpr bool empty() const
     {
         return v == 0;
@@ -159,6 +173,9 @@ struct tokenizer_instruction {
         return static_cast<bool>(v & eof_mask);
     }
 
+    /** Fast-path predicate for instructions that perform work beyond a state
+     * transition or input advance.
+     */
     [[nodiscard]] constexpr bool unlikely_operation() const
     {
         // kind_from_char_mask is included to make the test faster.
@@ -195,13 +212,8 @@ struct tokenizer_instruction {
         return static_cast<uint8_t>(v);
     }
 
+    
     /** Merge two instructions together and return if changes were made.
-     *
-     * The order of operations from a single instruction is:
-     *  1. Emit a token (the token does not contain the character at the current
-     *     position).
-     *  2. Start a new token at the current position.
-     *  3. Advance the position
      *
      * We can merge two instructions together as long as the order of operations
      * is preserved.
@@ -235,7 +247,13 @@ struct tokenizer_instruction {
     }
 };
 
-
+/** Initialize a state for each possible input byte.
+ * 
+ * @param table A span representing the 256-entry table for a single tokenizer state.
+ * @param next_state The next state to transition to for each input byte.
+ * @param flags A string representing the flags for each input byte.
+ * @param token_kind The kind of token to emit for each input byte.
+ */
 constexpr void tokenizer_table_init_any(
     std::span<tokenizer_instruction, 256> table, tokenizer_state next_state, char const *flags, token::kind_type token_kind = token::kind_type::nil)
 {
@@ -244,31 +262,56 @@ constexpr void tokenizer_table_init_any(
     }
 }
 
+/** Initialize a state for each possible input byte, with a simple token kind (single character).
+ *
+ * @param table A span representing the 256-entry table for a single tokenizer state.
+ * @param next_state The next state to transition to for each input byte.
+ * @param flags A string representing the flags for each input byte.
+ * @param simple The simple token kind to emit for each input byte.
+ */
 constexpr void tokenizer_table_init_any(
     std::span<tokenizer_instruction, 256> table, tokenizer_state next_state, char const *flags, char simple)
 {
     return tokenizer_table_init_any(table, next_state, flags, static_cast<token::kind_type>(simple));
 }
 
+/** Initialize the idle state for each possible input byte.
+ *
+ * This state represents the idle state of the tokenizer, where it waits for the next token to begin.
+ * It handles whitespace and recognized token starters.
+ * 
+ * The idle state is not the first state, the first state is `line_start`.
+ * 
+ * @param table A span representing the 256-entry table for a single tokenizer state.
+ */
 constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> table)
 {
     tokenizer_table_init_any(table, tokenizer_state::error, "S+");
 
+    // In idle state, a null character indicates end of input.
     table['\0'] = {tokenizer_state::idle, "!"};
 
+    // Handle horizontal whitespace characters.
     table[' '] = {tokenizer_state::idle, "+"};
     table['\t'] = {tokenizer_state::idle, "+"};
+
+    // Vertical whitespace characters indicate a new line.
     table['\f'] = {tokenizer_state::line_start, "+"};
     table['\r'] = {tokenizer_state::line_start, "+"};
     table['\n'] = {tokenizer_state::line_start, "+"};
 
+    // Handle numeric literals starting with a digit.
     table['0'] = {tokenizer_state::integer_0, "S+"};
     for (auto c = '1'; c <= '9'; ++c) {
         table[c] = {tokenizer_state::integer_dec, "S+"};
     }
+
+    // Handle operators that may be part of numbers, comments or documentation.
     table['+'] = {tokenizer_state::plus_minus, "S+"};
     table['-'] = {tokenizer_state::plus_minus, "S+"};
     table['/'] = {tokenizer_state::slash, "S+"};
+
+    // Handle normal operators.
     table['*'] = {tokenizer_state::op, "S+"};
     table['%'] = {tokenizer_state::op, "S+"};
     table['^'] = {tokenizer_state::op, "S+"};
@@ -285,6 +328,7 @@ constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> t
     table['@'] = {tokenizer_state::op, "S+"};
     table['#'] = {tokenizer_state::op, "S+"};
 
+    // Handle punctuation characters.
     table['('] = {tokenizer_state::punctuation, "S+"};
     table[')'] = {tokenizer_state::punctuation, "S+"};
     table['['] = {tokenizer_state::punctuation, "S+"};
@@ -294,10 +338,12 @@ constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> t
     table[','] = {tokenizer_state::punctuation, "S+"};
     table[';'] = {tokenizer_state::punctuation, "S+"};
 
+    // Handle string literals.
     table['"'] = {tokenizer_state::double_quoted_string, "S+"};
     table['`'] = {tokenizer_state::backtick_quoted_string, "S+"};
     table['\''] = {tokenizer_state::single_quoted_string, "S+"};
 
+    // Handle identifier characters (letters, underscore, dollar sign, and extended ASCII).
     for (auto c = 'A'; c <= 'Z'; ++c) {
         table[c] = {tokenizer_state::identifier, "S+"};
     }
@@ -306,6 +352,8 @@ constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> t
     }
     table['_'] = {tokenizer_state::identifier, "S+"};
     table['$'] = {tokenizer_state::identifier, "S+"};
+
+    // Handle high-bit UTF-8 characters as the start of identifiers.
     for (auto c = 0x80; c <= 0xFF; ++c) {
         table[c] = {tokenizer_state::identifier, "S+"};
     }
@@ -411,7 +459,7 @@ constexpr void tokenizer_table_init_slash_star(std::span<tokenizer_instruction, 
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
-    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['*'] = {tokenizer_state::doc_comment, "+"};
 }
 
@@ -420,7 +468,7 @@ constexpr void tokenizer_table_init_block_comment(std::span<tokenizer_instructio
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
-    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['*'] = {tokenizer_state::block_comment_star, "+"};
 }
 
@@ -428,7 +476,7 @@ constexpr void tokenizer_table_init_block_comment_star(std::span<tokenizer_instr
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
-    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['/'] = {tokenizer_state::idle, "+"};
 }
 
@@ -436,7 +484,7 @@ constexpr void tokenizer_table_init_doc_comment(std::span<tokenizer_instruction,
 {
     tokenizer_table_init_any(table, tokenizer_state::doc_comment, "+");
 
-    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['*'] = {tokenizer_state::doc_comment_star, "+"};
 }
 
@@ -444,7 +492,7 @@ constexpr void tokenizer_table_init_doc_comment_star(std::span<tokenizer_instruc
 {
     tokenizer_table_init_any(table, tokenizer_state::doc_comment, "+");
 
-    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['/'] = {tokenizer_state::doc_comment_end, "+"};
 }
 
@@ -694,6 +742,8 @@ constexpr void tokenizer_table_init_backtick_quoted_string_end(std::span<tokeniz
 
 constexpr void tokenizer_table_init_identifier(std::span<tokenizer_instruction, 256> table)
 {
+    // Continuation bytes are ASCII letters, digits, '_' and '$', plus all
+    // bytes in the high half of the byte range.
     tokenizer_table_init_any(table, tokenizer_state::idle, "E", token::kind_type::identifier);
 
     for (auto c = 'A'; c <= 'Z'; ++c) {
@@ -718,6 +768,10 @@ constexpr auto tokenizer_table_subspan(std::span<tokenizer_instruction, tokenize
     return std::span<tokenizer_instruction, 256>(table.data() + static_cast<size_t>(state) * 256, 256);
 }
 
+/** Ensure table construction populated at least one transition for every
+ * declared state. This catches omitted state initializers during constexpr
+ * table setup.
+ */
 constexpr bool tokenizer_table_check(std::span<tokenizer_instruction, tokenizer_table_size> table)
 {
     for (auto state = uint16_t{0}; state != tokenizer_state_size; ++state) {
@@ -740,23 +794,26 @@ constexpr bool tokenizer_table_check(std::span<tokenizer_instruction, tokenizer_
 
 constexpr void tokenizer_table_init_optimize(std::span<tokenizer_instruction, tokenizer_table_size> table)
 {
-    auto made_changes = false;
-    do {
-        made_changes = false;
-        for (auto state = uint16_t{0}; state != tokenizer_state_size; ++state) {
-            for (auto c = uint16_t{0}; c != 0x100; ++c) {
-                auto &instruction = table[state | c];
-                auto &next_instruction = table[instruction.next_state() | c];
+    // Fold compatible transitions into one instruction so the scanner can
+    // skip intermediate states while preserving operation order.
+    for (auto state = uint16_t{0}; state != tokenizer_state_size; ++state) {
+        for (auto c = uint16_t{0}; c != 0x100; ++c) {
+            auto &instruction = table[(state << 8) | c];
 
-                made_changes |= instruction.merge(next_instruction);
+            while (not instruction.advance() and not instruction.eof()) {
+                auto const next_instruction = table[instruction.next_state() | c];
+                if (not instruction.merge(next_instruction)) {
+                    break;
+                }
             }
         }
-
-    } while (made_changes);
+    }
 }
 
 constexpr auto tokenizer_table_init()
 {
+    // Build the complete state/byte matrix, validate it, then optimize it
+    // before it is stored as the tokenizer's compile-time lookup table.
     auto table = std::array<tokenizer_instruction, tokenizer_table_size>{};
 #define X(name) tokenizer_table_init_##name(tokenizer_table_subspan(table, tokenizer_state::name));
 
@@ -831,7 +888,8 @@ namespace detail {
     // Use normal std::vector::push_back() to naturally expand the storage.
     result.tokens.push_back(token{});
 
-    // A resize to capacity does not invalidate the end iterator.
+    // Expose the newly available capacity as writable elements. The caller
+    // later trims this temporary size to the number of emitted tokens.
     result.tokens.resize(result.tokens.capacity());
     return result.tokens.begin() + old_size;
 }
@@ -842,6 +900,9 @@ namespace detail {
  *
  * The tokenization is done in a single pass, and the tokens are returned in the
  * order they appear in the string.
+ * Token spans refer to byte offsets in the original input. Whitespace and
+ * ordinary comments are skipped; directives are reported separately through
+ * `directive_offsets`.
  *
  * @param s The string to tokenize.
  * @param token_ratio The ratio of the string length to the number of tokens.
@@ -853,6 +914,7 @@ namespace detail {
  */
 [[nodiscard]] constexpr tokenize_result tokenize(std::u8string_view s, uint32_t token_ratio_shr = 2)
 {
+    // Token offsets are stored in uint32_t, so inputs must fit that range.
     assert(s.size() < 0x1'0000'0000);
 
     auto result = tokenize_result{};
@@ -864,6 +926,8 @@ namespace detail {
     result.tokens.resize(start_num_tokens);
 
     auto token_it = result.tokens.begin();
+    // Begin at line_start so a directive at the start of the input is
+    // recognized. `state` is stored in the same form used by table indexing.
     auto state = static_cast<uint16_t>(static_cast<uint16_t>(detail::tokenizer_state::line_start) << 8);
     auto i = 0uz;
     auto size = s.size();
@@ -874,7 +938,10 @@ namespace detail {
             if (i != size) [[likely]] {
                 auto const c = data[i];
                 return static_cast<uint16_t>(state | c);
+
             } else {
+                // NUL is supplied as the table byte once the input is exhausted, which
+                // lets state-specific EOF transitions finish or diagnose a token.
                 return static_cast<uint16_t>(state);
             }
         }();
@@ -925,6 +992,7 @@ namespace detail {
 
 [[nodiscard]] constexpr tokenize_result tokenize(std::string_view s, double token_ratio = 0.25)
 {
+    // The scanner operates on bytes; reinterpret the view without copying.
     auto const s8 = std::u8string_view(reinterpret_cast<char8_t const *>(s.data()), s.size());
     return tokenize(s8, token_ratio);
 }
