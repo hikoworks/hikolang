@@ -654,7 +654,7 @@ constexpr void tokenizer_table_init_single_quoted_string(std::span<tokenizer_ins
 {
     tokenizer_table_init_any(table, tokenizer_state::single_quoted_string, "+");
 
-    table['\0'] = { tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
+    table['\0'] = {tokenizer_state::idle, "E", token::kind_type::unexpected_eof_error};
     table['\''] = {tokenizer_state::single_quoted_string_end, "+"};
     table['\\'] = {tokenizer_state::single_quoted_string_escape, "+"};
 }
@@ -802,7 +802,7 @@ constexpr auto tokenizer_table_init()
         throw std::runtime_error("Tokenizer table check failed");
     }
 
-    //tokenizer_table_init_optimize(table);
+    tokenizer_table_init_optimize(table);
     return table;
 }
 
