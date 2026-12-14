@@ -48,4 +48,23 @@ TEST_CASE(document_comments_generate_tokens)
 	REQUIRE(result.tokens[0].offset() == 0);
 }
 
+TEST_CASE(unterminated_block_comment_returns_error_token)
+{
+	auto result = hk2::tokenize("/* unterminated");
+	REQUIRE(result.tokens.size() == 1);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::eof_in_block_comment_error);
+	REQUIRE(result.tokens[0].size() == 15);
+	REQUIRE(result.tokens[0].offset() == 0);
+}
+
+TEST_CASE(unterminated_document_comment_returns_error_token)
+{
+	auto result = hk2::tokenize("/** unterminated");
+	REQUIRE(result.tokens.size() == 1);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::eof_in_doc_comment_error);
+	REQUIRE(result.tokens[0].size() == 16);
+	REQUIRE(result.tokens[0].offset() == 0);
+}
+
+
 };

@@ -57,4 +57,26 @@ TEST_CASE(escaped_terminating_quotes)
 	REQUIRE(backtick.tokens[0].size() == 13);
 }
 
+TEST_CASE(unterminated_strings_return_error_tokens)
+{
+	auto single = hk2::tokenize("'unterminated");
+	REQUIRE(single.tokens.size() == 1);
+	REQUIRE(single.tokens[0].kind() == hk2::token::kind_type::eof_in_single_quoted_string_error);
+	REQUIRE(single.tokens[0].size() == 13);
+	REQUIRE(single.tokens[0].offset() == 0);
+
+	auto double_quote = hk2::tokenize("\"unterminated");
+	REQUIRE(double_quote.tokens.size() == 1);
+	REQUIRE(double_quote.tokens[0].kind() == hk2::token::kind_type::eof_in_double_quoted_string_error);
+	REQUIRE(double_quote.tokens[0].size() == 13);
+	REQUIRE(double_quote.tokens[0].offset() == 0);
+
+	auto backtick = hk2::tokenize("`unterminated");
+	REQUIRE(backtick.tokens.size() == 1);
+	REQUIRE(backtick.tokens[0].kind() == hk2::token::kind_type::eof_in_backtick_quoted_string_error);
+	REQUIRE(backtick.tokens[0].size() == 13);
+	REQUIRE(backtick.tokens[0].offset() == 0);
+}
+
+
 };

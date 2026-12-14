@@ -19,6 +19,22 @@ public:
          */
         nil = 0,
 
+        /** An error token.
+         */
+        unexpected_character_error,
+
+        /** An end-of-file in UTF-8 sequence error token.
+         *
+         * The end-of-file in UTF-8 sequence error token is used to indicate an unexpected end of input while parsing a UTF-8 sequence.
+         */
+        eof_in_utf8_sequence_error,
+
+        /** An unexpected UTF-8 sequence error token.
+         *
+         * The unexpected UTF-8 sequence error token is used to indicate an invalid UTF-8 sequence.
+         */
+        utf8_sequence_error,
+
         /** An identifier.
          *
          * An identifier is a sequence of characters that can be used to name
@@ -57,6 +73,13 @@ public:
          */
         double_quoted_string,
 
+        /** An unterminated double-quoted string error.
+         *
+         * This token is produced when the tokenizer encounters the end of the input
+         * while inside a double-quoted string.
+         */
+        double_quoted_string_eof_error,
+
         /** A character literal.
          *
          * A character literal is a sequence of bytes enclosed in single quotes.
@@ -75,6 +98,13 @@ public:
          */
         single_quoted_string,
 
+        /** An unterminated single-quoted string error.
+         *
+         * This token is produced when the tokenizer encounters the end of the input
+         * while inside a single-quoted string.
+         */
+        single_quoted_string_eof_error,
+
         /** A eval literal.
          *
          * A eval literal is a sequence of bytes enclosed in backticks.
@@ -92,6 +122,13 @@ public:
          * backticks.
          */
         backtick_quoted_string,
+
+        /** An unterminated backtick-quoted string error.
+         *
+         * This token is produced when the tokenizer encounters the end of the input
+         * while inside a backtick-quoted string.
+         */
+        backtick_quoted_string_eof_error,
 
         /** An integer literal.
          * 
@@ -115,6 +152,13 @@ public:
          */
         floating_point,
 
+        /** An unterminated block comment error.
+         *
+         * This token is produced when the tokenizer encounters the end of the input
+         * while inside a block comment.
+         */
+        block_comment_eof_error,
+
         /** A documentation comment.
          *
          * A documentation comment is a sequence of characters that starts with
@@ -122,6 +166,13 @@ public:
          * appear before a definition.
          */
         doc_comment,
+
+        /** An unterminated doc-comment error.
+         *
+         * This token is produced when the tokenizer encounters the end of the input
+         * while inside a documentation comment.
+         */
+        doc_comment_eof_error,
 
         /** An operator.
          *
@@ -143,22 +194,6 @@ public:
          * continues until the end of the line.
          */
         directive,
-
-        /** An end-of-file error token.
-         *
-         * The end-of-file error token is used to indicate an unexpected end of input.
-         */
-        unexpected_eof_error = 200,
-
-        /** An error token.
-         */
-        unexpected_character_error,
-
-        /** An unexpected UTF-8 sequence error token.
-         *
-         * The unexpected UTF-8 sequence error token is used to indicate an invalid UTF-8 sequence.
-         */
-        utf8_sequence_error,
     };
 
 public:

@@ -102,7 +102,7 @@ TEST_CASE(identifier_e3id_op_unicode)
 
 TEST_CASE(identifier_e2id_op_unicode)
 {
-	auto result = hk2::tokenize("⠁⠇⠗⠟∈");
+	auto result = hk2::tokenize("⅐⅑⅒⅓∈");
 	REQUIRE(result.tokens.size() == 2);
 	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::identifier);
 	REQUIRE(result.tokens[0].size() == 12);

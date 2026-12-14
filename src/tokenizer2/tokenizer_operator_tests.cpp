@@ -191,7 +191,7 @@ TEST_CASE(operator_unicode_unicode_e3id)
 
 TEST_CASE(operator_unicode_unicode_e2id)
 {
-	auto result = hk2::tokenize("+∈⠁⠇⠗⠟");
+	auto result = hk2::tokenize("+∈⅐⅑⅒⅓");
 	REQUIRE(result.tokens.size() == 2);
 	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::op);
 	REQUIRE(result.tokens[0].size() == 4);
@@ -199,6 +199,15 @@ TEST_CASE(operator_unicode_unicode_e2id)
 	REQUIRE(result.tokens[1].kind() == hk2::token::kind_type::identifier);
 	REQUIRE(result.tokens[1].size() == 12);
 	REQUIRE(result.tokens[1].offset() == 4);
+}
+
+TEST_CASE(operator_incomplete_utf8_sequence)
+{
+	auto result = hk2::tokenize(std::string("\xE2\x88", 2));
+	REQUIRE(result.tokens.size() == 1);
+	REQUIRE(result.tokens[0].kind() == hk2::token::kind_type::eof_in_utf8_sequence_error);
+	REQUIRE(result.tokens[0].size() == 2);
+	REQUIRE(result.tokens[0].offset() == 0);
 }
 
 
