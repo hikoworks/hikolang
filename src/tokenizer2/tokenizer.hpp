@@ -10,8 +10,10 @@
 #include <stdexcept>
 #include <cassert>
 #include <utility>
+#include <algorithm>
 #include <bit>
 #include "utility/numeric_iterator.hpp"
+#include "line_table.hpp"
 #include "token.hpp"
 
 namespace hk2 {
@@ -28,8 +30,8 @@ namespace detail {
  */
 enum tokenizer_state : uint8_t {
     idle,
-    line_start,
-    directive,
+    carriage_return,
+    line_feed,
     punctuation,
     identifier,
     double_quoted_string,
@@ -84,10 +86,10 @@ constexpr size_t tokenizer_table_size = tokenizer_state_size * 256;
  *  - v[0] : rewind utf-8 flag
  *  - v[1] : emit token flag
  *  - v[2] : token kind from start character (single byte)
- *  - v[3] : directive
- *  - v[4] : start token flag
- *  - v[5] : eof mask
- *  - v[6] : advance flag
+ *  - v[3] : start token flag
+ *  - v[4] : eof mask
+ *  - v[5] : advance flag
+ *  - v[6] : reserved
  *  - v[7] : reserved
  *  - v[15:8] : token kind
  *  - v[31:16] : next state
@@ -99,10 +101,9 @@ struct tokenizer_instruction {
     constexpr static uint32_t rewind_utf8_mask    = 0x0000'0001;
     constexpr static uint32_t emit_token_mask     = 0x0000'0002;
     constexpr static uint32_t kind_from_char_mask = 0x0000'0004; // Can only be set if emit_token is also set
-    constexpr static uint32_t directive_mask      = 0x0000'0008;
-    constexpr static uint32_t start_token_mask    = 0x0000'0010;
-    constexpr static uint32_t eof_mask            = 0x0000'0020;
-    constexpr static uint32_t advance_mask        = 0x0000'0040;
+    constexpr static uint32_t start_token_mask    = 0x0000'0008;
+    constexpr static uint32_t eof_mask            = 0x0000'0010;
+    constexpr static uint32_t advance_mask        = 0x0000'0020;
 
 
     constexpr tokenizer_instruction() = default;
@@ -129,9 +130,6 @@ struct tokenizer_instruction {
                     break;
                 case 'K':
                     v |= kind_from_char_mask;
-                    break;
-                case 'D':
-                    v |= directive_mask;
                     break;
                 case '!':
                     v |= eof_mask;
@@ -179,11 +177,6 @@ struct tokenizer_instruction {
         return static_cast<bool>(v & advance_mask);
     }
 
-    [[nodiscard]] constexpr bool directive() const
-    {
-        return static_cast<bool>(v & directive_mask);
-    }
-
     [[nodiscard]] constexpr bool eof() const
     {
         return static_cast<bool>(v & eof_mask);
@@ -195,7 +188,7 @@ struct tokenizer_instruction {
     [[nodiscard]] constexpr bool unlikely_operation() const
     {
         // kind_from_char_mask is included to make the test faster.
-        return static_cast<bool>(v & (rewind_utf8_mask | emit_token_mask | kind_from_char_mask | directive_mask | start_token_mask | eof_mask));
+        return static_cast<bool>(v & (rewind_utf8_mask | emit_token_mask | kind_from_char_mask | start_token_mask | eof_mask));
     }
 
     [[nodiscard]] constexpr uint16_t next_state() const
@@ -291,6 +284,24 @@ constexpr void tokenizer_table_init_any(
     return tokenizer_table_init_any(table, next_state, flags, static_cast<token::kind_type>(simple));
 }
 
+/** Initialize a state only allowing UTF-8 continuation bytes.
+ * 
+ * This state is used to handle the continuation bytes of a UTF-8 sequence.
+ * It marks invalid sequences and the end of input appropriately.
+ *
+ * @param table A span representing the 256-entry table for a single tokenizer state.
+ */
+constexpr void tokenizer_table_init_utf8_continue(std::span<tokenizer_instruction, 256> table)
+{
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_utf8_sequence_error};
+    for (auto i = 0x01; i != 0x80; ++i) {
+        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
+    }
+    for (auto i = 0xc0; i != 0x100; ++i) {
+        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
+    }
+}
+
 /** Initialize the idle state for each possible input byte.
  *
  * This state represents the idle state of the tokenizer, where it waits for the next token to begin.
@@ -312,10 +323,10 @@ constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> t
     table['\t'] = {tokenizer_state::idle, "+"};
 
     // Vertical whitespace characters indicate a new line.
-    table['\f'] = {tokenizer_state::line_start, "+"};
-    table['\v'] = {tokenizer_state::line_start, "+"};
-    table['\r'] = {tokenizer_state::line_start, "+"};
-    table['\n'] = {tokenizer_state::line_start, "+"};
+    table['\f'] = {tokenizer_state::line_feed, "S+"};
+    table['\v'] = {tokenizer_state::line_feed, "S+"};
+    table['\r'] = {tokenizer_state::carriage_return, "S+"};
+    table['\n'] = {tokenizer_state::line_feed, "S+"};
 
     // Handle numeric literals starting with a digit.
     table['0'] = {tokenizer_state::integer_0, "S+"};
@@ -381,28 +392,16 @@ constexpr void tokenizer_table_init_idle(std::span<tokenizer_instruction, 256> t
     table[0xe2] = {tokenizer_state::e2, "S+"};
 }
 
-constexpr void tokenizer_table_init_line_start(std::span<tokenizer_instruction, 256> table)
+constexpr void tokenizer_table_init_line_feed(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::idle, "");
-
-    table[' '] = {tokenizer_state::line_start, "+"};
-    table['\t'] = {tokenizer_state::line_start, "+"};
-    table['\f'] = {tokenizer_state::line_start, "+"};
-    table['\v'] = {tokenizer_state::line_start, "+"};
-    table['\r'] = {tokenizer_state::line_start, "+"};
-    table['\n'] = {tokenizer_state::line_start, "+"};
-
-    table['#'] = {tokenizer_state::directive, "S+"};
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", '\n');
 }
 
-constexpr void tokenizer_table_init_directive(std::span<tokenizer_instruction, 256> table)
+constexpr void tokenizer_table_init_carriage_return(std::span<tokenizer_instruction, 256> table)
 {
-    tokenizer_table_init_any(table, tokenizer_state::directive, "+");
+    tokenizer_table_init_any(table, tokenizer_state::idle, "T", '\n');
 
-    table['\0'] = {tokenizer_state::idle, "D", token::kind_type::directive};
-    table['\f'] = {tokenizer_state::idle, "D", token::kind_type::directive};
-    table['\r'] = {tokenizer_state::idle, "D", token::kind_type::directive};
-    table['\n'] = {tokenizer_state::idle, "D", token::kind_type::directive};
+    table['\n'] = {tokenizer_state::line_feed, "+"};
 }
 
 constexpr void tokenizer_table_init_punctuation(std::span<tokenizer_instruction, 256> table)
@@ -487,7 +486,7 @@ constexpr void tokenizer_table_init_slash_star(std::span<tokenizer_instruction, 
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_block_comment_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::block_comment_eof_error};
     table['*'] = {tokenizer_state::doc_comment, "+"};
 }
 
@@ -496,7 +495,7 @@ constexpr void tokenizer_table_init_block_comment(std::span<tokenizer_instructio
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_block_comment_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::block_comment_eof_error};
     table['*'] = {tokenizer_state::block_comment_star, "+"};
 }
 
@@ -504,7 +503,7 @@ constexpr void tokenizer_table_init_block_comment_star(std::span<tokenizer_instr
 {
     tokenizer_table_init_any(table, tokenizer_state::block_comment, "+");
 
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_block_comment_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::block_comment_eof_error};
     table['/'] = {tokenizer_state::idle, "+"};
 }
 
@@ -512,7 +511,7 @@ constexpr void tokenizer_table_init_doc_comment(std::span<tokenizer_instruction,
 {
     tokenizer_table_init_any(table, tokenizer_state::doc_comment, "+");
 
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_doc_comment_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::doc_comment_eof_error};
     table['*'] = {tokenizer_state::doc_comment_star, "+"};
 }
 
@@ -520,7 +519,7 @@ constexpr void tokenizer_table_init_doc_comment_star(std::span<tokenizer_instruc
 {
     tokenizer_table_init_any(table, tokenizer_state::doc_comment, "+");
 
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_doc_comment_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::doc_comment_eof_error};
     table['/'] = {tokenizer_state::doc_comment_end, "+"};
 }
 
@@ -532,14 +531,8 @@ constexpr void tokenizer_table_init_doc_comment_end(std::span<tokenizer_instruct
 constexpr void tokenizer_table_init_c2(std::span<tokenizer_instruction, 256> table)
 {
     tokenizer_table_init_any(table, tokenizer_state::identifier, "+");
+    tokenizer_table_init_utf8_continue(table);
 
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_utf8_sequence_error};
-    for (auto i = 0x01; i != 0x80; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
-    for (auto i = 0xc0; i != 0x100; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
     table[0xa1] = {tokenizer_state::op, "+"}; // BROKEN BAR
     table[0xac] = {tokenizer_state::op, "+"}; // NOT SIGN
     table[0xb1] = {tokenizer_state::op, "+"}; // PLUS-MINUS SIGN
@@ -554,14 +547,7 @@ constexpr void tokenizer_table_init_e2(std::span<tokenizer_instruction, 256> tab
     // Any other valid UTF-8 sequence starting with 0xE2 byte may possible be
     // a valid identifier.
     tokenizer_table_init_any(table, tokenizer_state::e2_id, "+");
-
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_utf8_sequence_error};
-    for (auto i = 0x01; i != 0x80; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
-    for (auto i = 0xc0; i != 0x100; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
+    tokenizer_table_init_utf8_continue(table);
 
     // Pattern-Syntax U+2180 - U+2E7F
     for (uint8_t i = 0x86; i <= 0xb9; ++i) {
@@ -573,30 +559,14 @@ constexpr void tokenizer_table_init_e2_op(std::span<tokenizer_instruction, 256> 
 {
     // The Unicode Pages selected by the previous two bytes can only form operators.
     tokenizer_table_init_any(table, tokenizer_state::op, "+");
-
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_utf8_sequence_error};
-
-    for (auto i = 0x01; i != 0x80; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
-    for (auto i = 0xc0; i != 0x100; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
+    tokenizer_table_init_utf8_continue(table);
 }
 
 constexpr void tokenizer_table_init_e2_id(std::span<tokenizer_instruction, 256> table)
 {
     // The Unicode Pages selected by the previous two bytes can only form operators.
     tokenizer_table_init_any(table, tokenizer_state::identifier, "+");
-
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_utf8_sequence_error};
-
-    for (auto i = 0x01; i != 0x80; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
-    for (auto i = 0xc0; i != 0x100; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
+    tokenizer_table_init_utf8_continue(table);
 }
 
 constexpr void tokenizer_table_init_op(std::span<tokenizer_instruction, 256> table)
@@ -631,8 +601,8 @@ constexpr void tokenizer_table_init_op(std::span<tokenizer_instruction, 256> tab
 constexpr void tokenizer_table_init_op_c2(std::span<tokenizer_instruction, 256> table)
 {
     tokenizer_table_init_any(table, tokenizer_state::idle, "-T", token::kind_type::op);
+    tokenizer_table_init_utf8_continue(table);
 
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_utf8_sequence_error};
     table[0xa1] = {tokenizer_state::op, "+"}; // BROKEN BAR
     table[0xac] = {tokenizer_state::op, "+"}; // NOT SIGN
     table[0xb1] = {tokenizer_state::op, "+"}; // PLUS-MINUS SIGN
@@ -647,8 +617,7 @@ constexpr void tokenizer_table_init_op_e2(std::span<tokenizer_instruction, 256> 
     // Any other valid UTF-8 sequence starting with 0xE2 byte may possible be
     // a valid identifier.
     tokenizer_table_init_any(table, tokenizer_state::idle, "-T", token::kind_type::op);
-
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_utf8_sequence_error};
+    tokenizer_table_init_utf8_continue(table);
 
     // Pattern-Syntax U+2180 - U+2E7F
     for (uint8_t i = 0x86; i <= 0xb9; ++i) {
@@ -812,7 +781,7 @@ constexpr void tokenizer_table_init_double_quoted_string(std::span<tokenizer_ins
 {
     tokenizer_table_init_any(table, tokenizer_state::double_quoted_string, "+");
 
-    table['\0'] = { tokenizer_state::idle, "T!", token::kind_type::eof_in_double_quoted_string_error};
+    table['\0'] = { tokenizer_state::idle, "T!", token::kind_type::double_quoted_string_eof_error};
     table['"'] = {tokenizer_state::double_quoted_string_end, "+"};
     table['\\'] = {tokenizer_state::double_quoted_string_escape, "+"};
 }
@@ -833,7 +802,7 @@ constexpr void tokenizer_table_init_single_quoted_string(std::span<tokenizer_ins
 {
     tokenizer_table_init_any(table, tokenizer_state::single_quoted_string, "+");
 
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_single_quoted_string_error};
+    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::single_quoted_string_eof_error};
     table['\''] = {tokenizer_state::single_quoted_string_end, "+"};
     table['\\'] = {tokenizer_state::single_quoted_string_escape, "+"};
 }
@@ -854,7 +823,7 @@ constexpr void tokenizer_table_init_backtick_quoted_string(std::span<tokenizer_i
 {
     tokenizer_table_init_any(table, tokenizer_state::backtick_quoted_string, "+");
 
-    table['\0'] = { tokenizer_state::idle, "T!", token::kind_type::eof_in_backtick_quoted_string_error};
+    table['\0'] = { tokenizer_state::idle, "T!", token::kind_type::backtick_quoted_string_eof_error};
     table['`'] = {tokenizer_state::backtick_quoted_string_end, "+"};
     table['\\'] = {tokenizer_state::backtick_quoted_string_escape, "+"};
 }
@@ -900,14 +869,8 @@ constexpr void tokenizer_table_init_identifier(std::span<tokenizer_instruction, 
 constexpr void tokenizer_table_init_id_c2(std::span<tokenizer_instruction, 256> table)
 {
     tokenizer_table_init_any(table, tokenizer_state::identifier, "+");
+    tokenizer_table_init_utf8_continue(table);
 
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_utf8_sequence_error};
-    for (auto i = 0x01; i != 0x80; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
-    for (auto i = 0xc0; i != 0x100; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
     table[0xa1] = {tokenizer_state::op, "-T", token::kind_type::identifier}; // BROKEN BAR
     table[0xac] = {tokenizer_state::op, "-T", token::kind_type::identifier}; // NOT SIGN
     table[0xb1] = {tokenizer_state::op, "-T", token::kind_type::identifier}; // PLUS-MINUS SIGN
@@ -923,14 +886,7 @@ constexpr void tokenizer_table_init_id_e2(std::span<tokenizer_instruction, 256> 
     // Any other valid UTF-8 sequence starting with 0xE2 byte may possible be
     // a valid identifier.
     tokenizer_table_init_any(table, tokenizer_state::e2_id, "+");
-
-    table['\0'] = {tokenizer_state::idle, "T!", token::kind_type::eof_in_utf8_sequence_error};
-    for (auto i = 0x01; i != 0x80; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
-    for (auto i = 0xc0; i != 0x100; ++i) {
-        table[i] = {tokenizer_state::idle, "T", token::kind_type::utf8_sequence_error};
-    }
+    tokenizer_table_init_utf8_continue(table);
 
     // Pattern-Syntax U+2180 - U+2E7F
     for (uint8_t i = 0x86; i <= 0xb9; ++i) {
@@ -995,8 +951,8 @@ constexpr auto tokenizer_table_init()
 #define X(name) tokenizer_table_init_##name(tokenizer_table_subspan(table, tokenizer_state::name));
 
     X(idle)
-    X(line_start)
-    X(directive)
+    X(line_feed)
+    X(carriage_return)
     X(punctuation)
     X(identifier)
     X(double_quoted_string)
@@ -1052,30 +1008,21 @@ constexpr static auto tokenizer_table = tokenizer_table_init();
 
 } // namespace detail
 
-struct tokenize_result {
-    /** The vector of tokens extracted from the input string.
-     */
-    std::vector<token> tokens;
-
-    /** Offsets of the start of the directive in the input string.
-     */
-    std::vector<uint32_t> directive_offsets;
-};
 
 namespace detail {
 
-[[clang::noinline]] constexpr std::vector<token>::iterator tokenize_reserve_tokens(tokenize_result &result)
+[[clang::noinline]] constexpr std::vector<token>::iterator tokenize_reserve_tokens(std::vector<token> &tokens)
 {
-    auto const old_size = result.tokens.size();
+    auto const old_size = tokens.size();
 
     // If we reach here, it means the token storage is full and we need to expand it.
     // Use normal std::vector::push_back() to naturally expand the storage.
-    result.tokens.push_back(token{});
+    tokens.push_back(token{});
 
     // Expose the newly available capacity as writable elements. The caller
     // later trims this temporary size to the number of emitted tokens.
-    result.tokens.resize(result.tokens.capacity());
-    return result.tokens.begin() + old_size;
+    tokens.resize(tokens.capacity());
+    return tokens.begin() + old_size;
 }
 
 }
@@ -1084,9 +1031,7 @@ namespace detail {
  *
  * The tokenization is done in a single pass, and the tokens are returned in the
  * order they appear in the string.
- * Token spans refer to byte offsets in the original input. Whitespace and
- * ordinary comments are skipped; directives are reported separately through
- * `directive_offsets`.
+ * Token spans refer to byte offsets in the original input.
  *
  * @param s The string to tokenize.
  * @param token_ratio The ratio of the string length to the number of tokens.
@@ -1096,23 +1041,21 @@ namespace detail {
  *                    the string length.
  * @return A `tokenize_result` containing the vector of tokens and directive offsets.
  */
-[[nodiscard]] constexpr tokenize_result tokenize(std::u8string_view s, uint32_t token_ratio_shr = 2)
+[[nodiscard]] constexpr std::vector<token> tokenize(std::u8string_view s, uint32_t token_ratio_shr = 2)
 {
     // Token offsets are stored in uint32_t, so inputs must fit that range.
     assert(s.size() < 0x1'0000'0000);
 
-    auto result = tokenize_result{};
+    auto tokens = std::vector<token>{};
 
     // Manage token storage and capacity to skip expensive std::vector::push_back calls.
     // Reduce register pressure by storing token size and capacity in a single variable.
     auto const start_num_tokens = static_cast<size_t>((s.size() >> token_ratio_shr) + 1);
-    result.tokens.reserve(start_num_tokens);
-    result.tokens.resize(start_num_tokens);
+    tokens.reserve(start_num_tokens);
+    tokens.resize(start_num_tokens);
 
-    auto token_it = result.tokens.begin();
-    // Begin at line_start so a directive at the start of the input is
-    // recognized. `state` is stored in the same form used by table indexing.
-    auto state = static_cast<uint16_t>(static_cast<uint16_t>(detail::tokenizer_state::line_start) << 8);
+    auto token_it = tokens.begin();
+    auto state = static_cast<uint16_t>(static_cast<uint16_t>(detail::tokenizer_state::idle) << 8);
     auto i = 0uz;
     auto size = s.size();
     auto data = s.data();
@@ -1142,23 +1085,17 @@ namespace detail {
             }
 
             if (instruction.emit_token()) {
-                if (token_it == result.tokens.end()) [[unlikely]] {
-                    token_it = detail::tokenize_reserve_tokens(result);
+                if (token_it == tokens.end()) [[unlikely]] {
+                    token_it = detail::tokenize_reserve_tokens(tokens);
                 }
 
                 *token_it = token{
                     instruction.kind_from_char() ? static_cast<token::kind_type>(data[token_start]) : instruction.kind(),
-                    static_cast<uint32_t>(i - token_start),
-                    static_cast<uint32_t>(token_start)
+                    i - token_start,
+                    token_start
                 };
 
                 ++token_it;
-            }
-
-            if (instruction.directive()) {
-                assert(token_start < 0x1'0000'0000);
-
-                result.directive_offsets.push_back(token_start);
             }
 
             if (instruction.start_token()) {
@@ -1167,8 +1104,8 @@ namespace detail {
 
             if (instruction.eof()) {
                 // Trim any excess capacity before returning
-                result.tokens.resize(std::distance(result.tokens.begin(), token_it));
-                return result;
+                tokens.resize(std::distance(tokens.begin(), token_it));
+                return tokens;
             }
         }
 
@@ -1180,13 +1117,223 @@ namespace detail {
 
         state = instruction.next_state();
     }
+
+    std::unreachable();
 }
 
-[[nodiscard]] constexpr tokenize_result tokenize(std::string_view s, double token_ratio = 0.25)
+[[nodiscard]] constexpr std::vector<token> tokenize(std::string_view s, double token_ratio = 0.25)
 {
     // The scanner operates on bytes; reinterpret the view without copying.
     auto const s8 = std::u8string_view(reinterpret_cast<char8_t const *>(s.data()), s.size());
     return tokenize(s8, token_ratio);
+}
+
+struct parse_line_directive_result {
+    size_t offset = 0;
+    size_t line_nr = 0;
+    std::string_view file_name = std::string_view{};
+    std::vector<token>::const_iterator it = {};
+};
+
+[[nodiscard]] constexpr parse_line_directive_result parse_next_line_directive(std::string_view s, std::vector<token>::iterator it)
+{
+    auto r = parse_line_directive_result{};
+
+    auto bof = true;
+    while (*it != '\0') {
+        if ((bof or it[0] == '\n') and it[1] == '#' and it[2].string_view(s) == "line") {
+            if (it[3].kind() != token::kind_type::integer) {
+                it[1].set_kind(token::kind_type::line_directive_missing_line_number_error);
+                it[2].set_kind('\x7f');
+
+                // Handle error: expected line number after 'line'
+                return parse_line_directive_result{};
+            }
+
+            if (auto tmp = it[3].to_ull(s)) {
+                assert(*tmp != 0);
+                r.line_nr = *tmp - 1;
+            } else {
+                std::terminate();
+            }
+
+            if (it[4] == '\n') {
+                r.offset = it[4].offset() + it[4].size();
+                r.it = it + 4;
+                return r;
+            }
+
+            if (it[0].kind() != token::kind_type::double_quoted_string) {
+                // Handle error: expected file name after line number
+                return parse_line_directive_result{};
+            }
+
+            r.file_name = it->string_view(s);
+
+            ++it; // Move past the file name token
+            if (*it == '\n') {
+                r.offset = it->offset() + it->size();
+                r.it = it;
+                return r;
+            }
+
+            // Handle error: expected line feed after file name
+            return parse_line_directive_result{};
+        }
+
+        ++it;
+        bof = false;
+    }
+
+    return r;
+}
+
+[[nodiscard]] constexpr line_table tokenize_line_table(std::string_view s, std::vector<token> const &tokens)
+{
+    assert(tokens.size() > 8);
+    assert(tokens[tokens.size() - 1] == '\0');
+    assert(tokens[tokens.size() - 2] == '\0');
+    assert(tokens[tokens.size() - 3] == '\0');
+    assert(tokens[tokens.size() - 4] == '\0');
+    assert(tokens[tokens.size() - 5] == '\0');
+    assert(tokens[tokens.size() - 6] == '\0');
+    assert(tokens[tokens.size() - 7] == '\0');
+    assert(tokens[tokens.size() - 8] == '\0');
+
+    auto table = line_table{};
+
+    // Implementation for constructing the line table from the tokenize_result goes here.
+    return table;
+}
+
+
+/** Automatic semicolon insertion.
+ *
+ * This function replaces the line_feed tokens with semicolons where
+ * appropriate.
+ *
+ * Expressions can only be continued across a line feed if it is grouped within
+ * parentheses or brackets.
+ *
+ * Empty statements ';' are allowed, so semicolons will be inserted after '}'
+ * tokens as well. Since the language has control-flow expressions that end in a
+ * '}' and may be followed by an operator.
+ *
+ * Semicolons are not inserted when:
+ *  - On the first token
+ *  - When the line feed is preceded by:
+ *    - An opening parenthesis '('
+ *    - An opening bracket '['
+ *    - An opening brace '{'
+ *    - A comma ','
+ *    - A semicolon ';'
+ *    - A line feed token itself
+ *  - When the top of the bracket stack is:
+ *    - An opening parenthesis '('
+ *    - An opening bracket '['
+ *
+ * @param tokens The vector of tokens to process.
+ * @param append_eof The number of EOF tokens to append at the end of the token
+ *                   stream.
+ */
+constexpr void tokenizer_insert_semicolons(std::vector<token> &tokens, size_t append_eof = 1)
+{
+    std::vector<char> bracket_stack;
+    auto suppress_semicolon = true;
+
+    auto eof_offset = tokens.empty() ? uint32_t{0} : tokens.back().offset();
+
+    for (size_t i = 0; i != append_eof; ++i) {
+        tokens.push_back(token{'\0', uint32_t{0}, eof_offset});
+    }
+
+    for (auto it = tokens.begin(); it != tokens.end(); ++it) {
+        if (*it == '\0') {
+            if (suppress_semicolon) {
+                continue;
+            }
+            if (not bracket_stack.empty()) {
+                if (bracket_stack.back() == '(') {
+                    it->set_kind(token::kind_type::mismatched_closing_paren_error);
+                    return;
+                }
+                if (bracket_stack.back() == '[') {
+                    it->set_kind(token::kind_type::mismatched_closing_bracket_error);
+                    return;
+                }
+                if (bracket_stack.back() == '{') {
+                    it->set_kind(token::kind_type::mismatched_closing_brace_error);
+                    return;
+                }
+            }
+            it->set_kind(';');
+            suppress_semicolon = true;
+
+        } else if (*it == '\n') {
+            if (suppress_semicolon) {
+                continue;
+            }
+            if (not bracket_stack.empty() and (bracket_stack.back() == '(' or bracket_stack.back() == '[')) {
+                continue;
+            }
+            it->set_kind(';');
+            suppress_semicolon = true;
+            continue;
+
+        } else if (*it == ';') {
+            suppress_semicolon = true;
+            continue;
+
+        } else if (*it == ',') {
+            suppress_semicolon = true;
+            continue;
+
+        } else if (*it == '(') {
+            bracket_stack.push_back('(');
+            suppress_semicolon = true;
+            continue;
+
+        } else if (*it == '[') {
+            bracket_stack.push_back('[');
+            suppress_semicolon = true;
+            continue;
+
+        } else if (*it == '{') {
+            bracket_stack.push_back('{');
+            suppress_semicolon = true;
+            continue;
+
+        } else if (*it == ')') {
+            if (bracket_stack.empty() or bracket_stack.back() != '(') {
+                it->set_kind(token::kind_type::mismatched_closing_paren_error);
+                return;
+            }
+            bracket_stack.pop_back();
+
+        } else if (*it == ']') {
+            if (bracket_stack.empty() or bracket_stack.back() != '[') {
+                it->set_kind(token::kind_type::mismatched_closing_bracket_error);
+                return;
+            }
+            bracket_stack.pop_back();
+
+        } else if (*it == '}') {
+            if (bracket_stack.empty() or bracket_stack.back() != '{') {
+                it->set_kind(token::kind_type::mismatched_closing_brace_error);
+                return;
+            }
+            bracket_stack.pop_back();
+            
+        }
+
+        suppress_semicolon = false;
+    }
+
+    auto const new_end = std::remove_if(tokens.begin(), tokens.end(), [](const token &t) {
+        return t.kind() == token::kind_type::line_feed;
+    });
+    tokens.erase(new_end, tokens.end());
+    tokens.shrink_to_fit();
 }
 
 }

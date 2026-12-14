@@ -3,6 +3,9 @@
 #include <cstdint>
 #include <vector>
 #include <string_view>
+#include <charconv>
+#include <stdexcept>
+#include <expected>
 
 namespace hk2 {
 
@@ -35,6 +38,27 @@ public:
          */
         utf8_sequence_error,
 
+        /** A mismatched closing parenthesis error.
+         *
+         * This token is produced when a closing parenthesis ')' is encountered
+         * without a corresponding opening parenthesis '('.
+         */
+        mismatched_closing_paren_error,
+
+        /** A mismatched closing bracket error.
+         *
+         * This token is produced when a closing bracket ']' is encountered
+         * without a corresponding opening bracket '['.
+         */
+        mismatched_closing_bracket_error,
+
+        /** A mismatched closing brace error.
+         *
+         * This token is produced when a closing brace '}' is encountered
+         * without a corresponding opening brace '{'.
+         */
+        mismatched_closing_brace_error,
+
         /** An identifier.
          *
          * An identifier is a sequence of characters that can be used to name
@@ -53,7 +77,7 @@ public:
          * Keywords are also considered identifiers, but they are not
          * distinguished at the tokenization stage.
          */
-        identifier = 128,
+        identifier,
 
         /** A string literal.
          *
@@ -199,46 +223,71 @@ public:
 public:
     constexpr token() = default;
 
-    constexpr token(kind_type kind, uint32_t size, uint32_t offset) : _v(0)
+    constexpr token(kind_type kind, size_t size, size_t offset) :
+        _kind_size(static_cast<size_t>(kind) << kind_shift | size),
+        _offset(offset)
     {
-        assert(size <= 0x00FFFFFF);
-        [[assume(size <= 0x00FFFFFF)]];
-
-        _v = static_cast<uint8_t>(kind);
-        _v <<= 24;
-        _v |= size;
-        _v <<= 32;
-        _v |= offset;
+        if (size > 0x00ffffff'ffffffff) {
+            std::terminate();
+        }
     }
+
+    constexpr token(char c, size_t size, size_t offset) : token(static_cast<kind_type>(c), size, offset) {}
 
     [[nodiscard]] constexpr kind_type kind() const
     {
-        return static_cast<kind_type>(static_cast<uint8_t>(_v >> kind_shift));
+        return static_cast<kind_type>(static_cast<uint8_t>(_kind_size >> kind_shift));
     }
 
     constexpr void set_kind(kind_type kind)
     {
-        _v = (_v & ~kind_mask) | (static_cast<uint64_t>(kind) << kind_shift);
+        _kind_size = (_kind_size & size_mask) | (static_cast<size_t>(kind) << kind_shift);
     }
 
-    [[nodiscard]] constexpr uint32_t size() const
+    constexpr void set_kind(char c)
     {
-        return static_cast<uint32_t>((_v >> size_shift) & 0x00FFFFFF);
+        set_kind(static_cast<kind_type>(c));
     }
 
-    constexpr void set_size(uint32_t size)
+    [[nodiscard]] constexpr size_t size() const
     {
-        _v = (_v & ~size_mask) | (static_cast<uint64_t>(size) << size_shift);
+        return _kind_size & size_mask;
     }
 
-    [[nodiscard]] constexpr uint32_t offset() const
+    constexpr void set_size(size_t size)
     {
-        return static_cast<uint32_t>(_v & offset_mask);
+        if (size > 0x00ffffff'ffffffff) {
+            std::terminate();
+        }
+
+        _kind_size = (_kind_size & kind_mask) | size;
     }
 
-    constexpr void set_offset(uint32_t offset)
+    [[nodiscard]] constexpr size_t offset() const
     {
-        _v = (_v & ~offset_mask) | offset;
+        return _offset;
+    }
+
+    constexpr void set_offset(size_t offset)
+    {
+        _offset = offset;
+    }
+
+    [[nodiscard]]constexpr std::string_view string_view(std::string_view s) const
+    {
+        return s.substr(offset(), size());
+    }
+
+    [[nodiscard]] constexpr std::expected<unsigned long long, std::errc> to_ull(std::string_view s) const
+    {
+        s = string_view(s);
+        unsigned long long r = 0;
+        auto const fc_result = std::from_chars(s.data(), s.data() + s.size(), r);
+
+        if (fc_result.ec != std::errc{}) {
+            return std::unexpected(fc_result.ec);
+        }
+        return r;
     }
 
     [[nodiscard]] constexpr bool operator==(kind_type rhs) const
@@ -246,16 +295,25 @@ public:
         return kind() == rhs;
     }
 
-private:
-    uint64_t _v = 0;
+    /** Compare the token kind with a character.
+     *
+     * @param c The character to compare with.
+     * @return True if the token kind matches the character, false otherwise.
+     */
+    [[nodiscard]] constexpr bool operator==(char c) const
+    {
+        return kind() == static_cast<kind_type>(c);
+    }
 
-    constexpr static uint64_t kind_mask   = 0xFF000000'00000000;
-    constexpr static uint64_t size_mask   = 0x00FFFFFF'00000000;
-    constexpr static uint64_t offset_mask = 0x00000000'FFFFFFFF;
-    constexpr static unsigned int kind_shift   = 56;
-    constexpr static unsigned int size_shift   = 32;
+private:
+    size_t _kind_size = 0;
+    size_t _offset = 0;
+
+    constexpr static size_t kind_shift = sizeof(_offset) * (CHAR_BIT - 1);
+    constexpr static size_t size_mask = (1uz << kind_shift) - 1;
+    constexpr static size_t kind_mask = ~size_mask;
 };
 
-static_assert(sizeof(token) == 8, "Unexpected token size");
+static_assert(sizeof(token) == 16, "Unexpected token size");
 
 }
