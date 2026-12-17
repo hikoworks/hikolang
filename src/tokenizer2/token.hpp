@@ -1,4 +1,6 @@
 
+#pragma once
+
 #include <cstdlib>
 #include <cstdint>
 #include <vector>
@@ -7,6 +9,7 @@
 #include <stdexcept>
 #include <expected>
 #include <exception>
+#include <cassert>
 
 namespace hk2 {
 

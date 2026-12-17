@@ -1,5 +1,5 @@
 
-#include "tokenizer.hpp"
+#include "tokenize.hpp"
 #include <hikotest/hikotest.hpp>
 
 TEST_SUITE(tokenizer_integer_suite) {
