@@ -6,6 +6,7 @@
 #include <charconv>
 #include <stdexcept>
 #include <expected>
+#include <exception>
 
 namespace hk2 {
 
@@ -21,6 +22,12 @@ public:
          * encountered.
          */
         nil = 0,
+
+        /** A deleted token.
+         *
+         * This token is used internally to mark tokens that should be ignored or removed.
+         */
+        deleted = 127,
 
         /** An error token.
          */
@@ -58,6 +65,24 @@ public:
          * without a corresponding opening brace '{'.
          */
         mismatched_closing_brace_error,
+
+        /** A line directive missing line number error.
+         *
+         * This token is produced when a line directive is encountered without a line number.
+         */
+        line_directive_missing_line_number_error,
+
+        /** A line directive missing line feed error.
+         *
+         * This token is produced when a line directive is encountered without a line feed at the end.
+         */
+        line_directive_missing_line_feed_error,
+
+        /** A line directive missing file name error.
+         *
+         * This token is produced when a line directive is encountered without a file name.
+         */
+        line_directive_missing_file_name_error,
 
         /** An identifier.
          *
@@ -273,9 +298,22 @@ public:
         _offset = offset;
     }
 
-    [[nodiscard]]constexpr std::string_view string_view(std::string_view s) const
+    [[nodiscard]] constexpr std::string_view string_view(std::string_view s) const
     {
         return s.substr(offset(), size());
+    }
+
+    [[nodiscard]] constexpr std::string_view unquoted_string_view(std::string_view s) const
+    {
+        auto sv = string_view(s);
+
+        assert(sv.size() >= 2);
+        assert(sv.front() == '"' or sv.front() == '\'' or sv.front() == '`');
+        assert(sv.back() == '"' or sv.back() == '\'' or sv.back() == '`');
+
+        sv.remove_prefix(1);
+        sv.remove_suffix(1);
+        return sv;
     }
 
     [[nodiscard]] constexpr std::expected<unsigned long long, std::errc> to_ull(std::string_view s) const
