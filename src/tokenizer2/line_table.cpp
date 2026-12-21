@@ -104,7 +104,7 @@ struct parse_line_directive_result {
     auto file_name = std::string_view{};
 
     // The first line starts at offset 0.
-    add(i, line_nr, file_name);
+    _lines.emplace_back(i, line_nr, file_name);
 
     // Scan the source so line breaks inside comments are included as well.
     for (auto i = 0uz; i < s.size(); ++i) {
@@ -128,7 +128,7 @@ struct parse_line_directive_result {
             pnld_result = parse_next_line_directive(s, pnld_result.it);
         }
 
-        add(next_line_offset, line_nr, file_name);
+        _lines.emplace_back(next_line_offset, line_nr, file_name);
     }
 }
 

@@ -177,6 +177,7 @@ add_library(hk_objects OBJECT
     "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/unicode.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/vector_map.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/vector_set.hpp"
+    src/tokenizer2/tokenizer.cpp
 )
 
 target_include_directories(hk_objects PRIVATE "${CMAKE_SOURCE_DIR}/src")
