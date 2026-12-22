@@ -33,7 +33,7 @@ void tokenize_insert_semicolons(std::vector<token> &tokens)
 
         } else if (*it == '\n') {
             // After semicolon insertion, there are no line feeds needed anymore.
-            it->set_kind('\x7f');
+            it->set_kind(token::kind_type::deleted);
 
             if (suppress_semicolon) {
                 continue;
