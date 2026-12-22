@@ -332,6 +332,16 @@ Directory structure within a repository is free-form; the compilation
 order and conditional compilation is determined after scanning the
 prologue of each module (a module is a file).
 
+## Package Vunerabilities
+
+The compiler checks tags on the checked-out branch to see if there are
+vulnerabilities:
+ * `security-<id>-introduction`
+ * `security-<id>-fix`
+
+If the compiler sees a `security-<id>-introduction` tag in the history without a
+corresponding `security-<id>-fix` then it will report it as an error.  If the
+tags are annotated more information could be displayed in the error.
 
 ## Extensible syntax
 
