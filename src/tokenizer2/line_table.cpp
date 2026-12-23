@@ -7,7 +7,7 @@ namespace hk2 {
 struct parse_line_directive_result {
     size_t offset = 0;
     size_t line_nr = 0;
-    std::string_view file_name = std::string_view{};
+    std::string_view file_name = {};
     std::vector<token>::iterator it = {};
 
     parse_line_directive_result(std::vector<token>::iterator it) :
@@ -86,34 +86,66 @@ struct parse_line_directive_result {
     return parse_line_directive_result{it};
 }
 
-[[nodiscard]] line_table::line_table(std::string_view s, std::vector<token> &tokens)
+void line_table::populate(std::string_view source)
+{
+    auto line_nr = 0uz;
+    for (auto i = 0uz; i < source.size(); ++i) {
+        if ((i + 1 < source.size()) and source[i] == '\r' and source[i + 1] == '\n') {
+            // Do nothing, will handle '\n' in the next iteration.
+        } else if (source[i] == '\n' or source[i] == '\f' or source[i] == '\v' or source[i] == '\r') {
+            _v.emplace_back(i + 1, line_nr++, 0uz, hk::interned_string{});
+        }
+    }
+}
+
+void line_table::populate(hk::interned_string path, std::vector<token> &tokens)
+{
+    assert(tokens.size() > 4);
+    assert(tokens[tokens.size() - 1] == '\0');
+    assert(tokens[tokens.size() - 2] == '\0');
+    assert(tokens[tokens.size() - 3] == '\0');
+    assert(tokens[tokens.size() - 4] == '\0');
+
+    auto it = tokens.begin();
+    while (*it != '\0') {
+        if ((*it))
+    }
+}
+
+line_table::line_table(hk::interned_string path, std::string_view source, std::vector<token> &tokens)
+{
+
+    // Reserve space for an average 40 characters per line.
+    _v.reserve(source.size() / 40);
+
+    populate(source);
+}
+
+
+void line_table::populate_line_table(std::vector<token> &tokens)
 {
     assert(tokens.size() > 8);
     assert(tokens[tokens.size() - 1] == '\0');
     assert(tokens[tokens.size() - 2] == '\0');
     assert(tokens[tokens.size() - 3] == '\0');
     assert(tokens[tokens.size() - 4] == '\0');
-    assert(tokens[tokens.size() - 5] == '\0');
-    assert(tokens[tokens.size() - 6] == '\0');
-    assert(tokens[tokens.size() - 7] == '\0');
-    assert(tokens[tokens.size() - 8] == '\0');
 
-    auto pnld_result = parse_next_line_directive(s, tokens.begin());
+    auto pnld_result = parse_next_line_directive(_source, tokens.begin());
     auto i = 0uz;
     auto line_nr = 0uz;
     auto file_name = std::string_view{};
 
     // The first line starts at offset 0.
-    _lines.emplace_back(i, line_nr, file_name);
+    _line_table.emplace_back(i, line_nr, file_name);
 
     // Scan the source so line breaks inside comments are included as well.
-    for (auto i = 0uz; i < s.size(); ++i) {
-        auto const c = s[i];
+    for (auto i = 0uz; i < _source.size(); ++i) {
+        auto const c = _source[i];
         if (c != '\n' and c != '\f' and c != '\v' and c != '\r') {
             continue;
         }
 
-        if (c == '\r' and i + 1 < s.size() and s[i + 1] == '\n') {
+        if (c == '\r' and i + 1 < _source.size() and _source[i + 1] == '\n') {
             ++i;
         }
         auto const next_line_offset = i + 1;
@@ -125,10 +157,10 @@ struct parse_line_directive_result {
             if (not pnld_result.file_name.empty()) {
                 file_name = pnld_result.file_name;
             }
-            pnld_result = parse_next_line_directive(s, pnld_result.it);
+            pnld_result = parse_next_line_directive(_source, pnld_result.it);
         }
 
-        _lines.emplace_back(next_line_offset, line_nr, file_name);
+        _line_table.emplace_back(next_line_offset, line_nr, file_name);
     }
 }
 

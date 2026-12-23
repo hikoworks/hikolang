@@ -20,7 +20,7 @@ namespace hk2 {
 }
 
 
-void tokenize(std::u8string_view s, std::vector<token> &tokens)
+void tokenize(std::string_view s, std::vector<token> &tokens)
 {
     tokens.resize(tokens.capacity());
 
@@ -33,7 +33,7 @@ void tokenize(std::u8string_view s, std::vector<token> &tokens)
     while (true) {
         auto const table_index = [=]{
             if (i != size) [[likely]] {
-                auto const c = data[i];
+                auto const c = static_cast<uint16_t>(static_cast<unsigned char>(data[i]));
                 return static_cast<uint16_t>(state | c);
 
             } else {

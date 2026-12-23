@@ -69,24 +69,6 @@ public:
          */
         mismatched_closing_brace_error,
 
-        /** A line directive missing line number error.
-         *
-         * This token is produced when a line directive is encountered without a line number.
-         */
-        line_directive_missing_line_number_error,
-
-        /** A line directive missing line feed error.
-         *
-         * This token is produced when a line directive is encountered without a line feed at the end.
-         */
-        line_directive_missing_line_feed_error,
-
-        /** A line directive missing file name error.
-         *
-         * This token is produced when a line directive is encountered without a file name.
-         */
-        line_directive_missing_file_name_error,
-
         /** An identifier.
          *
          * An identifier is a sequence of characters that can be used to name

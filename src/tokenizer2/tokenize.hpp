@@ -16,14 +16,7 @@ namespace hk2 {
  * @param s The string to tokenize.
  * @param tokens The vector to store the resulting tokens.
  */
-void tokenize(std::u8string_view s, std::vector<token> &tokens);
-
-inline void tokenize(std::string_view s, std::vector<token> &tokens)
-{
-    // The scanner operates on bytes; reinterpret the view without copying.
-    auto const s8 = std::u8string_view(reinterpret_cast<char8_t const *>(s.data()), s.size());
-    return tokenize(s8, tokens);
-}
+void tokenize(std::string_view s, std::vector<token> &tokens);
 
 inline std::vector<token> tokenize(std::string_view s)
 {
