@@ -325,23 +325,55 @@ values are previous unused values of the underling `int` type.
 
 The compiler will automatically clone and update git repositories that
 are imported with the `import git` statement. Repositories are
-cloned into the `_hkdeps` directory, by recursively scanning the
+cloned into the `.hkdeps` directory, by recursively scanning the
 repositories.
 
 Directory structure within a repository is free-form; the compilation
 order and conditional compilation is determined after scanning the
 prologue of each module (a module is a file).
 
-## Package Vunerabilities
+
+### Executable Manifest
+
+Each executable has the argument `--build-info` which will display build
+information about the executable, including the packages it depends on and their
+versions.
+
+The following information is typically displayed:
+ * Compiler version and build flags.
+ * The executable's name, version, commit hash and license-identifier.
+ * The packages it depends on, their versions, its dependencies and
+   license-identifier.
+ * The git repositories that were cloned for the dependencies, including their
+   commit hashes and a dirty state if applicable.
+
+This information can be shown in different formats passed as arguments to the
+`--build-info` option.
+
+
+### Package Vulnerabilities
 
 The compiler checks tags on the checked-out branch to see if there are
 vulnerabilities:
  * `security-<id>-introduction`
  * `security-<id>-fix`
+ * `security-no-known-issues-<counter>`
+
+`security-no-known-issues-<counter>` indicates that there are no known security
+issues on the current branch at the time of the tag. In most cases this means
+that the compiler can make a shallow clone of the repository.
 
 If the compiler sees a `security-<id>-introduction` tag in the history without a
-corresponding `security-<id>-fix` then it will report it as an error.  If the
+corresponding `security-<id>-fix` then it will report it as an error. If the
 tags are annotated more information could be displayed in the error.
+
+The compiler must download the tags once every day to ensure it has the latest
+security information.
+
+There will be a security tool provided which uses the security advisories to:
+ * Manage and inspect the security tags for the repositories, on post-push-hook.
+ * Check the executable-manifest against the security tags.
+
 
 ## Extensible syntax
 
