@@ -126,16 +126,19 @@ TEST_CASE(plus_and_minus_between_integers_are_operators)
 TEST_CASE(slash_operator_is_distinct_from_line_comment)
 {
 	auto result = hk2::tokenize("1 / 2 // comment\n + -");
-	REQUIRE(result.size() == 5);
+	REQUIRE(result.size() == 6);
 	REQUIRE(result[1].kind() == hk2::token::kind_type::op);
 	REQUIRE(result[1].size() == 1);
 	REQUIRE(result[1].offset() == 2);
-	REQUIRE(result[3].kind() == hk2::token::kind_type::op);
+	REQUIRE(result[3] == '\n');
 	REQUIRE(result[3].size() == 1);
-	REQUIRE(result[3].offset() == 18);
+	REQUIRE(result[3].offset() == 16);
 	REQUIRE(result[4].kind() == hk2::token::kind_type::op);
 	REQUIRE(result[4].size() == 1);
-	REQUIRE(result[4].offset() == 20);
+	REQUIRE(result[4].offset() == 18);
+	REQUIRE(result[5].kind() == hk2::token::kind_type::op);
+	REQUIRE(result[5].size() == 1);
+	REQUIRE(result[5].offset() == 20);
 }
 
 TEST_CASE(operator_unicode_start)

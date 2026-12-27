@@ -6,19 +6,28 @@ TEST_SUITE(tokenizer_comment_suite) {
 TEST_CASE(line_comments_end_at_line_feed_carriage_return_or_form_feed)
 {
 	auto line_feed = hk2::tokenize("// comment\nname");
-	REQUIRE(line_feed.size() == 1);
-	REQUIRE(line_feed[0].kind() == hk2::token::kind_type::identifier);
-	REQUIRE(line_feed[0].offset() == 11);
+	REQUIRE(line_feed.size() == 2);
+	REQUIRE(line_feed[0] == '\n');
+	REQUIRE(line_feed[0].size() == 1);
+	REQUIRE(line_feed[0].offset() == 10);
+	REQUIRE(line_feed[1].kind() == hk2::token::kind_type::identifier);
+	REQUIRE(line_feed[1].offset() == 11);
 
 	auto carriage_return = hk2::tokenize("// comment\rname");
-	REQUIRE(carriage_return.size() == 1);
-	REQUIRE(carriage_return[0].kind() == hk2::token::kind_type::identifier);
-	REQUIRE(carriage_return[0].offset() == 11);
+	REQUIRE(carriage_return.size() == 2);
+	REQUIRE(carriage_return[0] == '\n');
+	REQUIRE(carriage_return[0].size() == 1);
+	REQUIRE(carriage_return[0].offset() == 10);
+	REQUIRE(carriage_return[1].kind() == hk2::token::kind_type::identifier);
+	REQUIRE(carriage_return[1].offset() == 11);
 
 	auto form_feed = hk2::tokenize("// comment\fname");
-	REQUIRE(form_feed.size() == 1);
-	REQUIRE(form_feed[0].kind() == hk2::token::kind_type::identifier);
-	REQUIRE(form_feed[0].offset() == 11);
+	REQUIRE(form_feed.size() == 2);
+	REQUIRE(form_feed[0] == '\n');
+	REQUIRE(form_feed[0].size() == 1);
+	REQUIRE(form_feed[0].offset() == 10);
+	REQUIRE(form_feed[1].kind() == hk2::token::kind_type::identifier);
+	REQUIRE(form_feed[1].offset() == 11);
 }
 
 TEST_CASE(line_comments_end_at_end_of_input)
