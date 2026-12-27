@@ -193,6 +193,14 @@ public:
          */
         integer,
 
+        /** A superscript integer literal.
+         *
+         * A superscript integer literal is a sequence of UTF-8 characters that represent an integer value in superscript form.
+         *
+         * The parser is expected to convert the superscript characters to their corresponding integer values.
+         */
+        superscript_integer,
+
         /** A floating-point literal.
          * 
          * A floating-point literal is a sequence of digits that represents a
@@ -349,6 +357,27 @@ public:
     [[nodiscard]] constexpr bool operator==(char c) const
     {
         return kind() == static_cast<kind_type>(c);
+    }
+
+    /** Check if the token matches a given identifier.
+     *
+     * @param s The string containing the token.
+     * @param id The identifier to compare with.
+     * @return True if the token matches the identifier, false otherwise.
+     */
+    [[nodiscard]] constexpr bool is_id(std::string_view s, std::string_view id) const
+    {
+        return string_view(s) == id;
+    }
+
+    /** Compare the token to a identifier.
+     *
+     * @param id The identifier to compare with.
+     * @return True if the token matches the identifier, false otherwise.
+     */
+    [[nodiscard]] constexpr bool operator==(std::string_view id) const
+    {
+        return string_view(id) == id;
     }
 
 private:

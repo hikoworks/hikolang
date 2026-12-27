@@ -22,8 +22,16 @@ public:
         : _ptr(basic_interned_string::intern(""))
     {}
 
-    basic_interned_string(std::string_view sv)
+    basic_interned_string(std::basic_string_view<CharT> sv)
         : _ptr(basic_interned_string::intern(sv))
+    {}
+
+    basic_interned_string(std::basic_string<CharT> const& s)
+        : _ptr(basic_interned_string::intern(s))
+    {}
+
+    basic_interned_string(CharT const* s)
+        : _ptr(basic_interned_string::intern(s))
     {}
 
     void clear() noexcept
@@ -168,6 +176,14 @@ private:
 
         auto [it, inserted] = _strings.emplace(sv);
         return std::addressof(*it);
+    }
+
+    static const std::basic_string<CharT>* intern(std::string const& s) {
+        return intern(std::basic_string_view<CharT>(s));
+    }
+
+    static const std::basic_string<CharT>* intern(CharT const* s) {
+        return intern(std::basic_string_view<CharT>(s));
     }
 };
 

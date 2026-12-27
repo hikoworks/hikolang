@@ -10,36 +10,6 @@ namespace hk2 {
 
 class line_table {
 public:
-    line_table() = default;
-
-    /** Find the character location in a string.
-     * 
-     */
-    [[nodiscard]] std::tuple<hk::interned_string, size_t, size_t> find(size_t offset) const;
-
-    /** Add a line with the given offset and source line number.
-     *
-     * @param offset The byte offset of the line in the source code.
-     * @param source_line_nr The line number in the source code.
-     */
-    void add_line(size_t offset, size_t source_line_nr);
-
-    /** Add a line with the given offset, original line number, and original file path.
-     *
-     * @param offset The byte offset of the line in the source code.
-     * @param origin_line_nr The line number in the original file.
-     * @param origin_path The path to the original file.
-     */
-    void add_line(size_t offset, size_t origin_line_nr, hk::interned_string origin_path);
-
-    /** Finalize the line table.
-     *
-     * This function should be called after all lines have been added.
-     * It performs any necessary processing to prepare the line table for use.
-     */
-    void finalize();
-
-private:
     struct line_info {
         /** The byte-offset of this line in the source code.
          */
@@ -59,15 +29,41 @@ private:
          * If set, it indicates the original source file from from which the current source file was generated.
          */
         hk::interned_string origin_path = {};
-
-        [[nodiscard]] auto operator<=>(line_info const &) const = default;
-
     };
 
-    std::vector<line_info> _v;
 
-    void populate(std::string_view source);
+    line_table() = default;
 
+    /** Find the character location in a string.
+     */
+    [[nodiscard]] line_info find(size_t offset) const;
+
+    /** Add a line with the given offset and source line number.
+     *
+     * @note Lines should be added in ascending order of their offsets.
+     * @param offset The byte offset of the line in the source code.
+     * @param source_line_nr The line number in the source code.
+     */
+    void add_line(size_t offset, size_t source_line_nr);
+
+    /** Add a line with the given offset, original line number, and original file path.
+     *
+     * @note Offsets should already be added by `add_line(size_t offset, size_t source_line_nr)`.
+     * @param offset The byte offset of the line in the source code.
+     * @param origin_line_nr The line number in the original file.
+     * @param origin_path The path to the original file.
+     */
+    void add_line(size_t offset, size_t origin_line_nr, hk::interned_string origin_path);
+
+    /** Finalize the line table.
+     *
+     * This function should be called after all lines have been added.
+     * It performs any necessary processing to prepare the line table for use.
+     */
+    void finalize();
+
+private:
+    std::vector<line_info> _v = {};
 };
 
 }
