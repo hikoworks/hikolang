@@ -1,0 +1,39 @@
+
+module std.units_si_supplementary
+
+/* International System of Units (SI), supplementary units.
+ *
+ * This defines the SI-supplementary unit-space including:
+ *  - its base-units.
+ *  - and prefixes.
+ */
+syntax unit space si_supplementary;
+
+syntax unit prefix Q 10³⁰  si_supplementary;
+syntax unit prefix R 10²⁷  si_supplementary;
+syntax unit prefix Y 10²⁴  si_supplementary;
+syntax unit prefix Z 10²¹  si_supplementary;
+syntax unit prefix E 10¹⁸  si_supplementary;
+syntax unit prefix P 10¹⁵  si_supplementary;
+syntax unit prefix T 10¹²  si_supplementary;
+syntax unit prefix G 10⁹   si_supplementary;
+syntax unit prefix M 10⁶   si_supplementary;
+syntax unit prefix k 10³   si_supplementary;
+syntax unit prefix h 10²   si_supplementary;
+syntax unit prefix d 10¹   si_supplementary;
+syntax unit prefix d 10⁻¹  si_supplementary;
+syntax unit prefix c 10⁻²  si_supplementary;
+syntax unit prefix m 10⁻³  si_supplementary;
+syntax unit prefix μ 10⁻⁶  si_supplementary;
+syntax unit prefix n 10⁻⁹  si_supplementary;
+syntax unit prefix p 10⁻¹² si_supplementary;
+syntax unit prefix f 10⁻¹⁵ si_supplementary;
+syntax unit prefix a 10⁻¹⁸ si_supplementary;
+syntax unit prefix z 10⁻²¹ si_supplementary;
+syntax unit prefix y 10⁻²⁴ si_supplementary;
+syntax unit prefix r 10⁻²⁷ si_supplementary;
+syntax unit prefix q 10⁻³⁰ si_supplementary;
+
+syntax unit base rad si_supplementary;
+syntax unit base sr  si_supplementary;
+

@@ -1,0 +1,25 @@
+
+import std.units_us;
+module std.units_font;
+
+/**
+ * Font unit-space.
+ *
+ * This defines the font unit-space including:
+ *  - its base-units.
+ *  - its derived-units.
+ */
+syntax unit space font;
+
+/** em-square unit, used for font measurements
+ *
+ * Text is displayed at different sizes, so distances within glyphs
+ * are measured with a free dimension.
+ */
+syntax unit base em font;
+
+/** Font size.
+ *
+ * The size of the font is measured relative to the em-square.
+ */
+syntax unit derived font_size (point / em);

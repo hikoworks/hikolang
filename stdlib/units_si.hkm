@@ -1,0 +1,168 @@
+
+import std.units_si_supplementary;
+module std.units_si;
+
+/* International System of Units (SI)
+ *
+ * This defines the SI unit-space including:
+ *  - its base-units.
+ *  - its derived-units.
+ *  - and prefixes.
+ */
+syntax unit space si;
+
+syntax unit prefix Q 10³⁰  si;
+syntax unit prefix R 10²⁷  si;
+syntax unit prefix Y 10²⁴  si;
+syntax unit prefix Z 10²¹  si;
+syntax unit prefix E 10¹⁸  si;
+syntax unit prefix P 10¹⁵  si;
+syntax unit prefix T 10¹²  si;
+syntax unit prefix G 10⁹   si;
+syntax unit prefix M 10⁶   si;
+syntax unit prefix k 10³   si;
+syntax unit prefix h 10²   si;
+syntax unit prefix d 10¹   si;
+syntax unit prefix d 10⁻¹  si;
+syntax unit prefix c 10⁻²  si;
+syntax unit prefix m 10⁻³  si;
+syntax unit prefix μ 10⁻⁶  si;
+syntax unit prefix n 10⁻⁹  si;
+syntax unit prefix p 10⁻¹² si;
+syntax unit prefix f 10⁻¹⁵ si;
+syntax unit prefix a 10⁻¹⁸ si;
+syntax unit prefix z 10⁻²¹ si;
+syntax unit prefix y 10⁻²⁴ si;
+syntax unit prefix r 10⁻²⁷ si;
+syntax unit prefix q 10⁻³⁰ si;
+
+
+/** Second, SI base unit of time.
+ */
+syntax unit base s   si;
+
+/** Meter, SI base unit of length.
+ */
+syntax unit base m   si;
+
+/** Kilogram, SI base unit of mass.
+ */
+syntax unit base k g si;
+
+/** Ampere, SI base unit of electric current.
+ */
+syntax unit base A   si;
+
+/** Kelvin, SI base unit of thermodynamic temperature.
+ */
+syntax unit base K   si;
+
+/** Mole, SI base unit of amount of substance.
+ */
+syntax unit base mol si;
+
+/** Candela, SI base unit of luminous intensity.
+ */
+syntax unit base cd  si;
+
+/** Hertz, SI derived unit of frequency.
+ */
+syntax unit derived Hz   (s⁻¹)            si;
+
+/** Newton, SI derived unit of force.
+ */
+syntax unit derived N    (kg m s⁻²)       si;
+
+/** Pascal, SI derived unit of pressure.
+ */
+syntax unit derived Pa   (kg m⁻¹ s⁻²)     si;
+
+/** Joule, SI derived unit of energy.
+ */
+syntax unit derived J    (kg m² s⁻²)      si;
+
+/** Watt, SI derived unit of power.
+ */
+syntax unit derived W    (kg m² s⁻³)      si;
+
+/** Coulomb, SI derived unit of electric charge.
+ */
+syntax unit derived C    (s A)            si;
+
+/** Volt, SI derived unit of electric potential difference.
+ */
+syntax unit derived V    (kg m² s⁻³ A⁻¹)  si;
+
+/** Farad, SI derived unit of capacitance.
+ */
+syntax unit derived F    (kg⁻¹ m⁻² s⁴ A²) si;
+
+/** Ohm, SI derived unit of electrical resistance.
+ */
+syntax unit derived Ω    (kg m² s⁻³ A⁻²)  si;
+
+/** Siemens, SI derived unit of electrical conductance.
+ */
+syntax unit derived S    (kg⁻¹ m⁻² s³ A²) si;
+
+/** Weber, SI derived unit of magnetic flux.
+ */
+syntax unit derived Wb   (kg m² s⁻² A⁻¹)  si;
+
+/** Tesla, SI derived unit of magnetic flux density.
+ */
+syntax unit derived T    (kg s⁻² A⁻¹)     si;
+
+/** Henry, SI derived unit of inductance.
+ */
+syntax unit derived H    (kg m² s⁻² A⁻²)  si;
+
+/** Lumen, SI derived unit of luminous flux.
+ */
+syntax unit derived lm   (cd sr)          si;
+
+/** Lux, SI derived unit of illuminance.
+ */
+syntax unit derived lx   (cd sr m⁻²)      si;
+
+/** Becquerel, SI derived unit of radioactivity.
+ */
+syntax unit derived Bq   (s⁻¹)            si;
+
+/** Gray, SI derived unit of absorbed dose.
+ */
+syntax unit derived Gy   (m² s⁻²)         si;
+
+/** Sievert, SI derived unit of dose equivalent.
+ */
+syntax unit derived Sv   (m² s⁻²)         si;
+
+/** Katal, SI derived unit of catalytic activity.
+ */
+syntax unit derived kat  (mol s⁻¹)        si;
+
+/** Minute, unit of time.
+ */
+syntax unit derived min  (60 s);
+
+/** Hour, unit of time.
+ */
+syntax unit derived h    (60 min);
+
+/** Day, unit of time.
+ */
+syntax unit derived d    (24 h);
+
+/** Week, unit of time.
+ */
+syntax unit derived week (7 d);
+
+/** Celsius, unit of temperature.
+ */
+syntax unit affine  °C   (K - 273.15);
+
+
+
+
+
+

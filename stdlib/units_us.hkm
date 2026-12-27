@@ -1,0 +1,45 @@
+
+module std.us_units
+import std.si_units
+
+/** Inch, derived US customary length unit.
+ */
+syntax unit derived in    (25.4 mm);
+
+/** Foot, derived US customary length unit.
+ */
+syntax unit derived ft    (12 in);
+
+/** Yard, derived US customary length unit.
+ */
+syntax unit derived yd    (3 ft);
+
+/** Mile, derived US customary length unit.
+ */
+syntax unit derived mi    (1760 yd);
+
+/** League, derived US customary length unit.
+ */
+syntax unit derived le    (3 mi);
+
+/** Nautical mile, derived US customary length unit.
+ */
+syntax unit derived mi    (1852 m);
+
+/** Point, derived US customary length unit.
+ */
+syntax unit derived point (1/72 in);
+
+/** Pica, derived US customary length unit.
+ */
+syntax unit derived pica  (12 point);
+
+/** Twip, derived US customary length unit.
+ */
+syntax unit derived twip  (1/20 point);
+
+/** Mil, derived US customary length unit.
+ */
+syntax unit derived mil   (1/1000 in);
+
+

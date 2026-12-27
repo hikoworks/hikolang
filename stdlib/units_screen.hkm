@@ -1,0 +1,23 @@
+
+import std.units_us;
+module std.units_screen;
+
+/**
+ * Screen unit-space.
+ *
+ * This defines the screen unit-space including:
+ *  - its base-units.
+ *  - its derived-units.
+ */
+syntax unit space screen;
+
+/** This defines pixels in the screen domain.
+ *
+ * Pixels do not have a fixed size and therefor need a runtime
+ * conversion.
+ */
+syntax unit base px screen;
+
+/** Pixel density: pixels per inch.
+ */
+syntax unit derived ppi (px / in);

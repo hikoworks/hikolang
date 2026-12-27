@@ -8,7 +8,8 @@
 ## Syntax
 
 syntax-base :=
-      `syntax` `unit` `base` [_prefix-name_]__?__ _unit-name_ _unit-domain_ `;`\
+      `syntax` `unit` `space` _unit-domain_ `;`\
+    __|__ `syntax` `unit` `base` [_prefix-name_]__?__ _unit-name_ _unit-domain_ `;`\
     __|__ `syntax` `unit` `derived` _unit-name_ [_unit-expression_] *unit-domain*__?__ `;`\
     __|__ `syntax` `unit` `prefix` _prefix-name_ _prefix-value_ _unit-domain_ `;`\
     __|__ `syntax` `unit` `tag` _unit-name_ `;`
