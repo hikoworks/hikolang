@@ -91,5 +91,12 @@ void tokenize(std::string_view s, std::vector<token> &tokens)
     std::unreachable();
 }
 
+[[nodiscard]] std::vector<token> tokenize(std::string_view s)
+{
+    std::vector<token> tokens;
+    tokenize(s, tokens);
+    return tokens;
+}
+
 
 }
