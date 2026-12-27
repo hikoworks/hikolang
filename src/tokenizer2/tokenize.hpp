@@ -18,11 +18,4 @@ namespace hk2 {
  */
 void tokenize(std::string_view s, std::vector<token> &tokens);
 
-inline std::vector<token> tokenize(std::string_view s)
-{
-    auto tokens = std::vector<token>{};
-    tokenize(s, tokens);
-    return tokens;
-}
-
 }

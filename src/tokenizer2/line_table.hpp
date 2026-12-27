@@ -12,17 +12,32 @@ class line_table {
 public:
     line_table() = default;
 
-    /** Construct a source_code object with the given path and source code.
-     * 
-     * @param path The path of the source file.
-     * @param source The source code to analyze.
-     */
-    line_table(hk::interned_string path, std::string_view source, std::vector<token> &tokens);
-
     /** Find the character location in a string.
      * 
      */
     [[nodiscard]] std::tuple<hk::interned_string, size_t, size_t> find(size_t offset) const;
+
+    /** Add a line with the given offset and source line number.
+     *
+     * @param offset The byte offset of the line in the source code.
+     * @param source_line_nr The line number in the source code.
+     */
+    void add_line(size_t offset, size_t source_line_nr);
+
+    /** Add a line with the given offset, original line number, and original file path.
+     *
+     * @param offset The byte offset of the line in the source code.
+     * @param origin_line_nr The line number in the original file.
+     * @param origin_path The path to the original file.
+     */
+    void add_line(size_t offset, size_t origin_line_nr, hk::interned_string origin_path);
+
+    /** Finalize the line table.
+     *
+     * This function should be called after all lines have been added.
+     * It performs any necessary processing to prepare the line table for use.
+     */
+    void finalize();
 
 private:
     struct line_info {
@@ -45,25 +60,7 @@ private:
          */
         hk::interned_string origin_path = {};
 
-        /** Construct a line_info object.
-         * 
-         * @param offset The offset of the line in the source code.
-         * @param origin_line_nr The line number in the original file.
-         * @param origin_path The path to the original file.
-         */
-        line_info(size_t offset, size_t origin_line_nr, hk::interned_string origin_path = {}) :
-            offset(offset), source_line_nr(~0uz), origin_line_nr(origin_line_nr), origin_path(origin_path)
-        {}
-
-        /** Construct a line_info object.
-         * 
-         * @param offset The offset of the line in the source code.
-         * @param origin_line_nr The line number in the source code or in the original file.
-         * @param origin_path The path to the original file.
-         */
-        line_info(size_t offset, size_t source_line_nr) :
-            offset(offset), source_line_nr(source_line_nr), origin_line_nr(~0uz), origin_path{}
-        {}
+        [[nodiscard]] auto operator<=>(line_info const &) const = default;
 
     };
 

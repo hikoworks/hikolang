@@ -296,6 +296,11 @@ public:
         return _offset;
     }
 
+    [[nodiscard]] constexpr size_t end_offset() const
+    {
+        return _offset + size();
+    }
+
     constexpr void set_offset(size_t offset)
     {
         _offset = offset;

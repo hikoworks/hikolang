@@ -1,8 +1,25 @@
 
 #include "line_table.hpp"
-#include <cassert>
+#include <algorithm>
 
 namespace hk2 {
+
+void line_table::add_line(size_t offset, size_t source_line_nr)
+{
+    _v.emplace_back(offset, source_line_nr, 0uz, hk::interned_string{});
+}
+
+void line_table::add_line(size_t offset, size_t origin_line_nr, hk::interned_string origin_path)
+{
+    _v.emplace_back(offset, 0uz, origin_line_nr, origin_path);
+}
+
+void line_table::finalize()
+{
+    std::sort(_v.begin(), _v.end(), [](auto const &a, auto const &b) {
+        return a < b;
+    });
+}
 
 struct parse_line_directive_result {
     size_t offset = 0;

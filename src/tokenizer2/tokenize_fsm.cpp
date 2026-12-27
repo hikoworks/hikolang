@@ -285,7 +285,10 @@ constexpr void tokenize_fsm_init_c2(std::span<tokenize_instruction, 256> table)
     table[0xa1] = {tokenize_state::op, "+"}; // BROKEN BAR
     table[0xac] = {tokenize_state::op, "+"}; // NOT SIGN
     table[0xb1] = {tokenize_state::op, "+"}; // PLUS-MINUS SIGN
+    table[0xb2] = {tokenize_state::superscript_integer, "+"}; // SUPERSCRIPT TWO
+    table[0xb3] = {tokenize_state::superscript_integer, "+"}; // SUPERSCRIPT THREE
     table[0xb7] = {tokenize_state::op, "+"}; // MIDDLE DOT
+    table[0xb9] = {tokenize_state::superscript_integer, "+"}; // SUPERSCRIPT ONE
     table[0xbf] = {tokenize_state::op, "+"}; // INVERTED QUESTION MARK
     table[0xd7] = {tokenize_state::op, "+"}; // MULTIPLICATION SIGN
     table[0xf7] = {tokenize_state::op, "+"}; // DIVISION SIGN
@@ -298,10 +301,30 @@ constexpr void tokenize_fsm_init_e2(std::span<tokenize_instruction, 256> table)
     tokenize_fsm_init_any(table, tokenize_state::e2_id, "+");
     tokenize_fsm_init_utf8_continue(table);
 
+    // Superscript digits
+    table[0x81] = {tokenize_state::e2_81, "+"};
+
     // Pattern-Syntax U+2180 - U+2E7F
     for (uint8_t i = 0x86; i <= 0xb9; ++i) {
         table[i] = {tokenize_state::e2_op, "+"};
     }
+}
+
+constexpr void tokenize_fsm_init_e2_81(std::span<tokenize_instruction, 256> table)
+{
+    tokenize_fsm_init_any(table, tokenize_state::identifier, "+");
+    tokenize_fsm_init_utf8_continue(table);
+
+    // Superscript digits
+    table[0xb0] = {tokenize_state::superscript_integer, "+"};  // SUPERSCRIPT ZERO
+    table[0xb4] = {tokenize_state::superscript_integer, "+"};  // SUPERSCRIPT FOUR
+    table[0xb5] = {tokenize_state::superscript_integer, "+"};  // SUPERSCRIPT FIVE
+    table[0xb6] = {tokenize_state::superscript_integer, "+"};  // SUPERSCRIPT SIX
+    table[0xb7] = {tokenize_state::superscript_integer, "+"};  // SUPERSCRIPT SEVEN
+    table[0xb8] = {tokenize_state::superscript_integer, "+"};  // SUPERSCRIPT EIGHT
+    table[0xb9] = {tokenize_state::superscript_integer, "+"};  // SUPERSCRIPT NINE
+    table[0xba] = {tokenize_state::superscript_integer, "+"};  // SUPERSCRIPT PLUS
+    table[0xbb] = {tokenize_state::superscript_integer, "+"};  // SUPERSCRIPT MINUS
 }
 
 constexpr void tokenize_fsm_init_e2_op(std::span<tokenize_instruction, 256> table)
@@ -524,6 +547,14 @@ constexpr void tokenize_fsm_init_floating_point_exp_hex_continue(std::span<token
     for (auto c = 'A'; c <= 'F'; ++c) {
         table[c] = {tokenize_state::floating_point_exp_hex_continue, "+"};
     }
+}
+
+constexpr void tokenize_fsm_init_superscript_integer(std::span<tokenize_instruction, 256> table)
+{
+    tokenize_fsm_init_any(table, tokenize_state::superscript_integer, "+");
+
+    table[0xc2] = {tokenize_state::superscript_integer_c2, "+"};
+    table[0xe2] = {tokenize_state::superscript_integer_e2, "+"};
 }
 
 constexpr void tokenize_fsm_init_double_quoted_string(std::span<tokenize_instruction, 256> table)
