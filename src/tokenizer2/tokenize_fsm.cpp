@@ -493,7 +493,7 @@ constexpr void fsm_superscript_integer_e2(std::span<tokenize_instruction, 256> t
     fsm_utf8_continue(table);
 
     // Superscript digits
-    table[0x81] = {tokenize_state::e2_81, "+"};
+    table[0x81] = {tokenize_state::superscript_integer_e2_81, "+"};
 }
 
 constexpr void fsm_superscript_integer_e2_81(std::span<tokenize_instruction, 256> table)

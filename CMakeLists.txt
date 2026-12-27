@@ -232,6 +232,7 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenize_integer_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenize_operator_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenize_string_tests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenize_superscript_integer_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/defer_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/git_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/utility/interned_string_tests.cpp"
