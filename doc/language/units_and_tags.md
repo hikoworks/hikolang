@@ -16,28 +16,19 @@ A unit describes a quantity and its relationship to a base representation. For
 example, the standard SI units can be declared as:
 
 ```rust
-enum unit {
-    @prefix(k, 10³)
-    @domain si
-
-    @prefix @base(si) s
-    @prefix @base(si) m
-    @prefix @base(si, kg) g
-}
+syntax prefix si k 10³;
+syntax base si s;
+syntax base si m;
+syntax base si g kg;
 ```
 
 Additional units can then be defined in terms of existing units:
 
 ```rust
-@extend
-enum unit {
-    @unit(1000 m) km
-    @unit(3600.0 s) h
-}
+syntax unit h (3600.0 s);
 ```
 
-The declaration of `km` states that one kilometer is one thousand meters.
-Similarly, `1` hour is `3600.0` seconds.
+The declaration of `h` states that one hour is 3600 seconds.
 
 Units can be combined using multiplication, division, and integer powers.
 Consequently, compound units such (force in Newton) as meters per second or
@@ -60,16 +51,13 @@ dimensions in other domains.
 The full SI domain, for example, contains the seven SI base dimensions:
 
 ```rust
-enum unit {
-    @domain si
-    @prefix @base(si) s
-    @prefix @base(si) m
-    @prefix @base(si, kg) g
-    @prefix @base(si) A
-    @prefix @base(si) K
-    @prefix @base(si) mol
-    @prefix @base(si) cd
-}
+syntax base si s;
+syntax base si m;
+syntax base si g kg;
+syntax base si A;
+syntax base si K;
+syntax base si mol;
+syntax base si cd;
 ```
 
 The positions in the domain identify dimensions. An exponent associated with a
@@ -91,21 +79,13 @@ merged vector.
 For example, a screen can have its own domain:
 
 ```rust
-@extend
-enum unit {
-    @domain screen
-    @base(screen) px
-}
+syntax base screen px;
 ```
-> [!note]
-> Multiple definitions on a enum type will merge the members, see
-> [_enum_](syntax/enum_definition.md)
-
 
 A screen density expressed as pixels per meter (`px/m`) then has two independent
 components: `(0,-1,0,0,0,0,0,1)`
 
-The `screen` dimension does not interact with the `SI` dimensions, even though
+The `screen` dimension does not interact with the `si` dimensions, even though
 they are both part of the same merged dimension vector. This allows the type
 system to distinguish pixels from physical length while still allowing
 them to participate in ordinary unit algebra.
@@ -153,18 +133,16 @@ When every exponent in a given domain's vector hits zero, that whole domain
 vector is removed from the type. This is what makes unit cancellation possible:
 `m / m` becomes cancels out and therefore produces an ordinary scalar.
 
+
 ## Tags
 
 Domains are not restricted to physical quantities. A domain can also be used to
 give a value a nominal tag.
 
-A tag is declared using `@tag`:
+A tag is declared using `syntax tag`:
 
 ```rust
-@extend
-enum unit {
-    @tag my_tag
-}
+syntax tag my_tag;
 ```
 
 A tag is a unit in its own domain with a single dimension and a conversion

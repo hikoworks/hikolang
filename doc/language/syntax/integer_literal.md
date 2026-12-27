@@ -2,13 +2,15 @@
 
 ## Syntax
 
-\[+-\]__?__ \[0-9\]__+__ __|__\
-\[+-\]__?__ `0` \[bB\] \[0-1\]__+__ __|__\
-\[+-\]__?__ `0` \[oO\] \[0-7\]__+__ __|__\
-\[+-\]__?__ `0` \[dD\] \[0-9\]__+__ __|__\
-\[+-\]__?__ `0` \[xX\] \[0-9a-fA-F\]__+__ __|__
+_integer-literal_ :=\
+      \[+-\]__?__ \[0-9\]__+__\
+    __|__ \[+-\]__?__ `0` \[bB\] \[0-1\]__+__\
+    __|__ \[+-\]__?__ `0` \[oO\] \[0-7\]__+__\
+    __|__ \[+-\]__?__ `0` \[dD\] \[0-9\]__+__\
+    __|__ \[+-\]__?__ `0` \[xX\] \[0-9a-fA-F\]__+__
 
 ## Semantics
+
 An integer literal is a constant value that is directly represented in the source code.
 
 The number without a prefix is a decimal integer. The prefix `0b` or `0B`

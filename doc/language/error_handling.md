@@ -58,7 +58,7 @@ The message is part of the table with throw-id as key, so that this information
 does not need to be constructed during the throw. This improves perfomance of
 throwing errors.
 
-## Returning no-value
+## Returning no-value / empty
 
 If a function does not have an explicit return type and every `return`
 statement is a no-value `return` statement, then the return type of
@@ -76,6 +76,46 @@ a no-value `return` statement becomes syntactic sugar for `throw empty`.
 
 A `empty` clause on a flow control expression is syntactic sugar for a
 `catch(empty)` clause.
+
+
+## Flows
+
+Flows represent non-local control transfers in the language. They are declared
+using the `syntax flow` statement.
+
+The language defines `empty` as a built-in flow that represents the absence of a
+return value, returned by an empty `return` statement. It can also be returned
+explicitly using `flow empty`.
+
+The `syntax flow` statement will create new keywords corresponding to the flow
+name, which can be used as clauses in control expressions to handle the flow.
+The keyword is context-sensitive and outside of the context of a control
+expression, it does not have any special meaning.
+
+An flow control clause on a flow control expression is syntactic sugar for a
+`catch` clause that catches the corresponding flow.
+
+For example:
+
+```rust
+syntax flow my_flow;
+
+fn example(x) {
+    if (x > 0) {
+        return x;
+    } else {
+        throw my_flow;
+    }
+}
+
+fn main() {
+    if (a = example(5)) {
+        print("received value: {}", a);
+    } my_flow {
+        print("flow my_flow triggered");
+    }
+}
+```
 
 
 ## Assertions

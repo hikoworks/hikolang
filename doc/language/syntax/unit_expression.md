@@ -2,6 +2,8 @@
 
 [_enum_]: enum.md
 [_id_]: id.md
+[_superscript_integer_literal_]: superscript_integer_literal.md
+[_integer_literal_]: integer_literal.md
 [Units and Tags]: ../unit_and_tags.md
 
 
@@ -10,50 +12,46 @@
 _unit-expression_ :=\
       `(` _complex-unit-expression_ `)`\
     __|__ [_id_]\
-    __|__ _unit-expression_ `^` [_integer_literal_]\
-    __|__ _unit-expression_ `**` [_integer_literal_]
+    __|__ [_id_] [_superscript_integer_literal_]
 
 _complex-unit-expression_ :=\
       `(` _complex-unit-expression_ `)`\
     __|__ [_id_]\
-    __|__ _complex-unit-expression_ `^` [_integer_literal_]\
+    __|__ _complex-unit-expression_ [_superscript_integer_literal_]\
     __|__ _complex-unit-expression_ `**` [_integer_literal_]\
     __|__ _complex-unit-expression_ `/` _complex-unit-expression_\
-    __|__ _complex-unit-expression_ `*` _complex-unit-expression_\
-    __|__ _complex-unit-expression_ _complex-unit-expression_
-
-[_id_]: id.md
-[_integer-literal_]: integer_literal.md
+    __|__ _complex-unit-expression_ `*`__?__ _complex-unit-expression_\
+    __|__ [_float_literal_] [_superscript_integer_literal_]__?__ `*`__?__ _complex-unit-expression_
 
 
 ## Semantic
 
-For an explenation of the concetps see [Units and Tags].
+For an explanation of the concetps see [Units and Tags].
 
 In the example below you see how a _unit-expression_ can be used together with
 values. The [_id_]s in a _unit-expression_ are from the built-in
 `std.unit` [_enum_].
 
-The operators `#` and `#-` can be used on values, to add dimensions.
+The operators `#` and `#~` can be used on values, to add dimensions.
  - `a #U`   : multiply the value `a` with the unit `U`
- - `a #-U`  : multiply the value `a` with the unit `U⁻¹`
+ - `a #~U`  : multiply the value `a` with the unit `U⁻¹`
 
 If the result of these operators becomes a dimensionless value, then the result is a
 normal scalar (without units). For example a convert to a unit, then back into a
 scaler:
  - `a = 1.0 #km` translates into: `1000.0 * SI(0,1,0,0,0,0,0)`.
- - `b = a #-foot` translates into `1000.0 / 0.3048 × SI(0,0,0,0,0,0,0)`, since
+ - `b = a #~foot` translates into `1000.0 / 0.3048 × SI(0,0,0,0,0,0,0)`, since
    the dimension vector is all-zero (aka dimensionless), it becomes the scalar
    `3280.84` 
 
-An example of using `#` and `#-` operators on values:
+An example of using `#` and `#~` operators on values:
 
 ```
 speed = 10.0 #(km/h)                 // f64 m/s
 duration_in_hours = 2.0              // f64
 duration = duration_in_hours #h      // f64 s
 distance = speed * duration          // f64 m
-distance_in_km = distance #-km       // f64
+distance_in_km = distance #~km       // f64
 ```
 
 When `T #U` is used on a type it can be used to check if the value corresponds

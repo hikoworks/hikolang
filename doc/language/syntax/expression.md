@@ -58,6 +58,7 @@
  * `a`: Left hand side value.
  * `b`: Right hand side value.
  * `r`: Right hand side reference
+ * `s`: [_superscript-integer-literal_]
  * `T`: [_type-expression_]
  * `E`: [_error-list_]
  * `U`: [_unit-expression_]
@@ -92,8 +93,10 @@
   `move  r`      |  2000 R    |                                | [_binding-operator_]
   `a #U`         |  3000 L    |                                | [_unit-expression_]
   `T #U`         |  3000 L    |                                | [_unit-expression_]
-  `a #-U`        |  3000 L    |                                | [_unit-expression_]
-  `T #-U`        |  3000 L    |                                | [_unit-expression_]
+  `a #~U`        |  3000 L    |                                | [_unit-expression_]
+  `T #~U`        |  3000 L    |                                | [_unit-expression_]
+  `a ** b`       |  3500 L    | `__pow__(a, b)`                |
+  `a s`          |  3500 L    | `__pow__(a, s)`                | [_superscript-integer-literal_]
   `a * b`        |  4000 L    | `__mul__(a, b)`                |
   `a / b`        |  4000 L    | `__div__(a, b)`                |
   `a % b`        |  4000 L    | `__rem__(a, b)`                |
