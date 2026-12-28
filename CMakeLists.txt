@@ -243,6 +243,7 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenize_identifier_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenize_integer_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/insert_semicolons_tests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/line_table_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenize_operator_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenize_string_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenize_superscript_integer_tests.cpp"

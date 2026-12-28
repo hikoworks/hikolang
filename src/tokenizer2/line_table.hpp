@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <filesystem>
 #include <string_view>
 #include <vector>
 #include "utility/interned_string.hpp"
@@ -29,6 +30,9 @@ public:
          * If set, it indicates the original source file from from which the current source file was generated.
          */
         hk::interned_string origin_path = {};
+
+        /** Whether the original line number was explicitly supplied. */
+        bool has_origin_line = false;
     };
 
 
@@ -51,9 +55,19 @@ public:
      * @note Offsets should already be added by `add_line(size_t offset, size_t source_line_nr)`.
      * @param offset The byte offset of the line in the source code.
      * @param origin_line_nr The line number in the original file.
-     * @param origin_path The path to the original file.
+     * @param origin_path The path to the original file, or empty to retain the current path.
      */
     void add_line(size_t offset, size_t origin_line_nr, hk::interned_string origin_path);
+
+    /** Add the physical lines from the input text. */
+    void add_lines(std::string_view text);
+
+    /** Apply #line directives and mark their tokens as deleted.
+     *
+     * Physical lines must be added first. Relative paths are resolved against
+     * the directory containing path.
+     */
+    void add_lines(std::string_view text, std::vector<token> &tokens, std::filesystem::path const &path);
 
     /** Finalize the line table.
      *

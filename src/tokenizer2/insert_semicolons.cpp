@@ -10,7 +10,10 @@ void tokenize_insert_semicolons(std::vector<token> &tokens)
     auto suppress_semicolon = true;
 
     for (auto it = tokens.begin(); it != tokens.end(); ++it) {
-        if (*it == '\0') {
+        if (*it == token::kind_type::deleted) {
+            continue;
+
+        } else if (*it == '\0') {
             if (suppress_semicolon) {
                 continue;
             }

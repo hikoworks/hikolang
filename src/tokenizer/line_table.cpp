@@ -180,7 +180,7 @@ void line_table::add(char const* p, std::string_view path, uint32_t line, sync_t
         path = (it - 1)->path;
     }
 
-    if (it->p == p) {
+    if (it != _sync_points.end() and it->p == p) {
         // Duplicates are ignored, so that a file may be parsed twice.
         assert(it->path == path and it->line == line and it->kind == kind);
         return;
