@@ -6,57 +6,45 @@ namespace hk {
 
 [[nodiscard]] static parse_result<fqname> parse_fqname(token_iterator& it, parse_context& ctx, bool absolute)
 {
-    using namespace std::literals;
-
-    // Lookahead is maximum 8, dots followed by identifier.
-    constexpr auto max_num_prefix_dots = 7uz;
-
-    auto const first = it->begin();
-
+    auto const first = ctx.begin(*it);
     auto r = std::string{};
-
-    auto num_prefix_dots = 0uz;
     if (absolute) {
         r = '.';
-
-    } else {
-        for (; num_prefix_dots != max_num_prefix_dots; ++num_prefix_dots) {
-            if (it[num_prefix_dots] != '.') {
-                break;
-            }
-            r += '.';
-        }
-        if (num_prefix_dots == max_num_prefix_dots) {
-            return tokens_did_not_match;
+    } else if (*it == hk::token::kind_type::op) {
+        auto const prefix = ctx.spelling(*it);
+        if (not prefix.empty() and prefix.find_first_not_of('.') == std::string_view::npos and
+            it[1] == hk::token::kind_type::identifier) {
+            r += prefix;
+            ++it;
         }
     }
 
-    if (it[num_prefix_dots] == token::identifier) {
-        if (auto id = it->identifier_value()) {
+    if (*it == hk::token::kind_type::identifier) {
+        if (auto id = ctx.identifier_value(*it)) {
             r += *id;
-            it += num_prefix_dots + 1;
+            ++it;
         } else {
-            ctx.add((it + num_prefix_dots)->begin(), (it + num_prefix_dots)->end(), hkc_error::insecure_identifier, "identifier `{}`: {}", it->string_view(), id.error());
+            return ctx.add(ctx.begin(*it), ctx.end(*it), hkc_error::insecure_identifier, "identifier `{}`: {}", ctx.spelling(*it), id.error());
         }
 
     } else {
         return tokens_did_not_match;
     }
 
-    while (*it == ".") {
+    while (ctx.matches(*it, ".")) {
         r += '.';
         ++it;
 
-        if (*it == token::identifier) {
-            if (auto id = it->identifier_value()) {
+        if (*it == hk::token::kind_type::identifier) {
+            if (auto id = ctx.identifier_value(*it)) {
                 r += *id;
                 ++it;
             } else {
-                ctx.add(it->begin(), it->end(), hkc_error::insecure_identifier, "identifier `{}`: {}", it->string_view(), id.error());
+                return ctx.add(ctx.begin(*it), ctx.end(*it), hkc_error::insecure_identifier, "identifier `{}`: {}", ctx.spelling(*it), id.error());
             }
 
         } else {
-            return ctx.add(first, it->end(), hkc_error::invalid_fqname);
+            return ctx.add(first, ctx.end(*it), hkc_error::invalid_fqname);
         }
     }
 

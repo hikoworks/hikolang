@@ -1,19 +1,23 @@
 
 #pragma once
 
-#include "token.hpp"
+#include <vector>
+#include <string_view>
+#include <filesystem>
 #include "line_table.hpp"
-#include "utility/generator.hpp"
+#include "token.hpp"
 
 namespace hk {
 
-/** Tokenize all tokens pointed to by the file cursor.
- * 
- * This function will tokenize the input text and call the delegate for each token produced.
- * 
- * @param p Pointer to source code text which has at least 8 nul terminating the text.
- * @param lines A line table that is updated for the #line directive.
- */
-[[nodiscard]] hk::generator<token> tokenize(char const* p, line_table &lines);
 
-} // namespace hk
+/**
+ * Tokenizes the input text into a sequence of tokens and builds a line table.
+ *
+ * @param path The path of the source file.
+ * @param input The input text to tokenize.
+ * @return A pair containing the vector of tokens and the corresponding line table.
+ */
+[[nodiscard]] std::pair<std::vector<token>, line_table> tokenizer(std::filesystem::path const &path, std::string_view input);
+
+
+}

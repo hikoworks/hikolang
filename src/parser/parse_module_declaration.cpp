@@ -2,15 +2,14 @@
 #include "parse_module_declaration.hpp"
 #include "parse_fqname.hpp"
 #include "parse_build_guard.hpp"
-#include "tokenizer/tokenizer.hpp"
 
 namespace hk {
 
 [[nodiscard]] parse_result_ptr<ast::module_declaration_node> parse_module_declaration(token_iterator& it, parse_context &ctx)
 {
-    auto const first = it[0].begin();
+    auto const first = ctx.begin(it[0]);
 
-    if (*it != "module") {
+    if (not ctx.matches(*it, "module")) {
         return tokens_did_not_match;
     }
     ++it;
@@ -22,12 +21,13 @@ namespace hk {
     } else if (to_bool(node.error())) {
         return std::unexpected{node.error()};
     } else {
-        return ctx.add(first, it->end(), hkc_error::missing_fqname);
+        return ctx.add(first, ctx.end(*it), hkc_error::missing_fqname);
     }
 
-    if (*it == token::version_literal) {
-        r->version = it->version_value();
-        ++it;
+    if (auto version = ctx.parse_version(it)) {
+        r->version = *version;
+    } else if (to_bool(version.error())) {
+        return std::unexpected{version.error()};
     }
 
     if (auto optional_build_guard = parse_build_guard(it, ctx)) {
@@ -37,7 +37,7 @@ namespace hk {
     }
 
     if (*it != ';') {
-        return ctx.add(first, it->end(), hkc_error::missing_semicolon);
+        return ctx.add(first, ctx.end(*it), hkc_error::missing_semicolon);
     }
 
     ++it;

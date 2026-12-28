@@ -5,7 +5,7 @@
 #include "parse_context.hpp"
 #include "utility/fqname.hpp"
 #include "error/error_list.hpp"
-#include "tokenizer/token_vector.hpp"
+#include "parser/token_iterator.hpp"
 
 namespace hk {
 

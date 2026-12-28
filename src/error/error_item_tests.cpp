@@ -1,4 +1,5 @@
 #include "error_item.hpp"
+#include "tokenizer/tokenizer.hpp"
 #include <hikotest/hikotest.hpp>
 
 TEST_SUITE(error_item_suite)
@@ -6,14 +7,27 @@ TEST_SUITE(error_item_suite)
     TEST_CASE(to_string_includes_filename_and_message) {
         char const source[] = " hello";
         auto lines = hk::line_table{};
-        lines.add(source + 6, "example.hk", 0, hk::line_table::sync_type::eof);
-        lines.add(source + 1, "example.hk", 0, hk::line_table::sync_type::sof);
+        lines.add_lines(source);
+        lines.finalize();
 
         auto error = hk::error_item{hk::hkc_error::missing_semicolon, source + 1, nullptr, "details"};
 
-        REQUIRE(error.to_string(lines) ==
-            "example.hk:1:1: E21001 Missing semicolon after statement.: details"
-            "    0 | hello\n"
-            "      | ^\n");
+        REQUIRE(error.to_string(lines, source, "example.hk") ==
+            "example.hk:1:2: E21001 Missing semicolon after statement.: details\n"
+            "    1 |  hello\n"
+            "      |  ^\n");
+    }
+
+    TEST_CASE(location_uses_line_directive_and_utf16_columns) {
+        auto const source = std::string{"#line 42 \"origin.hk\"\nα😀bad\n"};
+        auto [tokens, lines] = hk::tokenizer("generated/file.hk", source);
+        auto const offset = source.find("bad");
+        auto error = hk::error_item{hk::hkc_error::invalid_fqname, source.data() + offset, source.data() + offset + 3};
+
+        REQUIRE(error.to_string(lines, source, "generated/file.hk") ==
+            (std::filesystem::path{"generated"} / "origin.hk").string() +
+            ":42:4: E22001 Invalid syntax of a fully qualified name.\n"
+            "   42 | α😀bad\n"
+            "      |    ^~~\n");
     }
 };

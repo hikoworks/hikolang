@@ -8,9 +8,9 @@ namespace hk {
 
 [[nodiscard]] parse_result_ptr<ast::build_guard_expression_node> parse_build_guard(token_iterator& it, parse_context &ctx)
 {
-    auto const first = it->begin();
+    auto const first = ctx.begin(*it);
 
-    if (*it != "if") {
+    if (not ctx.matches(*it, "if")) {
         return tokens_did_not_match;
     }
     ++it;
@@ -18,8 +18,8 @@ namespace hk {
     if (auto node = parse_build_guard_primary(it, ctx)) {
         if (auto top_node = parse_build_guard_expression(it, ctx, std::move(node).value(), 0)) {
             return std::move(top_node).value();
-        } else if (to_bool(node.error())) {
-            return std::unexpected(node.error());
+        } else if (to_bool(top_node.error())) {
+            return std::unexpected(top_node.error());
         } else {
             std::unreachable();
         }
@@ -27,7 +27,7 @@ namespace hk {
     } else if (to_bool(node.error())) {
         return std::unexpected(node.error());
     } else {
-        return ctx.add(it->begin(), hkc_error::missing_expression);
+        return ctx.add(ctx.begin(*it), hkc_error::missing_expression);
     }
 }
 

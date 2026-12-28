@@ -6,19 +6,48 @@
 #include "parse_module_declaration.hpp"
 #include "parse_program_declaration.hpp"
 #include "parse_library_declaration.hpp"
-#include "consume.hpp"
 #include "ast/module_node.hpp"
 #include "ast/program_node.hpp"
 #include "ast/library_node.hpp"
-#include "tokenizer/tokenizer.hpp"
-#include "utility/fixed_fifo.hpp"
 
 namespace hk {
 
+[[nodiscard]] static std::expected<void, hkc_error> check_statement_tokens(token_iterator it, parse_context& ctx)
+{
+    for (; *it != '\0' and *it != ';'; ++it) {
+        using enum hk::token::kind_type;
+        auto const message = [&]() -> std::string_view {
+            switch (it->kind()) {
+            case unexpected_character_error: return "unexpected character";
+            case eof_in_utf8_sequence_error: return "incomplete UTF-8 sequence";
+            case utf8_sequence_error: return "invalid UTF-8 sequence";
+            case mismatched_closing_paren_error: return "mismatched parenthesis";
+            case mismatched_closing_bracket_error: return "mismatched bracket";
+            case mismatched_closing_brace_error: return "mismatched brace";
+            case line_directive_missing_line_number_error: return "invalid line number";
+            case line_directive_missing_line_feed_error: return "missing line feed in directive";
+            case line_directive_missing_file_name_error: return "missing file name in directive";
+            case double_quoted_string_eof_error:
+            case single_quoted_string_eof_error:
+            case backtick_quoted_string_eof_error: return "unterminated string";
+            case block_comment_eof_error:
+            case doc_comment_eof_error: return "unterminated comment";
+            default: return {};
+            }
+        }();
+        if (not message.empty()) {
+            return ctx.add(ctx.begin(*it), ctx.end(*it), hkc_error::invalid_token, "{}", message);
+        }
+    }
+    return {};
+}
 
 [[nodiscard]] parse_result_ptr<ast::top_node> parse_top(token_iterator& it, parse_context &ctx, bool only_prologue)
 {
-    auto const first = it->begin();
+    if (auto result = check_statement_tokens(it, ctx); not result) {
+        return std::unexpected{result.error()};
+    }
+    auto const first = ctx.begin(*it);
     auto r = std::unique_ptr<ast::top_node>{};
     if (auto module_node = parse_module_declaration(it, ctx)) {
         auto r_ = std::make_unique<ast::module_node>(first, std::move(module_node).value());
@@ -42,11 +71,14 @@ namespace hk {
         return std::unexpected{library_node.error()};
 
     } else {
-        return ctx.add(first, it->end(), hkc_error::missing_top_declaration);
+        return ctx.add(first, ctx.end(*it), hkc_error::missing_top_declaration);
     }
 
-    while (*it == "import") {
-        auto const first = it->begin();
+    while (ctx.matches(*it, "import")) {
+        if (auto result = check_statement_tokens(it, ctx); not result) {
+            return std::unexpected{result.error()};
+        }
+        auto const first = ctx.begin(*it);
 
         // parse_import_repository_declaration() must be executed before
         // parse_import_module_declaration() so that it can handle modules
@@ -55,44 +87,29 @@ namespace hk {
             r->remote_repositories.push_back(std::move(remote_repository).value());
 
         } else if (to_bool(remote_repository.error())) {
-            consume_rest_of_statement(it);
+            return std::unexpected{remote_repository.error()};
 
         } else if (auto import_module = parse_import_module_declaration(it, ctx)) {
             r->module_imports.push_back(std::move(import_module).value());
 
         } else if (to_bool(import_module.error())) {
-            consume_rest_of_statement(it);
+            return std::unexpected{import_module.error()};
 
         } else {
-            return ctx.add(first, it->end(), hkc_error::invalid_prologue_statement);
+            return ctx.add(first, ctx.end(*it), hkc_error::invalid_prologue_statement);
         }
     }
 
     if (only_prologue) {
         // If we are only parsing the prologue, we stop here.
-        auto const last = it->begin();
+        auto const last = ctx.begin(*it);
         r->last = last;
         return r;
     }
 
-    auto const last = it->begin();
+    auto const last = ctx.begin(*it);
     r->last = last;
     return r;
-}
-
-[[nodiscard]] parse_result_ptr<ast::top_node> parse_top(char const *p, parse_context &ctx, bool only_prologue)
-{
-    auto token_generator = hk::tokenize(p, ctx.lines());
-    auto lazy_tokens = lazy_vector{token_generator.cbegin(), token_generator.cend()};
-
-    auto it = lazy_tokens.cbegin();
-    if (auto top = parse_top(it, ctx, only_prologue)) {
-        return top;
-    } else if (to_bool(top.error())) {
-        return std::unexpected{top.error()};
-    } else {
-        std::terminate();
-    }
 }
 
 }

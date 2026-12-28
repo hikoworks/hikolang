@@ -160,9 +160,14 @@ public:
         return _errors;
     }
 
-    [[nodiscard]] line_table const& lines() const noexcept
+    [[nodiscard]] hk::line_table const& lines() const noexcept
     {
         return _lines;
+    }
+
+    [[nodiscard]] std::string_view text() const noexcept
+    {
+        return _source_code;
     }
 
     [[nodiscard]] ast::top_node& top() const
@@ -225,8 +230,6 @@ private:
 
     /** The modules source code.
      *
-     * The source code must have 8 nul characters at the end of the text.
-     *
      * - Empty when the source code is out-of-date.
      */
     std::string _source_code;
@@ -242,7 +245,7 @@ private:
      *
      * This is used to query where a character is located.
      */
-    line_table _lines;
+    hk::line_table _lines;
 
     /** The abstract syntax tree of just the prologue.
      *

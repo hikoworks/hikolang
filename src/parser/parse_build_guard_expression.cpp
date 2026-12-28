@@ -11,7 +11,7 @@ namespace hk {
     std::unique_ptr<ast::build_guard_expression_node> lhs,
     size_t min_precedence)
 {
-    auto const first = it->begin();
+    auto const first = ctx.begin(*it);
 
     auto lookahead_it = it;
     auto lookahead = parse_build_guard_binary_operator(lookahead_it, ctx);
@@ -25,7 +25,7 @@ namespace hk {
         } else if (to_bool(optional_rhs.error())) {
             return std::unexpected{optional_rhs.error()};
         } else {
-            return ctx.add(first, it->begin(), hkc_error::missing_rhs_of_binary_operator);
+            return ctx.add(first, ctx.begin(*it), hkc_error::missing_rhs_of_binary_operator);
         }
 
         lookahead_it = it;

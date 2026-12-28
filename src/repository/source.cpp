@@ -4,6 +4,7 @@
 #include "utility/read_file.hpp"
 #include "parser/parse_top.hpp"
 #include "parser/parse_context.hpp"
+#include "tokenizer/tokenizer.hpp"
 #include <cassert>
 
 namespace hk {
@@ -73,18 +74,16 @@ source::source(hk::repository &parent, fqname generating_module, size_t lineno) 
         }
 
         _source_code.clear();
-        _lines.clear();
+        _lines = {};
         _errors.clear();
         modified = true;
 
-        // Read the file and append 8 nul-bytes.
-        if (auto optional_text = read_file(path(), 8); not optional_text) {
+        if (auto optional_text = read_file(path()); not optional_text) {
             return std::unexpected{std::make_error_code(std::errc::io_error)};
 
         } else {
             _source_code = std::move(optional_text).value();
             _source_code_time = write_time;
-            _lines.add_file(_source_code.data(), _source_code.data() + _source_code.size(), path().string());
         }
     }
 }
@@ -99,10 +98,11 @@ std::expected<bool, std::error_code> source::parse_prologue()
 
     _prologue_ast = nullptr;
 
-    auto ctx = parse_context(_lines);
-    auto p = const_cast<char const*>(_source_code.data());
-    auto path_ = path().string();
-    if (auto optional_ast = parse_top(p, ctx, false)) {
+    auto [tokens, lines] = hk::tokenizer(path(), _source_code);
+    _lines = std::move(lines);
+    auto ctx = parse_context(_source_code, path(), _lines, _errors);
+    auto it = tokens.cbegin();
+    if (auto optional_ast = parse_top(it, ctx, true)) {
         _prologue_ast = std::move(optional_ast).value();
         _prologue_ast->fixup_top(this);
     } else if (to_bool(optional_ast.error())) {

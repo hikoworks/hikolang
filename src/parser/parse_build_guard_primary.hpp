@@ -2,7 +2,7 @@
 #include "parse_result.hpp"
 #include "parse_context.hpp"
 #include "ast/build_guard_expression_node.hpp"
-#include "tokenizer/token_vector.hpp"
+#include "parser/token_iterator.hpp"
 
 namespace hk {
 
