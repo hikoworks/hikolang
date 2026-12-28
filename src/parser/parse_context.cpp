@@ -70,7 +70,8 @@ std::expected<long long, hkc_error> parse_context::integer_value(hk::token const
 
 std::expected<semantic_version, hkc_error> parse_context::parse_version(token_iterator& it)
 {
-    if (*it != hk::token::kind_type::integer and *it != hk::token::kind_type::floating_point) {
+    if (*it != hk::token::kind_type::integer and *it != hk::token::kind_type::floating_point and
+        *it != hk::token::kind_type::version) {
         return std::unexpected{hkc_error::none};
     }
     auto const start = it->offset();

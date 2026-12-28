@@ -413,7 +413,7 @@ constexpr void fsm_integer_0(std::span<tokenize_instruction, 256> table)
     table['O'] = {tokenize_state::integer_oct, "+"};
     table['b'] = {tokenize_state::integer_bin, "+"};
     table['B'] = {tokenize_state::integer_bin, "+"};
-    table['.'] = {tokenize_state::floating_point_dec, "+"};
+    table['.'] = {tokenize_state::floating_point_dot, "+"};
     table['e'] = {tokenize_state::floating_point_exp_dec, "+"};
     table['E'] = {tokenize_state::floating_point_exp_dec, "+"};
 }
@@ -445,7 +445,7 @@ constexpr void fsm_integer_dec(std::span<tokenize_instruction, 256> table)
         table[c] = {tokenize_state::integer_dec, "+"};
     }
     table['\''] = {tokenize_state::integer_dec, "+"};
-    table['.'] = {tokenize_state::floating_point_dec, "+"};
+    table['.'] = {tokenize_state::floating_point_dot, "+"};
     table['e'] = {tokenize_state::floating_point_exp_dec, "+"};
     table['E'] = {tokenize_state::floating_point_exp_dec, "+"};
 }
@@ -513,6 +513,18 @@ constexpr void fsm_superscript_integer_e2_81(std::span<tokenize_instruction, 256
     table[0xbb] = {tokenize_state::superscript_integer, "+"};  // SUPERSCRIPT MINUS
 }
 
+constexpr void fsm_floating_point_dot(std::span<tokenize_instruction, 256> table)
+{
+    fsm_any(table, tokenize_state::idle, "T", token::kind_type::floating_point);
+
+    for (auto c = '0'; c <= '9'; ++c) {
+        table[c] = {tokenize_state::floating_point_dec, "+"};
+    }
+    table['*'] = {tokenize_state::version_minor_wildcard, "+"};
+    table['e'] = {tokenize_state::floating_point_exp_dec, "+"};
+    table['E'] = {tokenize_state::floating_point_exp_dec, "+"};
+}
+
 constexpr void fsm_floating_point_dec(std::span<tokenize_instruction, 256> table)
 {
     fsm_any(table, tokenize_state::idle, "T", token::kind_type::floating_point);
@@ -520,8 +532,55 @@ constexpr void fsm_floating_point_dec(std::span<tokenize_instruction, 256> table
     for (auto c = '0'; c <= '9'; ++c) {
         table[c] = {tokenize_state::floating_point_dec, "+"};
     }
+    table['.'] = {tokenize_state::version_dot, "+"};
     table['e'] = {tokenize_state::floating_point_exp_dec, "+"};
     table['E'] = {tokenize_state::floating_point_exp_dec, "+"};
+}
+
+constexpr void fsm_version_dot(std::span<tokenize_instruction, 256> table)
+{
+    // Without a digit this is not a version; rewind so that the '.' starts an
+    // operator, which keeps ranges such as `0...9` intact.
+    fsm_any(table, tokenize_state::idle, "-T", token::kind_type::floating_point);
+
+    for (auto c = '0'; c <= '9'; ++c) {
+        table[c] = {tokenize_state::version, "+"};
+    }
+    table['*'] = {tokenize_state::version_patch_wildcard, "+"};
+}
+
+constexpr void fsm_version_minor_wildcard(std::span<tokenize_instruction, 256> table)
+{
+    // Without a following '.' the '*' is an operator, as in `1.*x`.
+    fsm_any(table, tokenize_state::idle, "-T", token::kind_type::floating_point);
+
+    table['.'] = {tokenize_state::version_minor_wildcard_dot, "+"};
+}
+
+constexpr void fsm_version_minor_wildcard_dot(std::span<tokenize_instruction, 256> table)
+{
+    // Only one byte can be rewound, so an incomplete version ends before the
+    // second '.'.
+    fsm_any(table, tokenize_state::idle, "-T", token::kind_type::version);
+
+    for (auto c = '0'; c <= '9'; ++c) {
+        table[c] = {tokenize_state::version, "+"};
+    }
+    table['*'] = {tokenize_state::version_patch_wildcard, "+"};
+}
+
+constexpr void fsm_version_patch_wildcard(std::span<tokenize_instruction, 256> table)
+{
+    fsm_any(table, tokenize_state::idle, "T", token::kind_type::version);
+}
+
+constexpr void fsm_version(std::span<tokenize_instruction, 256> table)
+{
+    fsm_any(table, tokenize_state::idle, "T", token::kind_type::version);
+
+    for (auto c = '0'; c <= '9'; ++c) {
+        table[c] = {tokenize_state::version, "+"};
+    }
 }
 
 constexpr void fsm_floating_point_exp_dec(std::span<tokenize_instruction, 256> table)
@@ -795,7 +854,13 @@ constexpr auto fsm()
     X(integer_hex)
     X(integer_oct)
     X(integer_bin)
+    X(floating_point_dot)
     X(floating_point_dec)
+    X(version_dot)
+    X(version_minor_wildcard)
+    X(version_minor_wildcard_dot)
+    X(version_patch_wildcard)
+    X(version)
     X(floating_point_exp_dec)
     X(floating_point_exp_dec_continue)
     X(floating_point_hex)

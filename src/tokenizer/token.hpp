@@ -220,6 +220,14 @@ public:
          */
         floating_point,
 
+        /** A version number literal.
+         *
+         * A version number literal has the format
+         * `[+-]?[0-9][0-9']*\.([0-9]+|\*)\.([0-9]+|\*)` (decimal), for
+         * example `1.2.3`, `1.2.*` or `1.*.*`.
+         */
+        version,
+
         /** An unterminated block comment error.
          *
          * This token is produced when the tokenizer encounters the end of the input
