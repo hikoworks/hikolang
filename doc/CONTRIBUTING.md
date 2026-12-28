@@ -28,6 +28,13 @@ If you like to work on an already existing [Issue](https://github.com/hikogui/hi
 you may want to assign yourself to that issue before working on it,
 to reduce the chance of two people working on the same pull request.
 
+Builds do not run automatically for pull requests. To run one manually, open
+the repository's Actions tab, select the Linux, MacOS, or Windows workflow,
+choose **Run workflow**, and select the pull request's branch. Run each
+platform separately. You need write access to run a workflow; branches from
+forks must first be made available in this repository. Builds still run
+automatically on pushes to `main`.
+
 It could be helpful having a more real time discussion through discord at:
 [Society of TJ](https://discord.gg/CSddDuM) channel #HikoGUI/general.
 
