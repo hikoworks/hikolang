@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 #include <mutex>
+#include <format>
 
 namespace hk {
     
@@ -190,3 +191,12 @@ private:
 using interned_string = basic_interned_string<char>;
 
 }
+
+template<>
+struct std::formatter<hk::interned_string, char> : std::formatter<std::string_view, char> {
+    template<class FmtContext>
+    auto format(hk::interned_string const& value, FmtContext& ctx) const
+    {
+        return std::formatter<std::string_view, char>::format(value.string_view(), ctx);
+    }
+};
