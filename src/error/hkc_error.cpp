@@ -69,6 +69,10 @@ std::string hkc_error_category::message(int code) const
         return "Invalid syntax of a fully qualified name."s;
     case hkc_error::invalid_prologue_statement:
         return "A prologue statement has an invalid syntax."s;
+    case hkc_error::invalid_literal:
+        return "Invalid literal."s;
+    case hkc_error::invalid_token:
+        return "Invalid token."s;
     case hkc_error::invalid_operand_types:
         return "Types of operands are invalid"s;
     case hkc_error::unknown_build_guard_constant:

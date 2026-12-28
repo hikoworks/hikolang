@@ -1,383 +1,399 @@
 
 #pragma once
 
-#include "utility/unicode.hpp"
-#include "utility/semantic_version.hpp"
-#include <gsl/gsl>
-#include <string>
+#include <cstdint>
+#include <vector>
 #include <string_view>
+#include <string>
+#include <charconv>
+#include <expected>
+#include <exception>
 #include <cstddef>
+#include <climits>
 #include <cassert>
-#include <variant>
-#include <format>
 
 namespace hk {
 
 class token {
 public:
     enum class kind_type : uint8_t {
-        nullopt,
-        missing_end_of_block_comment_error,
-        unmatched_closing_bracket_error,
-        missing_closing_bracket_error,
-        line_directive_eof_error,
-        invalid_exponent_error,
-        unterminated_string_literal_error,
-        invalid_replacement_character_error,
-        invalid_surrogate_code_point_error,
-        invalid_code_point_error,
+        /** Nil token
+         *
+         * This is used for default initialization.
+         *
+         * Internal to the tokenizer, nil is used as the representation of a
+         * simple token which value will be replaced based on the character
+         * encountered.
+         */
+        nil = 0,
+
+        /** A deleted token.
+         *
+         * This token is used internally to mark tokens that should be ignored or removed.
+         */
+        deleted = 127,
+
+        /** An error token.
+         */
         unexpected_character_error,
-        unexpected_end_of_comment_error,
-        missing_open_bracket_error,
-        invalid_line_directive_error,
-        simple,
+
+        /** An end-of-file in UTF-8 sequence error token.
+         *
+         * The end-of-file in UTF-8 sequence error token is used to indicate an unexpected end of input while parsing a UTF-8 sequence.
+         */
+        eof_in_utf8_sequence_error,
+
+        /** An unexpected UTF-8 sequence error token.
+         *
+         * The unexpected UTF-8 sequence error token is used to indicate an invalid UTF-8 sequence.
+         */
+        utf8_sequence_error,
+
+        /** A mismatched closing parenthesis error.
+         *
+         * This token is produced when a closing parenthesis ')' is encountered
+         * without a corresponding opening parenthesis '('.
+         */
+        mismatched_closing_paren_error,
+
+        /** A mismatched closing bracket error.
+         *
+         * This token is produced when a closing bracket ']' is encountered
+         * without a corresponding opening bracket '['.
+         */
+        mismatched_closing_bracket_error,
+
+        /** A mismatched closing brace error.
+         *
+         * This token is produced when a closing brace '}' is encountered
+         * without a corresponding opening brace '{'.
+         */
+        mismatched_closing_brace_error,
+
+        /** A line directive missing line number error.
+         *
+         * This token is produced when a line directive is encountered without a line number.
+         */
+        line_directive_missing_line_number_error,
+
+        /** A line directive missing line feed error.
+         *
+         * This token is produced when a line directive is encountered without a line feed at the end.
+         */
+        line_directive_missing_line_feed_error,
+
+        /** A line directive missing file name error.
+         *
+         * This token is produced when a line directive is encountered without a file name.
+         */
+        line_directive_missing_file_name_error,
+
+        /** An identifier.
+         *
+         * An identifier is a sequence of characters that can be used to name
+         * variables, functions, types, etc. It starts with a letter,
+         * underscore, or dollar sign. It contains letters, digits, underscores,
+         * or dollar signs.
+         *
+         * For Unicode processing, identifiers start when the highest bit of the
+         * first byte is set. Any byte with the highest bit set is considered
+         * part of the identifier.
+         *
+         * The parser is expected to make sure the UTF-8 sequence is valid and
+         * will need to normalize the identifier to a canonical form before
+         * using it for any purpose.
+         *
+         * Keywords are also considered identifiers, but they are not
+         * distinguished at the tokenization stage.
+         */
         identifier,
-        tag,
-        context_arg,
-        position_arg,
-        _operator,
-        comment,
-        documentation,
-        string_literal,
-        character_literal,
-        quote_literal,
-        raw_string_literal,
-        raw_character_literal,
-        raw_quote_literal,
-        integer_literal,
-        superscript_integer_literal,
-        float_literal,
-        version_literal,
-        line_directive,
-        scram_directive,
-        bracketed_string_literal,
+
+        /** A string literal.
+         *
+         * A string literal is a sequence of bytes enclosed in double quotes.
+         *
+         * The string literal may contain escape sequences. Escape sequence
+         * suppresses only the first character of the sequence, and the rest of
+         * the sequence is treated as normal characters.
+         *
+         * The parser is expected to make sure the UTF-8 sequence is valid
+         * before using it for any purpose. Also the parser is expected to
+         * process the escape sequences and convert them to the corresponding
+         * characters.
+         *
+         * The offset + length of the token includes the opening and closing
+         * double quotes.
+         */
+        double_quoted_string,
+
+        /** An unterminated double-quoted string error.
+         *
+         * This token is produced when the tokenizer encounters the end of the input
+         * while inside a double-quoted string.
+         */
+        double_quoted_string_eof_error,
+
+        /** A character literal.
+         *
+         * A character literal is a sequence of bytes enclosed in single quotes.
+         *
+         * The character literal may contain escape sequences. Escape sequence
+         * suppresses only the first character of the sequence, and the rest of
+         * the sequence is treated as normal characters.
+         *
+         * The parser is expected to make sure the UTF-8 sequence is valid
+         * before using it for any purpose. Also the parser is expected to
+         * process the escape sequences and convert them to the corresponding
+         * characters.
+         *
+         * The offset + length of the token includes the opening and closing
+         * single quotes.
+         */
+        single_quoted_string,
+
+        /** An unterminated single-quoted string error.
+         *
+         * This token is produced when the tokenizer encounters the end of the input
+         * while inside a single-quoted string.
+         */
+        single_quoted_string_eof_error,
+
+        /** A eval literal.
+         *
+         * A eval literal is a sequence of bytes enclosed in backticks.
+         *
+         * The eval literal may contain escape sequences. Escape sequence
+         * suppresses only the first character of the sequence, and the rest of
+         * the sequence is treated as normal characters.
+         *
+         * The parser is expected to make sure the UTF-8 sequence is valid
+         * before using it for any purpose. Also the parser is expected to
+         * process the escape sequences and convert them to the corresponding
+         * characters.
+         *
+         * The offset + length of the token includes the opening and closing
+         * backticks.
+         */
+        backtick_quoted_string,
+
+        /** An unterminated backtick-quoted string error.
+         *
+         * This token is produced when the tokenizer encounters the end of the input
+         * while inside a backtick-quoted string.
+         */
+        backtick_quoted_string_eof_error,
+
+        /** An integer literal.
+         *
+         * An integer literal is a sequence of digits that represents an integer
+         * value. Of the following formats:
+         *  - `[+-]?[0-9][0-9']*` (decimal)
+         *  - `[+-]?0[xX][0-9a-fA-F][0-9a-fA-F']*` (hexadecimal)
+         *  - `[+-]?0[oO][0-7][0-7']*` (octal)
+         *  - `[+-]?0[bB][01][01']*` (binary)
+         */
+        integer,
+
+        /** A superscript integer literal.
+         *
+         * A superscript integer literal is a sequence of UTF-8 characters that represent an integer value in superscript form.
+         *
+         * The parser is expected to convert the superscript characters to their corresponding integer values.
+         */
+        superscript_integer,
+
+        /** A floating-point literal.
+         *
+         * A floating-point literal is a sequence of digits that represents a
+         * floating-point value. Of the following formats:
+         *  - `[+-]?([0-9][0-9']*)?\.[0-9][0-9']*([eE][+-]?[0-9][0-9']*)?` (decimal)
+         *  - `[+-]?[0-9][0-9']*[eE][+-]?[0-9][0-9']*` (decimal)
+         *  - `[+-]?0[xX][0-9a-fA-F][0-9a-fA-F']*\.[0-9a-fA-F][0-9a-fA-F']*([pP][+-]?[0-9][0-9']*)?` (hexadecimal)
+         *
+         */
+        floating_point,
+
+        /** An unterminated block comment error.
+         *
+         * This token is produced when the tokenizer encounters the end of the input
+         * while inside a block comment.
+         */
+        block_comment_eof_error,
+
+        /** A documentation comment.
+         *
+         * A documentation comment is a sequence of characters that starts with
+         * slash-star-star and continues until star-slash. And it can only
+         * appear before a definition.
+         */
+        doc_comment,
+
+        /** An unterminated doc-comment error.
+         *
+         * This token is produced when the tokenizer encounters the end of the input
+         * while inside a documentation comment.
+         */
+        doc_comment_eof_error,
+
+        /** An operator.
+         *
+         * Operators is the largest sequence of characters from the following
+         * set:
+         *
+         * ```text
+         * + - * / % ^ & | ~ ! = < > ? : . @ #
+         * ```
+         *
+         * Limiting the operators to ASCII characters makes it possible to
+         * tokenize based on the byte values.
+         */
+        op,
+
+        /** A directive.
+         *
+         * A directive is a sequence of characters that starts with `#` and
+         * continues until the end of the line.
+         */
+        directive,
     };
 
-    static constexpr kind_type nullopt = kind_type::nullopt;
-    static constexpr kind_type missing_end_of_block_comment_error = kind_type::missing_end_of_block_comment_error;
-    static constexpr kind_type unmatched_closing_bracket_error = kind_type::unmatched_closing_bracket_error;
-    static constexpr kind_type missing_closing_bracket_error = kind_type::missing_closing_bracket_error;
-    static constexpr kind_type line_directive_eof_error = kind_type::line_directive_eof_error;
-    static constexpr kind_type invalid_exponent_error = kind_type::invalid_exponent_error;
-    static constexpr kind_type unterminated_string_literal_error = kind_type::unterminated_string_literal_error;
-    static constexpr kind_type invalid_replacement_character_error = kind_type::invalid_replacement_character_error;
-    static constexpr kind_type invalid_surrogate_code_point_error = kind_type::invalid_surrogate_code_point_error;
-    static constexpr kind_type invalid_code_point_error = kind_type::invalid_code_point_error;
-    static constexpr kind_type unexpected_character_error = kind_type::unexpected_character_error;
-    static constexpr kind_type unexpected_end_of_comment_error = kind_type::unexpected_end_of_comment_error;
-    static constexpr kind_type missing_open_bracket_error = kind_type::missing_open_bracket_error;
-    static constexpr kind_type invalid_line_directive_error = kind_type::invalid_line_directive_error;
-    static constexpr kind_type simple = kind_type::simple;
-    static constexpr kind_type identifier = kind_type::identifier;
-    static constexpr kind_type tag = kind_type::tag;
-    static constexpr kind_type context_arg = kind_type::context_arg;
-    static constexpr kind_type position_arg = kind_type::position_arg;
-    static constexpr kind_type _operator = kind_type::_operator;
-    static constexpr kind_type comment = kind_type::comment;
-    static constexpr kind_type documentation = kind_type::documentation;
-    static constexpr kind_type string_literal = kind_type::string_literal;
-    static constexpr kind_type character_literal = kind_type::character_literal;
-    static constexpr kind_type quote_literal = kind_type::quote_literal;
-    static constexpr kind_type raw_string_literal = kind_type::raw_string_literal;
-    static constexpr kind_type raw_character_literal = kind_type::raw_character_literal;
-    static constexpr kind_type raw_quote_literal = kind_type::raw_quote_literal;
-    static constexpr kind_type integer_literal = kind_type::integer_literal;
-    static constexpr kind_type superscript_integer_literal = kind_type::superscript_integer_literal;
-    static constexpr kind_type float_literal = kind_type::float_literal;
-    static constexpr kind_type version_literal = kind_type::version_literal;
-    static constexpr kind_type line_directive = kind_type::line_directive;
-    static constexpr kind_type scram_directive = kind_type::scram_directive;
-    static constexpr kind_type bracketed_string_literal = kind_type::bracketed_string_literal;
+public:
+    constexpr token() = default;
 
-    
+    constexpr token(kind_type kind, size_t size, size_t offset) :
+        _kind_size(static_cast<size_t>(kind) << kind_shift | size),
+        _offset(offset)
+    {
+        if (size > 0x00ffffff'ffffffff) {
+            std::terminate();
+        }
+    }
 
-    /** Create a token with the first character's location.
-     * 
-     * This is used for tokens when the kind is not known yet.
+    constexpr token(char c, size_t size, size_t offset) : token(static_cast<kind_type>(c), size, offset) {}
+
+    [[nodiscard]] constexpr kind_type kind() const
+    {
+        return static_cast<kind_type>(static_cast<uint8_t>(_kind_size >> kind_shift));
+    }
+
+    constexpr void set_kind(kind_type kind)
+    {
+        _kind_size = (_kind_size & size_mask) | (static_cast<size_t>(kind) << kind_shift);
+    }
+
+    constexpr void set_kind(char c)
+    {
+        set_kind(static_cast<kind_type>(c));
+    }
+
+    [[nodiscard]] constexpr size_t size() const
+    {
+        return _kind_size & size_mask;
+    }
+
+    constexpr void set_size(size_t size)
+    {
+        if (size > 0x00ffffff'ffffffff) {
+            std::terminate();
+        }
+
+        _kind_size = (_kind_size & kind_mask) | size;
+    }
+
+    [[nodiscard]] constexpr size_t offset() const
+    {
+        return _offset;
+    }
+
+    [[nodiscard]] constexpr size_t end_offset() const
+    {
+        return _offset + size();
+    }
+
+    constexpr void set_offset(size_t offset)
+    {
+        _offset = offset;
+    }
+
+    [[nodiscard]] constexpr std::string_view string_view(std::string_view s) const
+    {
+        return s.substr(offset(), size());
+    }
+
+    [[nodiscard]] constexpr std::string_view unquoted_string_view(std::string_view s) const
+    {
+        auto sv = string_view(s);
+
+        assert(sv.size() >= 2);
+        assert(sv.front() == '"' or sv.front() == '\'' or sv.front() == '`');
+        assert(sv.back() == '"' or sv.back() == '\'' or sv.back() == '`');
+
+        sv.remove_prefix(1);
+        sv.remove_suffix(1);
+        return sv;
+    }
+
+    [[nodiscard]] std::string unescaped_string(std::string_view s) const
+    {
+        s = unquoted_string_view(s);
+        auto result = std::string{};
+        result.reserve(s.size());
+        for (auto i = 0uz; i < s.size(); ++i) {
+            if (s[i] == '\\' and i + 1 < s.size()) {
+                ++i;
+            }
+            result += s[i];
+        }
+        return result;
+    }
+
+    [[nodiscard]] constexpr std::expected<unsigned long long, std::errc> to_ull(std::string_view s) const
+    {
+        s = string_view(s);
+        unsigned long long r = 0;
+        auto const fc_result = std::from_chars(s.data(), s.data() + s.size(), r);
+
+        if (fc_result.ec != std::errc{} or fc_result.ptr != s.data() + s.size()) {
+            return std::unexpected(fc_result.ec == std::errc{} ? std::errc::invalid_argument : fc_result.ec);
+        }
+        return r;
+    }
+
+    [[nodiscard]] constexpr bool operator==(kind_type rhs) const
+    {
+        return kind() == rhs;
+    }
+
+    /** Compare the token kind with a character.
      *
-     * @param ptr The location of the first character of the token.
-     * @param size The size of the token in number of UTF-8 code-units.
-     * @param kind The token kind.
-     */
-    constexpr token(char const *ptr = nullptr, uint32_t size = 0, kind_type kind = kind_type::nullopt) noexcept :
-        _ptr(ptr), _size(size), _kind(kind)
-    {
-    }
-
-    /** Create a token with the first character's location and kind.
-     * 
-     * @param first The location of the first character of the token.
-     * @param kind The kind of the token.
-     */
-    constexpr token(char const *ptr, kind_type kind) noexcept :
-        token(ptr, 0, kind)
-    {
-    }
-
-    /** Create a token with the first character's location and kind.
-     * 
-     * @param first The location of the first character of the token.
-     */
-    constexpr token(kind_type kind) noexcept :
-        token(nullptr, 0, kind)
-    {
-    }
-
-    /** Create a simple, single character, token.
-     * 
-     * This is used for single character tokens like brackets, separators, end-of-file, etc.
-     * 
-     * The following characters are considered simple tokens:
-     *  - `;` (Semicolon)
-     *  - `,` (Comma)
-     *  - `{` (Left Brace)
-     *  - `}` (Right Brace)
-     *  - `[` (Left Square Bracket)
-     *  - `]` (Right Square Bracket)
-     *  - `(` (Left Parenthesis)
-     *  - `)` (Right Parenthesis)
-     *  - `\n` (New Line, This represents all vertical space characters)
-     *  - `\0` (End of File)
-     * 
-     * @param ptr The location of the first character of the token.
-     * @param c The character of the token.
-     * @return A token representing the single character.
-     */
-    constexpr token(char const *ptr, char c) noexcept :
-        token(ptr, c, kind_type::simple)
-    {
-        assert(static_cast<uint8_t>(c) <= 0x7f);
-        assert(c != '\v');
-        assert(c != '\f');
-        assert(c != '\r');
-    }
-
-    constexpr token(token&&) noexcept = default;
-    constexpr token(const token&) noexcept = default;
-    constexpr token& operator=(token&&) noexcept = default;
-    constexpr token& operator=(const token&) noexcept = default;
-
-    [[nodiscard]] constexpr kind_type kind() const noexcept
-    {
-        return _kind;
-    }
-
-    constexpr token& set_kind(kind_type kind) noexcept
-    {
-        assert(kind != kind_type::simple);
-        _kind = kind;
-        return *this;
-    }
-
-    constexpr token& set_simple(char c) noexcept
-    {
-        _kind = kind_type::simple;
-        _size = c;
-        return *this;
-    }
-
-    constexpr token& set_first(char const *first) noexcept
-    {
-        _ptr = first;
-        _size = 0;
-        return *this;
-    }
-
-    constexpr token& set_last(char const *last)
-    {
-        assert(_kind != kind_type::simple);
-        _size = gsl::narrow<uint32_t>(std::distance(_ptr, last));
-        return *this;
-    }
-
-    constexpr token& set_size(size_t size)
-    {
-        assert(size == 1 or _kind != kind_type::simple);
-        _size = gsl::narrow<uint32_t>(size);
-        return *this;
-    }
-
-    [[nodiscard]] constexpr size_t size() const noexcept
-    {
-        if (_kind == kind_type::simple) {
-            return 1;
-        } else {
-            return _size;
-        }
-    }
-
-    [[nodiscard]] constexpr char const* data() const noexcept
-    {
-        return _ptr;
-    }
-
-    [[nodiscard]] constexpr char const* begin() const noexcept
-    {
-        return _ptr;
-    }
-
-    [[nodiscard]] constexpr char const* end() const noexcept
-    {
-        return begin() + size();
-    }
-
-    [[nodiscard]] constexpr bool empty() const noexcept
-    {
-        return _kind == kind_type::nullopt;
-    }
-
-    constexpr explicit operator bool() const noexcept
-    {
-        return not empty();
-    }
-
-    constexpr std::string_view string_view() const noexcept
-    {
-        assert(_kind != kind_type::simple);
-        return std::string_view{_ptr, _size};
-    }
-
-    constexpr std::string string() const noexcept
-    {
-        if (_kind == kind_type::simple) {
-            return std::string{static_cast<char>(_size)};
-        } else {
-            return std::string{_ptr, _size};
-        }
-    }
-
-    /** Compare this token with the kind-of-token.
-     * 
-     * @param kind The kind of token to compare with.
-     * @return true if the token is of the given kind, false otherwise.
-     */
-    [[nodiscard]] constexpr bool operator==(kind_type kind) const noexcept
-    {
-        return _kind == kind;
-    }
-
-    /** Compare a simple token with a character. 
-     * 
-     * This is used to check if a token is a specific single character token.
-     * 
      * @param c The character to compare with.
-     * @return true if the token is a simple token with the given character, false otherwise
+     * @return True if the token kind matches the character, false otherwise.
      */
-    [[nodiscard]] constexpr bool operator==(char c) const noexcept
+    [[nodiscard]] constexpr bool operator==(char c) const
     {
-        if (_kind != kind_type::simple) {
-            return false;
-        }
-        return static_cast<char>(_size) == c;
+        return kind() == static_cast<kind_type>(c);
     }
 
-    /** Compare a identifier or operator token with a string.
-     * 
-     * This is used to check if a token is a specific identifier or operator.
-     * 
-     * @param str The string to compare with.
-     * @return true if the token is an identifier or operator with the given string, false
-     */
-    [[nodiscard]] constexpr bool operator==(std::string_view str) const noexcept
-    {
-        if (_kind != kind_type::identifier and _kind != kind_type::_operator and _kind != kind_type::documentation) {
-            return false;
-        }
-        return string_view() == str;
-    }
-
-    /** Get a NFC normalized UTF-8 identifier.
+    /** Check if the token matches a given identifier.
      *
-     * This is used for identifiers, so that they can be properly compared. This
-     * function also does a security check on the identifier.
-     *
-     * @return A NFC normalized UTF-8 string. Or a security error when the
-     *         identifier should not be used.
+     * @param s The string containing the token.
+     * @param id The identifier to compare with.
+     * @return True if the token matches the identifier, false otherwise.
      */
-    [[nodiscard]] std::expected<std::string, utf8_security_error> identifier_value() const;
-
-    /** Get a NFC normalized UTF-8 operator.
-     *
-     * This is used for operators, so that they can be properly compared. This
-     * function also does a security check on the identifier.
-     *
-     * @return A NFC normalized UTF-8 string. Or a security error when the
-     *         identifier should not be used.
-     */
-    [[nodiscard]] std::expected<std::string, utf8_security_error> operator_value() const;
-
-    /** Get integer value.
-     * 
-     * @return The integer representation of the integer value.
-     */
-    [[nodiscard]] long long integer_value() const;
-
-    /** Convert a version token to its semantic version value.
-     * 
-     * @note It is UNDEFINED BEHAVIOR to call this function if the token is not a version literal.
-     * @return The semantic version value of the token. 
-     */
-    [[nodiscard]] semantic_version version_value() const
+    [[nodiscard]] constexpr bool is_id(std::string_view s, std::string_view id) const
     {
-        assert(_kind == kind_type::version_literal);
-        return semantic_version{string_view()};
-    }
-
-    /** Get the simple value of the token.
-     * 
-     * This is used for single character tokens.
-     * 
-     * @note It is UNDEFINED BEHAVIOR to call this function if the token is not a simple token.
-     * @return The single character value of the token.
-     */
-    [[nodiscard]] char simple_value() const
-    {
-        assert(_kind == kind_type::simple);
-        return static_cast<char>(_size);
-    }
-
-    /** Get a value of a raw stream after unescaping.
-     * 
-     */
-    [[nodiscard]] std::string raw_string_value() const;
-
-    /** Extract the line and file name from a #line directive.
-     *
-     * @return line, file name. If line is zero there was an error. If the file
-     *         name is empty if it was not part of the #line directive.
-     */
-    [[nodiscard]] std::pair<size_t, std::string> line_value() const;
-
-    [[nodiscard]] token make_error(char const *last, kind_type kind)
-    {
-        auto tmp = *this;
-        tmp.set_last(last);
-        tmp.set_kind(kind);
-        return tmp;
-    }
-
-    [[nodiscard]] token make_error(kind_type kind)
-    {
-        auto tmp = *this;
-        tmp.set_kind(kind);
-        return tmp;
+        return kind() == kind_type::identifier and string_view(s) == id;
     }
 
 private:
-    /** The location in the text where the first character of a token is located.
-     */
-    char const *_ptr = nullptr;
+    size_t _kind_size = 0;
+    size_t _offset = 0;
 
-    /** One position after the location of the last character of the token.
-     * 
-     * When kind() == kind_type::simple, this is the ASCII code-point that
-     * represents this token. The size() will be 1.
-     */
-    uint32_t _size = 0;
-
-    /** The kind of token.
-     */
-    kind_type _kind = kind_type::nullopt;
+    constexpr static size_t kind_shift = sizeof(_offset) * (CHAR_BIT - 1);
+    constexpr static size_t size_mask = (1uz << kind_shift) - 1;
+    constexpr static size_t kind_mask = ~size_mask;
 };
 
-} // namespace hk
+static_assert(sizeof(token) == 16, "Unexpected token size");
+
+}

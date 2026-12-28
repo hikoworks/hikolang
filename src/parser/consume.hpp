@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include "tokenizer/token_vector.hpp"
+#include "parser/token_iterator.hpp"
 
 namespace hk {
 

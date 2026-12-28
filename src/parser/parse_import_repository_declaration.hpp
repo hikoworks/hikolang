@@ -4,7 +4,7 @@
 #include "parse_result.hpp"
 #include "parse_context.hpp"
 #include "ast/import_repository_declaration_node.hpp"
-#include "tokenizer/token_vector.hpp"
+#include "parser/token_iterator.hpp"
 
 namespace hk {
 

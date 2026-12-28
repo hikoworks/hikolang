@@ -1,89 +1,84 @@
-
 #pragma once
 
-#include "utility/interned_string.hpp"
-#include <string>
+#include <cstddef>
+#include <filesystem>
+#include <string_view>
 #include <vector>
-#include <tuple>
+#include "utility/interned_string.hpp"
+#include "token.hpp"
 
 namespace hk {
 
-/** A table that links a character pointer to a location in a source file.
- * 
- */
 class line_table {
 public:
-    enum class sync_type {
-        eof,
-        sof,
-        sol
+    struct line_info {
+        /** The byte-offset of this line in the source code.
+         */
+        size_t offset = 0;
+
+        /** The zero-based line number in the source code.
+         */
+        size_t source_line_nr = 0;
+
+        /** The line number in the original file. Without a directive this is
+         * the one-based source line; otherwise it starts at the supplied value.
+         */
+        size_t origin_line_nr = 0;
+
+        /** The path to the original file or empty.
+         *
+         * If empty, the line originates from the current source file.
+         * If set, it indicates the original source file from from which the current source file was generated.
+         */
+        hk::interned_string origin_path = {};
+
+        /** Whether the original line number was explicitly supplied. */
+        bool has_origin_line = false;
     };
 
-    constexpr line_table() = default;
 
-    /** Clear the line table.
+    line_table() = default;
+
+    /** Find the character location in a string.
      */
-    void clear();
+    [[nodiscard]] line_info find(size_t offset) const;
 
-    /** Get the source position.
-     * 
-     * @note It is UB if @a p is not part of the text
-     *       described by the line_table.
-     * @param p The character pointer for which the position is needed.
-     * @return source file name, line number, utf-16 column number, the text of the line where the character is located.
+    /** Add a line with the given offset and source line number.
+     *
+     * @note Lines should be added in ascending order of their offsets.
+     * @param offset The byte offset of the line in the source code.
+     * @param source_line_nr The line number in the source code.
      */
-    [[nodiscard]] std::tuple<interned_string, uint32_t, uint32_t, std::string_view> get_position(char const *p) const;
+    void add_line(size_t offset, size_t source_line_nr);
 
-    /** Get the location of an error.
-     * 
-     * The textual location are two lines of text, showing graphically where
-     * the error is located.
-     * 
-     * @note It is UB if @a first or @a last are not part of the text
-     *       described by the line_table.
-     * @param first Pointer to the first character of a the first token.
-     * @param last Pointer beyond the last character of the last token.
-     * @return path to the source, line number, utf-16 column number, textual location.
+    /** Add a line with the given offset, original line number, and original file path.
+     *
+     * @note Offsets should already be added by `add_line(size_t offset, size_t source_line_nr)`.
+     * @param offset The byte offset of the line in the source code.
+     * @param origin_line_nr The line number in the original file.
+     * @param origin_path The path to the original file, or empty to retain the current path.
      */
-    [[nodiscard]] std::tuple<interned_string, uint32_t, uint32_t, std::string> get_error_location(
-        char const *first, char const *last=nullptr) const;
+    void add_line(size_t offset, size_t origin_line_nr, hk::interned_string origin_path);
 
-    void add(char const* p, std::string_view path, uint32_t line, sync_type kind);
+    /** Add the physical lines from the input text. */
+    void add_lines(std::string_view text);
 
-    /** Start a file.
-     * 
-     * @param p Pointer to the first character in the actual source file.
-     * @param path The file-name of the file.
+    /** Apply #line directives and mark their tokens as deleted.
+     *
+     * Physical lines must be added first. Relative paths are resolved against
+     * the directory containing path.
      */
-    void add_file(char const *begin, char const *end, std::string_view path);
+    void add_lines(std::string_view text, std::vector<token> &tokens, std::filesystem::path const &path);
 
-    void add_sol(char const *p, uint32_t line);
-
-    void add_sol(char const *p, std::string_view path, uint32_t line);
-
+    /** Finalize the line table.
+     *
+     * This function should be called after all lines have been added.
+     * It performs any necessary processing to prepare the line table for use.
+     */
+    void finalize();
 
 private:
-    struct sync_point_type {
-        /** Pointer to the first character on a line.
-         */
-        char const *p = nullptr;
-
-        /** The path to the file.
-         */
-        interned_string path = {};
-
-        /** Line number (0-based) of the line.
-         */
-        uint32_t line = 0;
-
-        /** Flags
-         */
-        sync_type kind = sync_type::eof;
-    };
-
-    /** The list of line synchronization points.
-     */
-    std::vector<sync_point_type> _sync_points = {};
+    std::vector<line_info> _v = {};
 };
 
 }

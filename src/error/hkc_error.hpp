@@ -54,6 +54,8 @@ enum class hkc_error : int {
     // Error: syntax error 22xxx
     invalid_fqname = 22001,
     invalid_prologue_statement = 22002,
+    invalid_literal = 22003,
+    invalid_token = 22004,
 
     // Error: compile time evaluation 23xxx
     invalid_operand_types = 23001,

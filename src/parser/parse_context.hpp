@@ -2,7 +2,9 @@
 #pragma once
 
 #include "error/error_list.hpp"
-#include "tokenizer/line_table.hpp"
+#include "token_iterator.hpp"
+#include "utility/semantic_version.hpp"
+#include "utility/unicode.hpp"
 #include "ast/documentation_node.hpp"
 #include "ast/attribute_node.hpp"
 #include <filesystem>
@@ -12,27 +14,42 @@ namespace hk {
 
 class parse_context {
 public:
-    parse_context(line_table lines) : _lines(std::move(lines)) {}
+    parse_context(std::string_view text, std::filesystem::path path, hk::line_table const& lines, error_list& errors) :
+        _text(text), _path(std::move(path)), _lines(lines), _errors(errors) {}
 
     error_list& errors()
     {
         return _errors;
     }
 
-    line_table& lines()
+    hk::line_table const& lines() const
     {
         return _lines;
     }
 
+    [[nodiscard]] std::string_view text() const { return _text; }
+    [[nodiscard]] char const* begin(hk::token const& t) const { return _text.data() + t.offset(); }
+    [[nodiscard]] char const* end(hk::token const& t) const { return _text.data() + t.end_offset(); }
+    [[nodiscard]] std::string_view spelling(hk::token const& t) const { return t.string_view(_text); }
+    [[nodiscard]] bool matches(hk::token const& t, std::string_view s) const
+    {
+        return (t == hk::token::kind_type::identifier or t == hk::token::kind_type::op) and spelling(t) == s;
+    }
+
+    [[nodiscard]] std::expected<std::string, utf8_security_error> identifier_value(hk::token const& t) const;
+    [[nodiscard]] std::string string_value(hk::token const& t) const;
+    [[nodiscard]] std::expected<long long, hkc_error> integer_value(hk::token const& t);
+    [[nodiscard]] std::expected<semantic_version, hkc_error> parse_version(token_iterator& it);
+
     std::unexpected<hkc_error> add(char const* first, char const* last, hkc_error error, std::string message = std::string{})
     {
-        auto const [it, _] = errors().add(lines(), first, last, error, std::move(message));
+        auto const [it, _] = errors().add(lines(), _text, _path, first, last, error, std::move(message));
         return std::unexpected{it->code()};
     }
 
     std::unexpected<hkc_error> add(char const* first, hkc_error error, std::string message = std::string{})
     {
-        auto const [it, _] = errors().add(lines(), first, nullptr, error, std::move(message));
+        auto const [it, _] = errors().add(lines(), _text, _path, first, nullptr, error, std::move(message));
         return std::unexpected{it->code()};
     }
 
@@ -78,8 +95,10 @@ public:
 private:
     std::unique_ptr<ast::documentation_node> _documentation;
     std::vector<std::unique_ptr<ast::attribute_node>> _attributes;
-    error_list _errors;
-    line_table _lines;
+    std::string_view _text;
+    std::filesystem::path _path;
+    hk::line_table const& _lines;
+    error_list& _errors;
 };
 
 

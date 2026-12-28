@@ -29,7 +29,7 @@ public:
      * @param message An extra message to print.
      * @return The iterator to the error, true if a new error was inserted.
      */
-    std::pair<iterator, bool> add(line_table const& lines, char const* first, char const* last, hkc_error error, std::string message = std::string{})
+    std::pair<iterator, bool> add(hk::line_table const& lines, std::string_view text, std::filesystem::path const& path, char const* first, char const* last, hkc_error error, std::string message = std::string{})
     {
         auto e = error_item{error, first, last, std::move(message)};
 
@@ -41,7 +41,7 @@ public:
         }
 
         it = insert(it, std::move(e));
-        it->print(lines);
+        it->print(lines, text, path);
         return {it, true};
     }
 
@@ -60,9 +60,9 @@ public:
      * @return The iterator to the error, true if a new error was inserted.
      */
     template<typename... Args>
-    std::pair<iterator, bool> add(line_table const& lines, char const* first, char const* last, hkc_error code, std::format_string<Args...> fmt = {}, Args&&... args)
+    std::pair<iterator, bool> add(hk::line_table const& lines, std::string_view text, std::filesystem::path const& path, char const* first, char const* last, hkc_error code, std::format_string<Args...> fmt = {}, Args&&... args)
     {
-        return add(lines, first, last, code, std::format(std::move(fmt), std::forward<Args>(args)...));
+        return add(lines, text, path, first, last, code, std::format(std::move(fmt), std::forward<Args>(args)...));
     }
 
     /** Add an error.
@@ -79,9 +79,9 @@ public:
      * @return The iterator to the error, true if a new error was inserted.
      */
     template<typename... Args>
-    std::pair<iterator, bool> add(line_table const& lines, char const* first, hkc_error code, std::format_string<Args...> fmt = {}, Args&&... args)
+    std::pair<iterator, bool> add(hk::line_table const& lines, std::string_view text, std::filesystem::path const& path, char const* first, hkc_error code, std::format_string<Args...> fmt = {}, Args&&... args)
     {
-        return add(lines, first, nullptr, code, std::format(std::move(fmt), std::forward<Args>(args)...));
+        return add(lines, text, path, first, nullptr, code, std::format(std::move(fmt), std::forward<Args>(args)...));
     }
 
     /** Add an error.
@@ -97,9 +97,9 @@ public:
      * @return The iterator to the error, true if a new error was inserted.
      */
     template<typename... Args>
-    std::pair<iterator, bool> add(line_table const& lines, hkc_error code, std::format_string<Args...> fmt = {}, Args&&... args)
+    std::pair<iterator, bool> add(hk::line_table const& lines, std::string_view text, std::filesystem::path const& path, hkc_error code, std::format_string<Args...> fmt = {}, Args&&... args)
     {
-        return add(lines, nullptr, nullptr, code, std::format(std::move(fmt), std::forward<Args>(args)...));
+        return add(lines, text, path, nullptr, nullptr, code, std::format(std::move(fmt), std::forward<Args>(args)...));
     }
 
 private:

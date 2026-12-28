@@ -11,45 +11,45 @@ namespace hk {
 
 [[nodiscard]] parse_result_ptr<ast::build_guard_expression_node> parse_build_guard_primary(token_iterator& it, parse_context &ctx)
 {
-    auto const first = it->begin();
+    auto const first = ctx.begin(*it);
 
-    if (auto optional_name = parse_absolute_fqname(it, ctx)) {
-        return std::make_unique<ast::build_guard_variable_node>(first, it->begin(), std::move(optional_name).value());
-    } else if (to_bool(optional_name.error())) {
-        return std::unexpected{optional_name.error()};
+    if (auto version = ctx.parse_version(it)) {
+        return std::make_unique<ast::build_guard_literal_node>(first, ctx.begin(*it), *version);
+    } else if (to_bool(version.error())) {
+        return std::unexpected{version.error()};
     }
 
-    if (*it == token::integer_literal) {
+    if (*it == hk::token::kind_type::integer) {
+        auto value = ctx.integer_value(*it);
+        if (not value) {
+            return std::unexpected{value.error()};
+        }
         ++it;
-        return std::make_unique<ast::build_guard_literal_node>(first, it->begin(), it->integer_value());
+        return std::make_unique<ast::build_guard_literal_node>(first, ctx.begin(*it), *value);
     }
 
-    if (*it == token::version_literal) {
+    if (*it == hk::token::kind_type::double_quoted_string) {
+        auto value = ctx.string_value(*it);
         ++it;
-        return std::make_unique<ast::build_guard_literal_node>(first, it->begin(), it->version_value());
+        return std::make_unique<ast::build_guard_literal_node>(first, ctx.begin(*it), std::move(value));
     }
 
-    if (*it == token::string_literal) {
+    if (ctx.matches(*it, "true")) {
         ++it;
-        return std::make_unique<ast::build_guard_literal_node>(first, it->begin(), it->raw_string_value());
+        return std::make_unique<ast::build_guard_literal_node>(first, ctx.begin(*it), true);
     }
 
-    if (*it == "true") {
+    if (ctx.matches(*it, "false")) {
         ++it;
-        return std::make_unique<ast::build_guard_literal_node>(first, it->begin(), true);
+        return std::make_unique<ast::build_guard_literal_node>(first, ctx.begin(*it), false);
     }
 
-    if (*it == "false") {
-        ++it;
-        return std::make_unique<ast::build_guard_literal_node>(first, it->begin(), false);
-    }
-
-    if (*it == "not") {
+    if (ctx.matches(*it, "not")) {
         ++it;
 
         if (auto optional_primary = parse_build_guard_primary(it, ctx)) {
             if (auto optional_expr = parse_build_guard_expression(it, ctx, std::move(optional_primary).value(), 0)) {
-                auto op = std::make_unique<ast::build_guard_unary_operator_node>(first, it->begin(), ast::build_guard_unary_operator_node::op_type::_not);
+                auto op = std::make_unique<ast::build_guard_unary_operator_node>(first, ctx.begin(*it), ast::build_guard_unary_operator_node::op_type::_not);
                 op->rhs = std::move(optional_expr).value();
                 return op;
 
@@ -62,7 +62,7 @@ namespace hk {
         } else if (to_bool(optional_primary.error())) {
             return std::unexpected{optional_primary.error()};
         } else {
-            return ctx.add(first, it->begin(), hkc_error::missing_expression);
+            return ctx.add(first, ctx.begin(*it), hkc_error::missing_expression);
         }
     }
 
@@ -72,7 +72,7 @@ namespace hk {
         if (auto optional_primary = parse_build_guard_primary(it, ctx)) {
             if (auto optional_expr = parse_build_guard_expression(it, ctx, std::move(optional_primary).value(), 0)) {
                 if (*it != ')') {
-                    return ctx.add(first, it->begin(), hkc_error::missing_closing_parenthesis);
+                    return ctx.add(first, ctx.begin(*it), hkc_error::missing_closing_parenthesis);
                 }
                 ++it;
 
@@ -87,8 +87,14 @@ namespace hk {
         } else if (to_bool(optional_primary.error())) {
             return std::unexpected{optional_primary.error()};
         } else {
-            return ctx.add(first, it->begin(), hkc_error::missing_expression);
+            return ctx.add(first, ctx.begin(*it), hkc_error::missing_expression);
         }
+    }
+
+    if (auto optional_name = parse_absolute_fqname(it, ctx)) {
+        return std::make_unique<ast::build_guard_variable_node>(first, ctx.begin(*it), std::move(optional_name).value());
+    } else if (to_bool(optional_name.error())) {
+        return std::unexpected{optional_name.error()};
     }
 
     return tokens_did_not_match;

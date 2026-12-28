@@ -61,15 +61,16 @@ public:
         return _message;
     }
 
-    void print(line_table const& lines) const;
+    void print(hk::line_table const& lines, std::string_view text, std::filesystem::path const& path) const;
 
     /** Create a string to print to the console for the error.
      * 
-     * @param text The text of the source-code.
-     * @param upstream_paths Paths to the original source code.
+     * @param lines The source's line table.
+     * @param text The source text.
+     * @param path The source path, used when no origin path is specified.
      * @return A string to be send to the console.
      */
-    [[nodiscard]] std::string to_string(line_table const& lines) const;
+    [[nodiscard]] std::string to_string(hk::line_table const& lines, std::string_view text, std::filesystem::path const& path) const;
 
 private:
     char const* _first = {};
