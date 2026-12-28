@@ -28,7 +28,7 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -58,7 +58,7 @@ jobs:
 
       - name: Restore vcpkg binary-cache
         id: restore-vcpkg-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: vcpkg\binary-sources\**\*.zip
           key: vcpkg-cache-windows-${{hashFiles('vcpkg.json', 'CMakePresets.json', 'vcpkg\fingerprint.txt')}}
@@ -67,7 +67,7 @@ jobs:
         run: cmake --preset=x64-windows .
 
       - name: Save vcpkg binary-cache
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         id: save-vcpkg-cache
         if: steps.restore-vcpkg-cache.outputs.cache-hit != 'true'
         with:
@@ -98,7 +98,7 @@ jobs:
 
       - name: Publish Test Results to Codecov
         if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           report_type: test_results
           token: ${{secrets.CODECOV_TOKEN}}
@@ -120,7 +120,7 @@ jobs:
   
       - name: Upload CodeCoverage Report to codecov
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
             files: ./hikolang_coverage.xml
             token: ${{secrets.CODECOV_TOKEN}}
