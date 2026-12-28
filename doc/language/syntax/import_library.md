@@ -1,12 +1,14 @@
 # import-lib
 
+[_string-literal_]: string_literal.md
+[_version-literal_]: version_literal.md
+[_build-quard_]: build_guard.md
+
 ## Syntax
 
-_import-lib_ := `import` `library` _lib-name_
-    [_version-literal_](version_literal.md)__?__
-    [_build-quard_](build_guard.md)__?__ `;`
+_import-lib_ := `import` `library` _lib-name_ [_version-literal_]__?__ [_build-quard_]__?__ `;`
 
-lib-name := [_string-literal_](string_literal.md)
+lib-name := [_string-literal_]
 
 
 ## Semantics

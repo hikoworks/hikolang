@@ -8,7 +8,7 @@
 _condition-expression_ := [_expression_]
 
 
-### condition-expression
+## Semantics
 
 A _condition-expression_ is an [_expression_] which
 results in a value that is convertible to a boolean value.

@@ -37,7 +37,7 @@ public:
     }
 
     [[nodiscard]] std::expected<std::string, utf8_security_error> identifier_value(hk::token const& t) const;
-    [[nodiscard]] std::string string_value(hk::token const& t) const;
+    [[nodiscard]] std::expected<std::string, hkc_error> string_value(hk::token const& t);
     [[nodiscard]] std::expected<long long, hkc_error> integer_value(hk::token const& t);
     [[nodiscard]] std::expected<semantic_version, hkc_error> parse_version(token_iterator& it);
 

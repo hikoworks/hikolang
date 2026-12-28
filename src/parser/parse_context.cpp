@@ -1,4 +1,5 @@
 #include "parse_context.hpp"
+#include "tokenizer/unescape_string_literal.hpp"
 #include <charconv>
 #include <limits>
 
@@ -16,9 +17,15 @@ std::expected<std::string, utf8_security_error> parse_context::identifier_value(
     return std::move(*normalized);
 }
 
-std::string parse_context::string_value(hk::token const& t) const
+std::expected<std::string, hkc_error> parse_context::string_value(hk::token const& t)
 {
-    return t.unescaped_string(_text);
+    auto const literal = t.unquoted_string_view(_text);
+    auto result = unescape_string_literal(literal);
+    if (not result) {
+        auto const first = literal.data() + result.error().offset;
+        return add(first, first + result.error().size, hkc_error::invalid_literal, std::string{result.error().message});
+    }
+    return std::move(*result);
 }
 
 std::expected<long long, hkc_error> parse_context::integer_value(hk::token const& t)

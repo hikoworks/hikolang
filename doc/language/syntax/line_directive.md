@@ -2,7 +2,7 @@
 
 ## Syntax
 
-`#line` [_decimal-literal_](decimal_literal.md) __(__ [_string-literal_](string_literal.md) __)__
+`#` `line` [_decimal-literal_](decimal_literal.md) __(__ [_string-literal_](string_literal.md) __)__
 
 ## Semantics
 

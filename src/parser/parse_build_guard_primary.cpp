@@ -30,8 +30,11 @@ namespace hk {
 
     if (*it == hk::token::kind_type::double_quoted_string) {
         auto value = ctx.string_value(*it);
+        if (not value) {
+            return std::unexpected{value.error()};
+        }
         ++it;
-        return std::make_unique<ast::build_guard_literal_node>(first, ctx.begin(*it), std::move(value));
+        return std::make_unique<ast::build_guard_literal_node>(first, ctx.begin(*it), std::move(*value));
     }
 
     if (ctx.matches(*it, "true")) {

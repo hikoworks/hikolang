@@ -26,7 +26,11 @@ namespace hk {
 
     auto url = std::string{};
     if (*it == hk::token::kind_type::double_quoted_string) {
-        url = ctx.string_value(*it);
+        auto value = ctx.string_value(*it);
+        if (not value) {
+            return std::unexpected{value.error()};
+        }
+        url = std::move(*value);
         ++it;
     } else {
         return ctx.add(first, ctx.end(*it), hkc_error::missing_git_url);
@@ -35,7 +39,11 @@ namespace hk {
     auto rev = std::string{};
     if (type == repository_type::git) {
         if (*it == hk::token::kind_type::double_quoted_string) {
-            rev = ctx.string_value(*it);
+            auto value = ctx.string_value(*it);
+            if (not value) {
+                return std::unexpected{value.error()};
+            }
+            rev = std::move(*value);
             ++it;
         } else {
             return ctx.add(first, ctx.end(*it), hkc_error::missing_git_rev);

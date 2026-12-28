@@ -4,6 +4,7 @@
 
 _init_expression_ := [_variable_definition_] `;`
 
+
 ## Semantics
 
 If the [_initializer_] is the result of a function call, then the following

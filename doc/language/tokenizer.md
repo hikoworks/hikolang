@@ -103,6 +103,7 @@ Escape sequences are used to represent characters that are not easily typed.
 The following escape sequences are supported:
  - `\'` - The single quote character `'`.
  - `\"` - The double quote character `"`.
+ - ``\` `` - The backtick character `` ` ``.
  - `\\` - The backslash character `\`.
  - `\a` - The alert (bell) character.
  - `\b` - The backspace character.
@@ -112,10 +113,14 @@ The following escape sequences are supported:
  - `\t` - The tab character.
  - `\v` - The vertical tab character.
  - `\0` - The null character.
+ - `\xHH` - A single UTF-8 code-unit, where `HH` is one or two hexadecimal
+            digits.
  - `\u{n...}` - A Unicode character, where `n...` is one or more hexdecimal
                 digits. The unicode character must be a valid Unicode code point.
  - `\N{name}` - A Unicode character, where `name` is the official Unicode name of the
                 character. The name must result in a valid Unicode code point.
+
+An unknown, malformed or invalid escape sequence is a compile error.
 
 Strings are stored in UTF-8 format without normalization, after unescaping the
 escape sequences.

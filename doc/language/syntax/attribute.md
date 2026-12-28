@@ -14,7 +14,6 @@
 _attribute_ := `@` [_fqname_] __(__ `(` [_argument-list_] `)` __)?__
 
 
-
 ## Semantics
 
 

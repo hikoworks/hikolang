@@ -1,11 +1,13 @@
 # import-zip
 
+[_string-literal_]: string_literal.md
+[_build-quard_]: build_guard.md
+
 ## Syntax
 
-_import-zip_ := `import` `zip` _zip-url_
-    [_build-quard_](build_guard.md)__?__ `;`
+_import-zip_ := `import` `zip` _zip-url_ [_build-quard_]__?__ `;`
 
-zip-url := [_string-literal_](string_literal.md)
+_zip-url_ := [_string-literal_]
 
 ## Semantics
 

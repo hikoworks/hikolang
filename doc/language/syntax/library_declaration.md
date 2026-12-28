@@ -6,8 +6,7 @@
 
 ## Syntax
 
-_library-declaration_ := `library` [_string-literal_] [_version-literal_]
-    [_build-guard_]__?__ `;`
+_library-declaration_ := `library` [_string-literal_] [_version-literal_] [_build-guard_]__?__ `;`
 
 
 ## Semantics

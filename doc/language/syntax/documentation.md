@@ -2,7 +2,7 @@
 
 ## Syntax
 
-_documentation_ := `/**` see below `*/`
+_documentation_ := `/**` text `*/`
 
 
 ## Semantics

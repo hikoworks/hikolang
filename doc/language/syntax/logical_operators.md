@@ -1,11 +1,14 @@
 # logical-operators
 
+[_expression_]: expression.md
+
+
 ## Syntax
 
 logical-operators :=\
-  [_expression_](expression.md) `and` [_expression_](expression.md) __|__
-  [_expression_](expression.md) `or` [_expression_](expression.md) __|__
-  `not` [_expression_](expression.md)
+      [_expression_] `and` [_expression_]
+    __|__ [_expression_] `or` [_expression_]
+    __|__ `not` [_expression_]
 
 
 ## Semantics

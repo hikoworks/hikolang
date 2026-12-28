@@ -1,5 +1,6 @@
 
 #include "line_table.hpp"
+#include "unescape_string_literal.hpp"
 #include <algorithm>
 
 namespace hk {
@@ -64,7 +65,16 @@ void line_table::add_lines(std::string_view text, std::vector<token> &tokens, st
                 continue;
             }
             if (it[3] == token::kind_type::double_quoted_string and remaining >= 5 and it[4] == '\n') {
-                auto path = dir / it[3].unescaped_string(text);
+                auto const file_name = it[3].unquoted_string_view(text);
+                auto const unescaped = unescape_string_literal(file_name);
+                if (not unescaped) {
+                    it[3].set_kind(token::kind_type::line_directive_invalid_file_name_error);
+                    it[3].set_offset(file_name.data() - text.data() + unescaped.error().offset);
+                    it[3].set_size(unescaped.error().size);
+                    start_of_line = false;
+                    continue;
+                }
+                auto path = dir / *unescaped;
                 path = path.lexically_normal();
                 add_line(it[4].end_offset(), *line_nr, path.string());
 

@@ -34,269 +34,12 @@ _binding-operator_ :=\
     __|__ `&&` [_expression_]\
     __|__ `*` [_expression_]
 
-Bracketed text is a sequence of characters with proper nesting of brackets.
-
-The parser will keep track of the following:
- - Nesting level of the following brackets:
-   - Parentheses `(` `)`
-   - Square brackets `[` `]`
-   - Curly braces `{` `}`
- - It ignores brackets that are inside string literals, using the quotation
-   marks `"`, `'` or `\``.
- - Quotation marks inside string literals can be escaped with a backslash `\`.
- - Brackets and quotes inside comments are ignored. Comments start with `//`,
-   `;` or `#` and end at the end of the line.
- - Any valid Unicode character can be used inside the bracketed text.
-
 _break_statement_ :=\
       `break` [_label_]**?** `;`\
     __|__ `break` [_label_]**?**  `with` [_expression_]__?__ `;`\
     __|__ `break` [_label_]**?**  `throw` `fatal`__?__ [_id_] `;`
 
 _build-guard_ := `if` [_expression_]
-
-_build-guard-expression_ :=\
-      `(` _build-guard-expression_ `)`\
-    __|__ `not` _build-guard-expression_\
-    __|__ _build-guard-expression_ `and` _build-guard-expression_\
-    __|__ _build-guard-expression_ `or` _build-guard-expression_\
-    __|__ _build-guard-expression_ `in` _build-guard-expression_\
-    __|__ _build-guard-expression_ `not` `in` _build-guard-expression_\
-    __|__ _build-guard-expression_ `==` _build-guard-expression_\
-    __|__ _build-guard-expression_ `!=` _build-guard-expression_\
-    __|__ _build-guard-expression_ `<` _build-guard-expression_\
-    __|__ _build-guard-expression_ `>` _build-guard-expression_\
-    __|__ _build-guard-expression_ `<=` _build-guard-expression_\
-    __|__ _build-guard-expression_ `>=` _build-guard-expression_\
-    __|__ [_fqname_]\
-    __|__ [_string-literal_]\
-    __|__ [_version-literal_]\
-    __|__ [_integer-literal_]\
-    __|__ [_boolean-literal_]
-
-
-### Operators
-
-The following operators are available in the build guard expression:
-
- - `and`: Short-cutting logical AND
- - `or`: Short-cutting logical OR
- - `not`: Logical not
- - `in`: Check if a value is in the array
- - `not in`: Check if a value is not in the array
- - `==`: Compare equal
- - `!=`: Compare not equal
- - `<`: Compare less
- - `>`: Compare greater
- - `<=`: Compare less-or-equal
- - `>=`: Compare greater-or-equal
- - `(` `)`: brackets
-
-
-### Types
-
-  | type          | false  |
-  |:------------- |:------ |
-  | bool          | false  |
-  | integer       | 0      |
-  | string        | ""     |
-  | array[string] | []     |
-
-
-### Constants
-
-For many of the constants its string type is a pseudo-enum or pseudo-flag. If a
-constant is compared with a string that does not match any of the possible
-values a warning is given. It is only a warning because future compilers
-may have the value defined.
-
-Beyond the constants listed below, you may add custom constants to the compiler
-with the `--define` command line option, or the `HKDEFINE` environment variable.
-
-
-#### lang.version : version
-
-The version of the language
-
-
-#### lang.features : array[string]
-
-Checks for the availability of language features.
-
-
-#### compiler.name : string
-
-The name of the compiler
-
-
-#### compiler.version : version
-
-The version of the compiler
-
-
-#### compiler.features : array[string]
-
-Checks for the availability of compiler features.
-
-
-#### build.type : string
-
-  | value         | description                                 |
-  |:------------- |:------------------------------------------- |
-  | "debug"       | Compiling for debugging with extra checks.  |
-  | "release"     | Compiling for performance.                  |
-
-
-#### os.name : string
-
-  | value             | description                                            |
-  |:----------------- |:------------------------------------------------------ |
-  | "Windows"         | The Microsoft Windows desktop Operating System         |
-  | "Linux"           | The Linux desktop Operating System                     |
-  | "Android"         | Operating System for Android mobile phones             |
-  | "Android TV"      | Operating System for Android TVs and settop-boxes      |
-  | "Wear OS"         | Operating System for Android watches                   |
-  | "Meta Horizon OS" | Operating System for Android VR/AR headset             |
-  | "macOS"           | The Mac OS X, OS X & macOS desktop operating system.   |
-  | "iOS"             | Operating System for iPhone.                           |
-  | "iPadOS"          | Operating System for iPad.                             |
-  | "watchOS"         | Operating System for iWatch.                           |
-  | "tvOS"            | Operating System for Apple TV.                         |
-  | "audioOS"         | Operating System for HomePod.                          |
-  | "visionOS"        | Operating System for Vision Pro.                       |
-  | "bridgeOS"        | Apple's embedded Operating System.                     |
-
-
-#### os.version : version
-
-The version of the operating system, the version number used is depended on
-the operating system itself:
-
- - "linux": The Linux kernel semantic version
- - "macos": The operating system's full semantic version
- - "windows":
-   + Windows NT 4.0: 4.0.0
-   + Windows 2000: 5.0.0
-   + Windows XP: 5.1.0, 5.2.0
-   + Windows Vista: 6.0.0
-   + Windows 7: 7.0.0
-   + Windows 8: 8.0.0, 8.1.0
-   + Windows 10:
-     * 1507 -> 10.15.7
-     * 1511 -> 10.15.11
-     * 20H2 -> 10.20.2
-     * 21H1 -> 10.21.1
-     * 22H2 -> 10.22.2
-   + Windows 11:
-     * 21H1 -> 11.21.1 (note: Windows 10 went up to 22H2)
-     * 25H2 -> 11.25.2
-
-#### os.kernel : string
-
-  | value         | description                                            |
-  |:------------- |:------------------------------------------------------ |
-  | "Windows"     | Compiling for the Microsoft Windows operating system.  |
-  | "Linux"       | Compiling for the Linux operating system.              |
-  | "Darwin"      | Compiling for the Darwin operating system.             |
-
-#### os.kernel.version : version
-
-The version number of the kernel
-
-#### os.full_name : string
-
-The full name and version of the operating system.
-
-
-#### os.platform : array[string]
-
-In certain cases it is possible to compile for multiple platforms at the same
-time for example for "phone" and "pad".
-
-  | value         | description                                            |
-  |:------------- |:------------------------------------------------------ |
-  | "terminal"    | Compile as a terminal application.                     |
-  | "service"     | Compile as a background service.                       |
-  | "kernel"      | Compile as a kernel space driver.                     |
-  | "desktop"     | Compile as a desktop application.                      |
-  | "phone"       | Compile for a phone.                                   |
-  | "pad"         | Compile for a pad.                                     |
-  | "tv"          | Compile for a tv.                                      |
-  | "watch"       | Compile for a watch.                                   |
-  | "vision"      | Compile for a VR/AR headset.                           |
-  | "audio"       | Compile for a speaker/pod device.                      |
-  | "car"         | Compile for a car.                                     |
-
-#### os.features : array[string]
-
-Features that are available in the OS. Operating systems lately have been
-diverging while sharing a large feature set between them.
-
-
-#### cpu.arch : string
-
-  | value         | description                                            |
-  |:------------- |:------------------------------------------------------ |
-  | "x86"         | Compile for Intel / AMD x86 or x86_64 processors.      |
-  | "arm"         | Compile for ARM processors.                            |
-
-
-#### cpu.arch.version : version
-
- - For "x86" CPUs the following versions are defined:
-   + 0.0.0: x86
-   + 0.1.0: x86 nocona: 32-bit mode, 64-bit general purpose registers
-   + 1.0.0: x86-64-v1
-   + 2.0.0: x86-64-v2
-   + 3.0.0: x86-64-v3
-   + 4.0.0: x86-64-v4
-
-
-#### cpu.endian : string
-
-  | value         | description                                            |
-  |:------------- |:------------------------------------------------------ |
-  | "big"         | Compile for big-endian memory layout                   |
-  | "little"      | Compile for little-endian memory layout.               |
-
-
-#### cpu.width : integer
-
-Number of bits of the CPU addressing mode: 32 or 64 bits.
-
-
-#### cpu.limb.width : integer
-
-Number of bits of a register that is used for limbs of arbitrary sized integers.
-In most cases this means the register which has carry-in/out for adds, and hi/lo
-register output for multiplication.
-
-
-#### cpu.features : array[string]
-
-The CPU features that will guaranteed be available on the CPU.
-
- - x86:
-   + "CMOV", "CX8", "FPU", "FXSR", "MMX", "OSFXSR", "SCE", "SSE", "SSE2"
-   + "CMPXCHG16B", etc
-
-
-#### cpu.optionals : array[string]
-
-Optional features that may be available on the CPU. These features must be
-checked for at runtime.
-
-See `cpu.features` for the possible values.
-
-
-#### target.\*, this.\*
-
-Using the `target.*` and `this.*` constants you can specifically check the
-`build`, `os`, `cpu` constants for the target machine and this machine
-seperately.
-
-This is needed when cross compiling applications, combined with the fact that
-during compilation part of the code is executed on the current (this) machine.
 
 _call-operator_ :=\
       [_expression_] `(` [_argument-list_][_argument-list_--2] `)` [_code-block_]__?__\
@@ -318,20 +61,6 @@ _code-block_ := `{` [_statement-list_] `}`
 
 _condition-expression_ := [_expression_]
 
-
-### condition-expression
-
-A _condition-expression_ is an [_expression_] which
-results in a value that is convertible to a boolean value.
-
-The [_expression_] is not allowed to be an assignment expression.
-This is to prevent a common bug; confusing `=` with `==`.
-
-> [!TIP]
-> The compiler will report an error if the expression is an
-> assignment. To bypass this restriction, use a
-> subexpression: `(` [_expression_] `)`
-
 _conversion-expression_ :=\
       [_expression_] [_type-operator_] __(__ `&` __|__ `&&` __|__ `*` __)__\
     __|__ [_expression_] [_type-operator_] [_type-expression_]\
@@ -340,7 +69,7 @@ _decimal-literal_ := [0-9]+
 
 _do-clause_ := `do` [_attribute_]__*__ [_code-block_]
 
-_documentation_ := `/**` see below `*/`
+_documentation_ := `/**` text `*/`
 
 _effect-list_ := _effect_ __(__ `,` _effect_ __)*__
 
@@ -378,37 +107,31 @@ _function-return-type_ :=\
       `->` __(__ `yield` __|__ `await` __)*__ [_type-tuple-literal_]\
       `->` __(__ `yield` __|__ `await` __)*__ [_fqname_]
 
-Identifiers follow the Unicode UAX #31 (Unicode Identifier and Syntax) rules for
-identifiers. Identifiers are case-sensitive. The following characters are added
-as part of ID_Start and ID_Continue character classes:
- - `$` (DOLLAR SIGN)
- - `_` (UNDERSCORE)
- - `°` (DEGREE SIGN) This is used for units.
+_id_ := _id_start_ *id_continue*__*__
+
+_id_start_ := Unicode ID_Start characters plus `$`, `_`, `°`
+_id_continue_ := Unicode ID_Continue characters plus `$`, `_`, `°`
 
 _if-control-expression_ :=\
     [_do-clause_]__?__\
     `if` `(` [_init_expression_]__?__ [_condition-expression_] `)` [_attribute_][_attribute_--2]__*__ [_code-block_][_code-block_--3]\
     [_alternate-clauses_]
 
-_import-git_ := `import` `git` _git-url_ *git-rev*__?__
-    [_build-quard_](syntax/build_guard.md)__?__ `;`
+_import-git_ := `import` `git` _git-url_ *git-rev*__?__ [_build-quard_]__?__ `;`
 
-git-url := [_string-literal_](syntax/string_literal.md)
+_git-url_ := [_string-literal_]
 
-git-rev := [_string-literal_](syntax/string_literal.md)
+_git-rev_ := [_string-literal_]
 
-_import-lib_ := `import` `library` _lib-name_
-    [_version-literal_](syntax/version_literal.md)__?__
-    [_build-quard_](syntax/build_guard.md)__?__ `;`
+_import-lib_ := `import` `library` _lib-name_ [_version-literal_]__?__ [_build-quard_]__?__ `;`
 
-lib-name := [_string-literal_](syntax/string_literal.md)
+lib-name := [_string-literal_]
 
 _import-module_ := `import` [_relative-fqname_] [_build-quard_]__?__ `;`
 
-_import-zip_ := `import` `zip` _zip-url_
-    [_build-quard_](syntax/build_guard.md)__?__ `;`
+_import-zip_ := `import` `zip` _zip-url_ [_build-quard_]__?__ `;`
 
-zip-url := [_string-literal_](syntax/string_literal.md)
+_zip-url_ := [_string-literal_]
 
 _init_expression_ := [_variable_definition_] `;`
 
@@ -427,20 +150,18 @@ _iterator-for-loop-control-expression_ :=\
 
 _label_ := [_id_]
 
-_library-declaration_ := `library` [_string-literal_] [_version-literal_]
-    [_build-guard_]__?__ `;`
+_library-declaration_ := `library` [_string-literal_] [_version-literal_] [_build-guard_]__?__ `;`
 
-`#line` [_decimal-literal_](syntax/decimal_literal.md) __(__ [_string-literal_](syntax/string_literal.md) __)__
+`#` `line` [_decimal-literal_](syntax/decimal_literal.md) __(__ [_string-literal_](syntax/string_literal.md) __)__
 
 logical-operators :=\
-  [_expression_](syntax/expression.md) `and` [_expression_](syntax/expression.md) __|__
-  [_expression_](syntax/expression.md) `or` [_expression_](syntax/expression.md) __|__
-  `not` [_expression_](syntax/expression.md)
+      [_expression_] `and` [_expression_]
+    __|__ [_expression_] `or` [_expression_]
+    __|__ `not` [_expression_]
 
 _make-optional-operator_ := `?` [_expression_]
 
-_module-declaration_ := `module` [_fqname_]
-    [_version-literal_]__?__ [_build-guard_]__?__ `;`
+_module-declaration_ := `module` [_fqname_] [_version-literal_]__?__ [_build-guard_]__?__ `;`
 
 _name-member_ := [_id_] _index_**?** _associated-type_**?**
 
@@ -452,17 +173,15 @@ namespace-statement :=\
       `namespace` [_fqname_] `;`\
     __|__ `namespace` `;`
 
-Operators are the longest sequence of Pattern Syntax characters defined by
-Unicode UAX #31 (Unicode Identifier and Syntax). Excluding any characters
-that are part of:
- * Brackets: `(`, `)`, `{`, `}`, `[`, `]`
- * Punctuation: `;`, `,`
+_operator_ := _pattern-operator_ __|__ _keyword-operator_
 
-_package-declaration_ := `package` [_fqname_]
-   [_version-literal_] [_build-guard_]__?__ `;`
+_keyword-operator_ := [_id_]
 
-_program-declaration_:= `program` [_string-literal_]
-    [_version-literal_]__?__ [_build-guard_]__?__ `;`
+_pattern-operator_ := Longest sequence of Pattern Syntax character sequence
+
+_package-declaration_ := `package` [_fqname_] [_version-literal_] [_build-guard_]__?__ `;`
+
+_program-declaration_:= `program` [_string-literal_] [_version-literal_]__?__ [_build-guard_]__?__ `;`
 
 _prologue_ := *prologue-directive*__*__ _prologue-final_
 
@@ -485,10 +204,6 @@ _ranged-for-loop-control-expression_ :=\
     `for` `(` [_left-expression_] `in` [_expression_] `)`\
         __(__ [_attribute_]__*__ [_code-block_][_code-block_--2] __)?__ \
     [_alternate-clauses_]
-
-
-_range-expression_, _start-expression_, _condition-expression_, and
-_increment-expression_ are all [_expression_]s.
 
 _return-statement_ := `return` [_expression_]__?__ ';'
 
@@ -518,11 +233,6 @@ _file-statement-list_ := __(__\
     __|__ [_statement_]\
     __|__ [_syntax-directive_]
 __)*__
-
-
-> [!NOTE]
-> For a discussion on the use of semicolons in statement lists see
-> [tokenizer; Semicolon and comma handling](tokenizer.md#semicolon-and-comma-handling). 
 
 _superscript-integer-literal_ := \[⁺⁻\]__?__ \[⁰-⁹\]__+__
 
@@ -660,7 +370,6 @@ _while-control-expression_ :=\
 [_binding-operator_]: syntax/binding_operator.md
 [_binding-selector_]: syntax/binding_selector.md
 [_body_]: syntax/body.md
-[_boolean-literal_]: syntax/boolean_lite
 [_break-statement_]: syntax/break_statement.md
 [_break_]: syntax/break.md
 [_build-guard-expression_]: syntax/build_guard_expression.md

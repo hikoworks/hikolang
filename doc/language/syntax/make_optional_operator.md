@@ -1,10 +1,11 @@
 # make-optional-operator
 
+[_expression_]: expression.md
+
 ## Syntax
 
 _make-optional-operator_ := `?` [_expression_]
 
-[_expression_]: expression.md
 
 
 ## Semantics
