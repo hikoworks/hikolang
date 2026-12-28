@@ -28,4 +28,18 @@ TEST_SUITE(interned_string_suite)
         REQUIRE(a.data() == b.data());
         REQUIRE(a.data() == c.data());
     }
+
+    TEST_CASE(format_test) {
+        auto const value = hk::interned_string{"hello"};
+
+        REQUIRE(std::format("{}", value) == "hello");
+        REQUIRE(std::format("{:>8.3}", value) == "     hel");
+        REQUIRE(std::format("{}", hk::interned_string{}) == "");
+    }
+
+    TEST_CASE(format_preserves_embedded_null) {
+        auto const value = hk::interned_string{std::string_view{"a\0b", 3}};
+
+        REQUIRE(std::format("{}", value) == std::string("a\0b", 3));
+    }
 };

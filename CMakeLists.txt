@@ -224,6 +224,7 @@ if(BUILD_TESTING)
     add_executable(hktests)
     target_sources(hktests PRIVATE
         $<TARGET_OBJECTS:hk_objects>
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/error/error_item_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/repository/repository_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenize_comment_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer2/tokenize_directive_tests.cpp"

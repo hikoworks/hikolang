@@ -1,45 +1,467 @@
 
-module std.us_units
-import std.si_units
+import std.units_si;
+module std.units_us;
 
 /** Inch, derived US customary length unit.
  */
 syntax unit derived in    (25.4 mm);
 
+
 /** Foot, derived US customary length unit.
  */
 syntax unit derived ft    (12 in);
+
 
 /** Yard, derived US customary length unit.
  */
 syntax unit derived yd    (3 ft);
 
+
 /** Mile, derived US customary length unit.
  */
 syntax unit derived mi    (1760 yd);
+
 
 /** League, derived US customary length unit.
  */
 syntax unit derived le    (3 mi);
 
+
 /** Nautical mile, derived US customary length unit.
  */
-syntax unit derived mi    (1852 m);
+syntax unit derived nmi   (1852 m);
+
+/** Nautical mile.
+ */
+syntax unit derived nautical_mile (1852 m);
+
+/** Fathom.
+ */
+syntax unit derived fathom (6 ft);
+
+/** Fathom abbreviation.
+ */
+syntax unit derived fath  (6 ft);
+
+/** Cable length.
+ */
+syntax unit derived cable  (120 fathom);
+
+/** Furlong.
+ */
+syntax unit derived furlong (220 yd);
+
+/** Furlong abbreviation.
+ */
+syntax unit derived fur     (220 yd);
+
+/** Survey chain.
+ */
+syntax unit derived chain   (66 ft);
+
+/** Survey chain link.
+ */
+syntax unit derived link    (66 ft / 100);
+
+/** Survey rod.
+ */
+syntax unit derived rod     (16.5 ft);
+
+/** US survey foot.
+ */
+syntax unit derived survey_foot (1200 m / 3937);
+
+/** Hand.
+ */
+syntax unit derived hand    (4 in);
+
+/** Square inch.
+ */
+syntax unit derived sq_in (in²);
+
+/** Square foot.
+ */
+syntax unit derived sq_ft (ft²);
+
+/** Square yard.
+ */
+syntax unit derived sq_yd (yd²);
+
+/** Square mile.
+ */
+syntax unit derived sq_mi (mi²);
+
+/** Square inch.
+ */
+syntax unit derived square_inch (in²);
+
+/** Square foot.
+ */
+syntax unit derived square_foot (ft²);
+
+/** Square yard.
+ */
+syntax unit derived square_yard (yd²);
+
+/** Square mile.
+ */
+syntax unit derived square_mile (mi²);
+
+/** Acre.
+ */
+syntax unit derived acre (43560 sq_ft);
+
+/** Rood.
+ */
+syntax unit derived rood (1/4 acre);
+
+/** Survey section.
+ */
+syntax unit derived section (640 acre);
+
+/** Survey township.
+ */
+syntax unit derived township (36 section);
+
+/** Grain.
+ */
+syntax unit derived grain (64.79891 mg);
+
+/** Grain abbreviation.
+ */
+syntax unit derived gr (64.79891 mg);
+
+/** Avoirdupois dram.
+ */
+syntax unit derived dram (1.7718451953125 g);
+
+/** Avoirdupois dram abbreviation.
+ */
+syntax unit derived dr (1.7718451953125 g);
+
+/** Avoirdupois ounce.
+ */
+syntax unit derived ounce (28.349523125 g);
+
+/** Avoirdupois ounce abbreviation.
+ */
+syntax unit derived oz (28.349523125 g);
+
+/** International avoirdupois pound.
+ */
+syntax unit derived pound (453.59237 g);
+
+/** Pound abbreviation.
+ */
+syntax unit derived lb (453.59237 g);
+
+/** Pound-mass abbreviation.
+ */
+syntax unit derived lbm (453.59237 g);
+
+/** Stone.
+ */
+syntax unit derived stone (14 lb);
+
+/** Stone abbreviation.
+ */
+syntax unit derived st (14 lb);
+
+/** Quarter, 25 pounds.
+ */
+syntax unit derived quarter (25 lb);
+
+/** Short hundredweight.
+ */
+syntax unit derived short_hundredweight (100 lb);
+
+/** Hundredweight abbreviation.
+ */
+syntax unit derived cwt (100 lb);
+
+/** Long hundredweight.
+ */
+syntax unit derived long_hundredweight (112 lb);
+
+/** Short ton.
+ */
+syntax unit derived short_ton (2000 lb);
+
+/** Short ton.
+ */
+syntax unit derived ton (2000 lb);
+
+/** Short ton abbreviation.
+ */
+syntax unit derived tn (2000 lb);
+
+/** Long ton.
+ */
+syntax unit derived long_ton (2240 lb);
+
+/** Slug.
+ */
+syntax unit derived slug (14.59390294 kg);
+
+/** Pennyweight.
+ */
+syntax unit derived pennyweight (24 grain);
+
+/** Pennyweight abbreviation.
+ */
+syntax unit derived dwt (24 grain);
+
+/** Troy ounce.
+ */
+syntax unit derived troy_ounce (480 grain);
+
+/** Troy ounce abbreviation.
+ */
+syntax unit derived ozt (480 grain);
+
+/** Troy pound.
+ */
+syntax unit derived troy_pound (5760 grain);
+
+/** Troy pound abbreviation.
+ */
+syntax unit derived lbt (5760 grain);
+
+/** Cubic inch.
+ */
+syntax unit derived cu_in (in³);
+
+/** Cubic foot.
+ */
+syntax unit derived cu_ft (ft³);
+
+/** Cubic yard.
+ */
+syntax unit derived cu_yd (yd³);
+
+/** Cubic inch.
+ */
+syntax unit derived cubic_inch (in³);
+
+/** Cubic foot.
+ */
+syntax unit derived cubic_foot (ft³);
+
+/** Cubic yard.
+ */
+syntax unit derived cubic_yard (yd³);
+
+/** Teaspoon.
+ */
+syntax unit derived teaspoon (4.92892159375e-6 m³);
+
+/** Teaspoon abbreviation.
+ */
+syntax unit derived tsp (4.92892159375e-6 m³);
+
+/** Tablespoon.
+ */
+syntax unit derived tablespoon (14.78676478125e-6 m³);
+
+/** Tablespoon abbreviation.
+ */
+syntax unit derived tbsp (14.78676478125e-6 m³);
+
+/** US fluid ounce.
+ */
+syntax unit derived fluid_ounce (29.5735295625e-6 m³);
+
+/** US fluid ounce abbreviation.
+ */
+syntax unit derived fl_oz (29.5735295625e-6 m³);
+
+/** Gill.
+ */
+syntax unit derived gill (4 fl_oz);
+
+/** US cup.
+ */
+syntax unit derived cup (8 fl_oz);
+
+/** US liquid pint.
+ */
+syntax unit derived pint (16 fl_oz);
+
+/** US liquid pint abbreviation.
+ */
+syntax unit derived pt (16 fl_oz);
+
+/** US liquid quart.
+ */
+syntax unit derived quart (2 pt);
+
+/** US liquid quart abbreviation.
+ */
+syntax unit derived qt (2 pt);
+
+/** US liquid gallon.
+ */
+syntax unit derived gallon (4 qt);
+
+/** US liquid gallon abbreviation.
+ */
+syntax unit derived gal (4 qt);
+
+/** US oil barrel.
+ */
+syntax unit derived oil_barrel (42 gal);
+
+/** US oil barrel.
+ */
+syntax unit derived barrel (42 gal);
+
+/** US oil barrel abbreviation.
+ */
+syntax unit derived bbl (42 gal);
+
+/** US beer barrel.
+ */
+syntax unit derived beer_barrel (31 gal);
+
+/** US dry pint.
+ */
+syntax unit derived dry_pint (550.6104713575e-6 m³);
+
+/** US dry quart.
+ */
+syntax unit derived dry_quart (2 dry_pint);
+
+/** US peck.
+ */
+syntax unit derived peck (8 dry_quart);
+
+/** US peck abbreviation.
+ */
+syntax unit derived pk (8 dry_quart);
+
+/** US bushel.
+ */
+syntax unit derived bushel (4 peck);
+
+/** US bushel abbreviation.
+ */
+syntax unit derived bu (4 peck);
+
+/** Degree Fahrenheit.
+ */
+syntax unit affine °F (K * 9/5 - 459.67);
+
+/** Degree Fahrenheit.
+ */
+syntax unit affine degF (K * 9/5 - 459.67);
+
+/** Fahrenheit.
+ */
+syntax unit affine fahrenheit (K * 9/5 - 459.67);
+
+/** Degree Rankine.
+ */
+syntax unit derived °R (5/9 K);
+
+/** Degree Rankine.
+ */
+syntax unit derived degR (5/9 K);
+
+/** Rankine.
+ */
+syntax unit derived Rankine (5/9 K);
+
+/** Rankine.
+ */
+syntax unit derived rankine (5/9 K);
+
+/** Pound-force.
+ */
+syntax unit derived pound_force (4.4482216152605 N);
+
+/** Pound-force abbreviation.
+ */
+syntax unit derived lbf (4.4482216152605 N);
+
+/** Poundal.
+ */
+syntax unit derived poundal (0.138254954376 N);
+
+/** Poundal abbreviation.
+ */
+syntax unit derived pdl (0.138254954376 N);
+
+/** Kip.
+ */
+syntax unit derived kip (1000 lbf);
+
+/** Pounds per square inch.
+ */
+syntax unit derived psi (6894.757293168 Pa);
+
+/** Pounds per square foot.
+ */
+syntax unit derived psf (lbf / sq_ft);
+
+/** Foot-pound.
+ */
+syntax unit derived foot_pound (1.3558179483314004 J);
+
+/** Foot-pound abbreviation.
+ */
+syntax unit derived ft_lbf (1.3558179483314004 J);
+
+/** British thermal unit.
+ */
+syntax unit derived BTU (1055.05585262 J);
+
+/** British thermal unit abbreviation.
+ */
+syntax unit derived btu (1055.05585262 J);
+
+/** Therm.
+ */
+syntax unit derived therm (100000 BTU);
+
+/** Mechanical horsepower.
+ */
+syntax unit derived horsepower (745.69987158227022 W);
+
+/** Mechanical horsepower abbreviation.
+ */
+syntax unit derived hp (745.69987158227022 W);
+
+/** Feet per second.
+ */
+syntax unit derived fps (ft / s);
+
+/** Miles per hour.
+ */
+syntax unit derived mph (mi / h);
+
+/** Nautical knot.
+ */
+syntax unit derived knot (nmi / h);
+
 
 /** Point, derived US customary length unit.
  */
 syntax unit derived point (1/72 in);
 
+
 /** Pica, derived US customary length unit.
  */
 syntax unit derived pica  (12 point);
+
 
 /** Twip, derived US customary length unit.
  */
 syntax unit derived twip  (1/20 point);
 
+
 /** Mil, derived US customary length unit.
  */
 syntax unit derived mil   (1/1000 in);
+
 
 
