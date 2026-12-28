@@ -11,8 +11,8 @@ _argument_ :=\
       [_expression_]\
     __|__ [_id_] `=` [_expression_]
 
-## Semantics
 
+## Semantics
 
 There are three forms of argument:
  - A positional argument.

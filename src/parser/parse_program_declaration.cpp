@@ -16,7 +16,11 @@ namespace hk {
     auto r = std::make_unique<ast::program_declaration_node>(first);
 
     if (*it == hk::token::kind_type::double_quoted_string) {
-        r->filename_stem = ctx.string_value(*it);
+        auto value = ctx.string_value(*it);
+        if (not value) {
+            return std::unexpected{value.error()};
+        }
+        r->filename_stem = std::move(*value);
         ++it;
     } else {
         return ctx.add(first, ctx.end(*it), hkc_error::missing_filename_stem);

@@ -27,6 +27,7 @@ namespace hk {
             case line_directive_missing_line_number_error: return "invalid line number";
             case line_directive_missing_line_feed_error: return "missing line feed in directive";
             case line_directive_missing_file_name_error: return "missing file name in directive";
+            case line_directive_invalid_file_name_error: return "invalid escape sequence in file name";
             case double_quoted_string_eof_error:
             case single_quoted_string_eof_error:
             case backtick_quoted_string_eof_error: return "unterminated string";

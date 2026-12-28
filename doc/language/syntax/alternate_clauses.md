@@ -3,6 +3,10 @@
 [_attribute_]: attribute.md
 [_catch-clauses_]: catch_clauses.md
 [_code-block_]: code_block.md
+[_condition-expression_]: condition_expression.md
+[_catch-expression_]: catch_expression.md
+[_flow_name_]: identifier.md
+[_statement-list]: statement_list.md
 
 ## Syntax
 
@@ -19,10 +23,6 @@ _alternate-clauses-2_ :=\
     __(__ [_flow_name_] [_attribute_]__*__ [_code-block_] __)*__\
     [_catch-clauses_]
 
-[_condition-expression_]: condition_expression.md
-[_catch-expression_]: catch_expression.md
-[_flow_name_]: identifier.md
-[_statement-list]: statement_list.md
 
 
 ## Semantics

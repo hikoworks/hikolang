@@ -68,6 +68,7 @@ There are three different outcomes from a function:
  * A value was returned using a value `return` statement.
  * An _empty_ was returned using a non-value `return` statement.
  * An _error_ was thrown using a `throw` statement.
+ * A _custom-signal_ was raised using a `signal` statement.
 
 An error must be handled by the caller. The `if` statement include
 `catch` and `empty` clauses to make it easier.
@@ -77,13 +78,15 @@ if (x = foo()) {
     print("foo() returned a value {:1}", x)
 } empty {
     print("foo() did not return anything")
+} custom_signal {
+    print("foo() signaled a custom signal")
 } catch (out_of_bound) {
     print("foo() causes an out-of-bound error")
     throw   // rethrow the error.
 }
 ```
 
-Some error-codes may be annotated with `@auto_rethrow` for which the
+Some error-codes may be critical for which the
 compiler will automatically synthesize a catch-rethrow statement. This
 keeps the invariant "An error must be handled by the caller".
 
@@ -231,7 +234,7 @@ optional type, which is a template. Template arguments use the bracketed
 argument syntax.
 
 ```rust
-enum optional(T : type) {
+enum optional[T : type] {
     none
     some(:T)
 }

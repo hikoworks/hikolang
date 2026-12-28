@@ -59,6 +59,36 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(errors.empty());
     }
 
+    TEST_CASE(reports_location_of_invalid_escape_sequence) {
+        auto const text = std::string{"program \"ab\\u{d800}\"\n"};
+        auto const path = std::filesystem::path{"main.hkm"};
+        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, path, lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, true);
+
+        REQUIRE(not result.has_value());
+        REQUIRE(result.error() == hk::hkc_error::invalid_literal);
+        REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].to_string(lines, text, path).starts_with("main.hkm:1:12:"));
+    }
+
+    TEST_CASE(reports_invalid_escape_sequence_in_line_directive) {
+        auto const text = std::string{"#line 5 \"ab\\xg\"\nprogram \"main\"\n"};
+        auto const path = std::filesystem::path{"main.hkm"};
+        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, path, lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, true);
+
+        REQUIRE(not result.has_value());
+        REQUIRE(result.error() == hk::hkc_error::invalid_token);
+        REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].to_string(lines, text, path).starts_with("main.hkm:1:12:"));
+    }
+
     TEST_CASE(reports_invalid_import_without_crashing) {
         auto const text = std::string{"program \"main\"\nimport git\n"};
         auto const path = std::filesystem::path{"main.hkm"};

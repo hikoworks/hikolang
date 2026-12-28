@@ -6,8 +6,7 @@
 
 ## Syntax
 
-_program-declaration_:= `program` [_string-literal_]
-    [_version-literal_]__?__ [_build-guard_]__?__ `;`
+_program-declaration_:= `program` [_string-literal_] [_version-literal_]__?__ [_build-guard_]__?__ `;`
 
 
 ## Semantics

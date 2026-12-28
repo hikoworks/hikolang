@@ -29,11 +29,6 @@ _file-statement-list_ := __(__\
 __)*__
 
 
-> [!NOTE]
-> For a discussion on the use of semicolons in statement lists see
-> [tokenizer; Semicolon and comma handling](../tokenizer.md#semicolon-and-comma-handling). 
-
-
 ## Semantics
 
 [_label_] are targets for control flow statements such as [_goto_],

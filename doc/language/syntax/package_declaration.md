@@ -7,8 +7,7 @@
 
 ## Syntax
 
-_package-declaration_ := `package` [_fqname_]
-   [_version-literal_] [_build-guard_]__?__ `;`
+_package-declaration_ := `package` [_fqname_] [_version-literal_] [_build-guard_]__?__ `;`
 
 
 ## Semantics

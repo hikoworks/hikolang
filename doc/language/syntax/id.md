@@ -1,6 +1,15 @@
 # id
 
+
 ## Syntax
+
+_id_ := _id_start_ *id_continue*__*__
+
+_id_start_ := Unicode ID_Start characters plus `$`, `_`, `°`
+_id_continue_ := Unicode ID_Continue characters plus `$`, `_`, `°`
+
+
+## Semantics
 
 Identifiers follow the Unicode UAX #31 (Unicode Identifier and Syntax) rules for
 identifiers. Identifiers are case-sensitive. The following characters are added
@@ -8,8 +17,6 @@ as part of ID_Start and ID_Continue character classes:
  - `$` (DOLLAR SIGN)
  - `_` (UNDERSCORE)
  - `°` (DEGREE SIGN) This is used for units.
-
-## Semantics
 
 Identifiers are used to name variables, functions, namespaces, types and
 keywords.

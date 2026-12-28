@@ -7,8 +7,7 @@
 
 ## Syntax
 
-_module-declaration_ := `module` [_fqname_]
-    [_version-literal_]__?__ [_build-guard_]__?__ `;`
+_module-declaration_ := `module` [_fqname_] [_version-literal_]__?__ [_build-guard_]__?__ `;`
 
 
 ## Semantics

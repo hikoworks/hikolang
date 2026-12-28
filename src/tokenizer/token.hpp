@@ -88,6 +88,13 @@ public:
          */
         line_directive_missing_file_name_error,
 
+        /** A line directive invalid file name error.
+         *
+         * This token is produced when the file name of a line directive contains
+         * an invalid escape sequence. It spans the escape sequence.
+         */
+        line_directive_invalid_file_name_error,
+
         /** An identifier.
          *
          * An identifier is a sequence of characters that can be used to name
@@ -331,20 +338,6 @@ public:
         sv.remove_prefix(1);
         sv.remove_suffix(1);
         return sv;
-    }
-
-    [[nodiscard]] std::string unescaped_string(std::string_view s) const
-    {
-        s = unquoted_string_view(s);
-        auto result = std::string{};
-        result.reserve(s.size());
-        for (auto i = 0uz; i < s.size(); ++i) {
-            if (s[i] == '\\' and i + 1 < s.size()) {
-                ++i;
-            }
-            result += s[i];
-        }
-        return result;
     }
 
     [[nodiscard]] constexpr std::expected<unsigned long long, std::errc> to_ull(std::string_view s) const

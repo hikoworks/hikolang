@@ -1,13 +1,15 @@
 # import-git
 
+[_string-literal_]: string_literal.md
+[_build-quard_]: build_guard.md
+
 ## Syntax
 
-_import-git_ := `import` `git` _git-url_ *git-rev*__?__
-    [_build-quard_](build_guard.md)__?__ `;`
+_import-git_ := `import` `git` _git-url_ *git-rev*__?__ [_build-quard_]__?__ `;`
 
-git-url := [_string-literal_](string_literal.md)
+_git-url_ := [_string-literal_]
 
-git-rev := [_string-literal_](string_literal.md)
+_git-rev_ := [_string-literal_]
 
 
 ## Semantics

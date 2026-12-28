@@ -17,11 +17,12 @@ _ranged-for-loop-control-expression_ :=\
     [_alternate-clauses_]
 
 
+
+## Semantics
+
 _range-expression_, _start-expression_, _condition-expression_, and
 _increment-expression_ are all [_expression_]s.
 
-
-## Semantics
 
 ### Alternate clauses
 
