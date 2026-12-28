@@ -77,10 +77,10 @@ std::pair<std::vector<token>, line_table> tokenizer(std::filesystem::path const 
     }
 
     // Build line table for the input and #line directives.
-    auto line_info = line_table{};
-    add_lines(line_info, text);
-    add_lines(line_info, text, tokens, path);
-    line_info.finalize();
+    auto lt = line_table{};
+    add_lines(lt, text);
+    add_lines(lt, text, tokens, path);
+    lt.finalize();
 
     // Replace newlines with semicolons where appropriate. Other newlines are deleted.
     tokenize_insert_semicolons(tokens);
@@ -91,7 +91,7 @@ std::pair<std::vector<token>, line_table> tokenizer(std::filesystem::path const 
     });
     tokens.shrink_to_fit();
 
-    return {std::move(tokens), std::move(line_info)};
+    return {std::move(tokens), std::move(lt)};
 }
 
 }

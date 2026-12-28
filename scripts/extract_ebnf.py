@@ -1,198 +1,182 @@
 #!/usr/bin/env python3
 
+"""Combine the Markdown syntax sections and their link definitions.
+
+Run without arguments to read doc/language/syntax and write combined-ebnf.md,
+or pass a directory and --output to choose other paths.
+"""
+
 from __future__ import annotations
 
 import argparse
+import itertools
+import posixpath
 import re
+import sys
+from collections.abc import Iterator
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 
-SYNTAX_HEADING = re.compile(
-    r"^\s*##\s+Syntax\s*$",
-    re.IGNORECASE | re.MULTILINE,
+DEFAULT_DIRECTORY = Path(__file__).resolve().parents[1] / "doc/language/syntax"
+HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+REFERENCE = re.compile(
+    r'^[ \t]{0,3}\[([^\]]+)\]:[ \t]*(<[^>]+>|\S+)'
+    r'''(?:[ \t]+("[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$'''
 )
-
-SEMANTICS_HEADING = re.compile(
-    r"^\s*##\s+Semantics\s*$",
-    re.IGNORECASE | re.MULTILINE,
-)
-
-REFERENCE_LINK = re.compile(
-    r"^[ \t]*"
-    r"\[([^\]]+)\]"
-    r":[ \t]+"
-    r"(?:<([^>]+)>|(\S+))"
-    r"(?:[ \t]+(?:\"([^\"]*)\"|'([^']*)'|\(([^)]*)\)))?"
-    r"[ \t]*$",
-    re.MULTILINE,
+MARKDOWN_TOKEN = re.compile(
+    r"(?P<code>(?P<ticks>`+).*?(?P=ticks))"
+    r"|(?P<link>!?\[(?P<text>[^\]\n]+)\]"
+    r"(?:\((?P<destination><[^>\n]*>|[^\s)]+)(?P<title>[ \t]+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\)"
+    r"|\[(?P<reference>[^\]\n]*)\])?)",
+    re.DOTALL,
 )
 
 
-def extract_syntax(text: str) -> str | None:
-    """
-    Extract everything between ## Syntax and the next # Semantics.
-
-    The contents are returned completely unchanged.
-    """
-
-    syntax_match = SYNTAX_HEADING.search(text)
-
-    if not syntax_match:
-        return None
-
-    semantics_match = SEMANTICS_HEADING.search(
-        text,
-        syntax_match.end(),
-    )
-
-    if not semantics_match:
-        return None
-
-    return text[syntax_match.end():semantics_match.start()].strip("\n")
+def normalize_label(label: str) -> str:
+    return " ".join(label.split()).casefold()
 
 
-def extract_links(text: str) -> dict[str, str]:
-    """Extract reference-style Markdown links."""
-
-    links: dict[str, str] = {}
-
-    for match in REFERENCE_LINK.finditer(text):
-        label = match.group(1)
-        destination = match.group(2) or match.group(3)
-
-        # Markdown reference labels are case-insensitive in practice.
-        # Preserve the spelling of the first occurrence.
-        key = label.casefold()
-
-        if key not in links:
-            links[key] = f"[{label}]: {destination}"
-
-        elif links[key] != f"[{label}]: {destination}":
-            print(
-                f"WARNING: conflicting Markdown reference "
-                f"definition for [{label}]"
-            )
-            print(f"  existing: {links[key]}")
-            print(f"  new:      [{label}]: {destination}")
-
-    return links
+def unfenced_lines(text: str) -> Iterator[tuple[str, bool]]:
+    """Yield lines and whether they are outside a fenced code block."""
+    fence = None
+    for line in text.splitlines(keepends=True):
+        match = FENCE.match(line)
+        if fence is None and match:
+            fence = match.group(1)
+            yield line, False
+        elif fence is not None:
+            if re.match(rf"^ {{0,3}}{re.escape(fence[0])}{{{len(fence)},}}[ \t]*$", line.rstrip("\r\n")):
+                fence = None
+            yield line, False
+        else:
+            yield line, True
 
 
-def process_directory(
-    input_directory: Path,
-    output_file: Path,
-) -> None:
-    snippets: list[tuple[str, str]] = []
-    merged_links: dict[str, str] = {}
+def extract_syntax(text: str) -> list[str]:
+    sections: list[str] = []
+    current: list[str] | None = None
+    for line, outside_fence in unfenced_lines(text):
+        heading = HEADING.match(line.rstrip("\r\n")) if outside_fence else None
+        if heading and len(heading.group(1)) <= 2:
+            if current is not None:
+                sections.append("".join(current).strip("\n"))
+                current = None
+            if len(heading.group(1)) == 2 and heading.group(2).strip().casefold() == "syntax":
+                current = []
+        elif current is not None and not (outside_fence and REFERENCE.match(line.rstrip("\r\n"))):
+            current.append(line)
+    if current is not None:
+        sections.append("".join(current).strip("\n"))
+    return [section for section in sections if section.strip()]
 
-    markdown_files = sorted(
-        path
-        for path in input_directory.iterdir()
+
+def rebase_destination(destination: str, source: Path, output: Path) -> str:
+    angled = destination.startswith("<") and destination.endswith(">")
+    url = destination[1:-1] if angled else destination
+    parts = urlsplit(url)
+    if not parts.scheme and not parts.netloc and not parts.path.startswith("/"):
+        path = parts.path or source.name
+        path = posixpath.relpath(
+            posixpath.join(source.parent.resolve().as_posix(), path),
+            output.parent.resolve().as_posix(),
+        )
+        url = urlunsplit(("", "", path, parts.query, parts.fragment))
+    return f"<{url}>" if angled else url
+
+
+def rewrite_links(text: str, aliases: dict[str, str], source: Path, output: Path) -> str:
+    def replace(match: re.Match[str]) -> str:
+        if match.group("code") is not None:
+            return match.group()
+        destination = match.group("destination")
+        if destination is not None:
+            rebased = rebase_destination(destination, source, output)
+            start = match.start("destination") - match.start()
+            end = match.end("destination") - match.start()
+            return match.group()[:start] + rebased + match.group()[end:]
+        reference = match.group("reference")
+        label = reference or match.group("text")
+        alias = aliases.get(normalize_label(label))
+        if alias is None or normalize_label(alias) == normalize_label(label):
+            return match.group()
+        return f'{match.group().split("]")[0]}][{alias}]'
+
+    chunks = []
+    for outside_fence, lines in itertools.groupby(unfenced_lines(text), key=lambda item: item[1]):
+        chunk = "".join(line for line, _ in lines)
+        chunks.append(MARKDOWN_TOKEN.sub(replace, chunk) if outside_fence else chunk)
+    return "".join(chunks)
+
+
+def process_directory(input_directory: Path, output_file: Path) -> None:
+    files = sorted(
+        path for path in input_directory.rglob("*")
         if path.is_file()
         and path.suffix.lower() in {".md", ".markdown"}
         and path.resolve() != output_file.resolve()
     )
-
-    for path in markdown_files:
-        print(f"Processing {path.name}...")
-
+    documents = []
+    all_labels: set[str] = set()
+    for path in files:
         text = path.read_text(encoding="utf-8")
+        references = {}
+        for line, outside_fence in unfenced_lines(text):
+            match = REFERENCE.match(line.rstrip("\r\n")) if outside_fence else None
+            if match:
+                label, destination, title = match.groups()
+                key = normalize_label(label)
+                definition = (label, rebase_destination(destination, path, output_file), title)
+                if key in references and references[key][1:] != definition[1:]:
+                    print(f"Warning: conflicting definition for [{label}] in {path}; using the first", file=sys.stderr)
+                else:
+                    references.setdefault(key, definition)
+                all_labels.add(key)
+        documents.append((path, extract_syntax(text), references))
 
-        # ---------------------------------------------------------------
-        # Extract EBNF WITHOUT MODIFYING IT
-        # ---------------------------------------------------------------
+    definitions: dict[str, tuple[str, str | None]] = {}
+    variants: dict[str, dict[tuple[str, str | None], str]] = {}
+    snippets = []
+    for path, sections, references in documents:
+        aliases = {}
+        for key, (label, destination, title) in references.items():
+            value = (destination, title)
+            choices = variants.setdefault(key, {})
+            if value not in choices:
+                alias = label
+                if choices:
+                    number = 2
+                    while normalize_label(f"{label}--{number}") in all_labels:
+                        number += 1
+                    alias = f"{label}--{number}"
+                all_labels.add(normalize_label(alias))
+                choices[value] = alias
+                definitions[alias] = value
+            aliases[key] = choices[value]
+        snippets.extend(rewrite_links(section, aliases, path, output_file) for section in sections)
 
-        syntax = extract_syntax(text)
-
-        if syntax is not None and syntax.strip():
-            snippets.append((path.name, syntax))
-
-        # ---------------------------------------------------------------
-        # Collect Markdown reference definitions
-        # ---------------------------------------------------------------
-
-        links = extract_links(text)
-
-        for key, definition in links.items():
-            if key not in merged_links:
-                merged_links[key] = definition
-
-    # ---------------------------------------------------------------
-    # Build output
-    # ---------------------------------------------------------------
-
-    output: list[str] = [
-        "# Combined EBNF",
-        "",
-    ]
-
-    for filename, syntax in snippets:
-        output.append("")
-
-        # IMPORTANT:
-        # `syntax` is inserted exactly as extracted.
-        output.append(syntax)
-
-        output.append("")
-
-    # ---------------------------------------------------------------
-    # Append merged Markdown references
-    # ---------------------------------------------------------------
-
-    if merged_links:
-        output.append("")
-
-        for definition in sorted(
-            merged_links.values(),
-            key=str.casefold,
-        ):
-            output.append(definition)
-
-        output.append("")
-
-    output_file.write_text(
-        "\n".join(output),
-        encoding="utf-8",
-    )
-
-    print()
-    print(f"Processed {len(markdown_files)} Markdown files.")
-    print(f"Extracted {len(snippets)} EBNF snippets.")
-    print(f"Merged {len(merged_links)} Markdown references.")
+    output = ["# Combined EBNF", *snippets]
+    if definitions:
+        output.append("\n".join(
+            f"[{label}]: {destination}" + (f" {title}" if title else "")
+            for label, (destination, title) in sorted(definitions.items(), key=lambda item: normalize_label(item[0]))
+        ))
+    output_file.write_text("\n\n".join(output) + "\n", encoding="utf-8")
+    print(f"Processed {len(files)} Markdown files; extracted {len(snippets)} syntax sections and {len(definitions)} link definitions.")
     print(f"Wrote: {output_file}")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description=(
-            "Extract EBNF sections from Markdown files while "
-            "preserving their original Markdown formatting."
-        )
-    )
-
-    parser.add_argument(
-        "directory",
-        type=Path,
-        help="Directory containing Markdown files",
-    )
-
-    parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        default=Path("combined-ebnf.md"),
-        help="Output file (default: combined-ebnf.md)",
-    )
-
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", nargs="?", type=Path, default=DEFAULT_DIRECTORY,
+                        help="Directory containing Markdown files (default: doc/language/syntax)")
+    parser.add_argument("-o", "--output", type=Path, default=Path("combined-ebnf.md"),
+                        help="Output file (default: combined-ebnf.md)")
     args = parser.parse_args()
-
     if not args.directory.is_dir():
         parser.error(f"Not a directory: {args.directory}")
-
-    process_directory(
-        args.directory,
-        args.output,
-    )
+    process_directory(args.directory, args.output)
 
 
 if __name__ == "__main__":
