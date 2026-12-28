@@ -37,9 +37,18 @@ jobs:
       - name: Setup Visual Studio Developer Command Prompt
         uses: ilammy/msvc-dev-cmd@v1
     
-      - name: Get vcpkg commit id
+      - name: Get vcpkg fingerprint
         working-directory: vcpkg
-        run: git rev-parse HEAD >commit.txt
+        shell: pwsh
+        run: |
+          git rev-parse HEAD >fingerprint.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $compiler = (Get-Command cl.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+          "$env:ImageOS $env:ImageVersion" >>fingerprint.txt
+          "$env:VCToolsVersion $env:WindowsSDKVersion" >>fingerprint.txt
+          (Get-Item $compiler).VersionInfo.FileVersion >>fingerprint.txt
+          (Get-FileHash $compiler -Algorithm SHA256).Hash >>fingerprint.txt
+          cmake --version >>fingerprint.txt
 
       - name: Install vcpkg
         working-directory: vcpkg
@@ -54,7 +63,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: vcpkg\binary-sources\**\*.zip
-          key: vcpkg-cache-windows-${{hashFiles('vcpkg.json', 'vcpkg\commit.txt')}}
+          key: vcpkg-cache-windows-${{hashFiles('vcpkg.json', 'CMakePresets.json', 'vcpkg\fingerprint.txt')}}
 
       - name: CMake - Configure
         run: cmake --preset=x64-windows .
@@ -62,7 +71,7 @@ jobs:
       - name: Save vcpkg binary-cache
         uses: actions/cache/save@v4
         id: save-vcpkg-cache
-        if: always() && steps.restore-vcpkg-cache.outputs.cache-hit != 'true'
+        if: steps.restore-vcpkg-cache.outputs.cache-hit != 'true'
         with:
           path: vcpkg\binary-sources\**\*.zip
           key: ${{steps.restore-vcpkg-cache.outputs.cache-primary-key}}
