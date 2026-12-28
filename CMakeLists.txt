@@ -38,6 +38,15 @@ find_package(ICU REQUIRED COMPONENTS i18n uc data)
 find_package(Microsoft.GSL CONFIG REQUIRED)
 find_package(libgit2 CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
+find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+
+add_custom_target(generate_ebnf ALL
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/extract_ebnf.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/doc/language/syntax"
+            --output "${CMAKE_CURRENT_SOURCE_DIR}/doc/language/syntax.md"
+    COMMENT "Generating combined syntax documentation"
+    VERBATIM
+)
 
 add_library(hk_objects OBJECT
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ast/build_guard_expression_node.hpp"
@@ -197,6 +206,7 @@ endif()
 
 # The hic compiler.
 add_executable(hkc)
+add_dependencies(hkc generate_ebnf)
 target_sources(hkc PRIVATE
     $<TARGET_OBJECTS:hk_objects>
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/command.hpp"
@@ -222,6 +232,7 @@ target_link_libraries(hkc PRIVATE OpenSSL::Crypto)
 
 if(BUILD_TESTING)
     add_executable(hktests)
+    add_dependencies(hktests generate_ebnf)
     target_sources(hktests PRIVATE
         $<TARGET_OBJECTS:hk_objects>
         "${CMAKE_CURRENT_SOURCE_DIR}/src/error/error_item_tests.cpp"
