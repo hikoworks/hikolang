@@ -1,14 +1,14 @@
 
 #pragma once
 
-#include <cstdlib>
 #include <cstdint>
 #include <vector>
 #include <string_view>
 #include <charconv>
-#include <stdexcept>
 #include <expected>
 #include <exception>
+#include <cstddef>
+#include <climits>
 #include <cassert>
 
 namespace hk2 {
