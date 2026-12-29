@@ -42,6 +42,7 @@ public:
     [[nodiscard]] parse_result<std::string> string_value(hk::token const& t);
     [[nodiscard]] parse_result<long long> integer_value(hk::token const& t);
     [[nodiscard]] parse_result<semantic_version> parse_version(token_iterator& it);
+    [[nodiscard]] bool check_statement_tokens(token_iterator it);
 
     parse_failure_t error(char const* first, char const* last, std::string message,
         std::string explanation, std::string debug_information = {});
