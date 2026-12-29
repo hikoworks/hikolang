@@ -1,0 +1,15 @@
+#pragma once
+
+#include "expression_node.hpp"
+#include <string>
+
+namespace hk::ast {
+
+class identifier_expression_node : public expression_node {
+public:
+    std::string name;
+
+    identifier_expression_node(char const* first, char const* last, std::string name);
+};
+
+} // namespace hk::ast

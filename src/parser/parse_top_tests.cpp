@@ -1,15 +1,148 @@
 #include "parse_top.hpp"
 #include "parse_module_declaration.hpp"
 #include "parse_build_guard_expression.hpp"
+#include "parse_function_definition.hpp"
+#include "parse_return_statement.hpp"
 #include "ast/build_guard_literal_node.hpp"
+#include "ast/function_definition_node.hpp"
+#include "ast/identifier_expression_node.hpp"
+#include "ast/return_statement_node.hpp"
 #include "ast/module_declaration_node.hpp"
 #include "ast/program_declaration_node.hpp"
+#include "test_utilities/paths.hpp"
 #include "tokenizer/tokenizer.hpp"
+#include "utility/read_file.hpp"
 #include "hkc/options.hpp"
 #include <hikotest/hikotest.hpp>
 
 TEST_SUITE(parse_top_suite)
 {
+    TEST_CASE(function_and_return_parsers_do_not_consume_nonmatching_tokens) {
+        auto const text = std::string{"other"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto const start = it;
+
+        REQUIRE(hk::parse_function_definition(it, ctx).empty());
+        REQUIRE(it == start);
+        REQUIRE(hk::parse_return_statement(it, ctx).empty());
+        REQUIRE(it == start);
+        REQUIRE(errors.empty());
+    }
+
+    TEST_CASE(parses_return42_function_into_ast) {
+        auto const path = test::test_data_path() / "return42" / "main.hkm";
+        auto text = hk::read_file(path);
+        REQUIRE(text.has_value());
+        auto [tokens, lines] = hk::tokenizer(*text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{*text, path, lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+
+        REQUIRE(result.has_value());
+        REQUIRE(errors.empty());
+        REQUIRE(*it == '\0');
+        REQUIRE((*result)->body.size() == 1);
+        auto const* function = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
+        REQUIRE(function != nullptr);
+        REQUIRE(function->name.string() == ".main");
+        REQUIRE(function->body != nullptr);
+        REQUIRE(function->body->statements.size() == 1);
+        auto const* statement = dynamic_cast<hk::ast::return_statement_node const*>(function->body->statements[0].get());
+        REQUIRE(statement != nullptr);
+        REQUIRE(statement->expression != nullptr);
+        auto const* identifier = dynamic_cast<hk::ast::identifier_expression_node const*>(statement->expression.get());
+        REQUIRE(identifier != nullptr);
+        REQUIRE(identifier->name == "__i32_42");
+        REQUIRE(std::string_view(identifier->first, identifier->last) == "__i32_42");
+        (*result)->fixup(nullptr);
+        REQUIRE(&function->body->parent() == function);
+        REQUIRE(&statement->parent() == function->body.get());
+        REQUIRE(&statement->expression->parent() == statement);
+    }
+
+    TEST_CASE(parses_empty_returns_and_multiple_functions) {
+        auto const text = std::string{"program \"main\"\nfn first() { return; }\nfn second { return value\n}\n"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+
+        REQUIRE(result.has_value());
+        REQUIRE(errors.empty());
+        REQUIRE(*it == '\0');
+        REQUIRE((*result)->body.size() == 2);
+        auto const* first = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
+        auto const* second = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[1].get());
+        REQUIRE(first != nullptr);
+        REQUIRE(second != nullptr);
+        auto const* first_return = dynamic_cast<hk::ast::return_statement_node const*>(first->body->statements[0].get());
+        auto const* second_return = dynamic_cast<hk::ast::return_statement_node const*>(second->body->statements[0].get());
+        REQUIRE(first_return != nullptr);
+        REQUIRE(second_return != nullptr);
+        REQUIRE(first_return->expression == nullptr);
+        auto const* identifier = dynamic_cast<hk::ast::identifier_expression_node const*>(second_return->expression.get());
+        REQUIRE(identifier != nullptr);
+        REQUIRE(identifier->name == "value");
+    }
+
+    TEST_CASE(full_parse_rejects_missing_return_semicolon) {
+        auto const text = std::string{"program \"main\"; fn main() { return value }"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+
+        REQUIRE(result.has_failure());
+        REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].message() == "Missing semicolon after return statement.");
+    }
+
+    TEST_CASE(full_parse_reports_unclosed_function_body) {
+        auto const text = std::string{"program \"main\"; fn main() { return value;"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+
+        REQUIRE(result.has_failure());
+        REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].message() == "mismatched brace");
+    }
+
+    TEST_CASE(full_parse_rejects_unparsed_input) {
+        auto const text = std::string{"program \"main\"; fn main() { return value; }\nother"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+
+        REQUIRE(result.has_failure());
+        REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].message() == "Expected a function definition.");
+    }
+
+    TEST_CASE(prologue_only_does_not_parse_function_body) {
+        auto const text = std::string{"program \"main\";\nfn main() { return value; }\n"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, true);
+
+        REQUIRE(result.has_value());
+        REQUIRE(errors.empty());
+        REQUIRE((*result)->body.empty());
+        REQUIRE(ctx.matches(*it, "fn"));
+    }
+
     TEST_CASE(declaration_no_match_does_not_consume_tokens) {
         auto const text = std::string{"program \"main\"\n"};
         auto [tokens, lines] = hk::tokenizer(text);

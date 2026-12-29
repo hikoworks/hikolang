@@ -6,48 +6,16 @@
 #include "parse_module_declaration.hpp"
 #include "parse_program_declaration.hpp"
 #include "parse_library_declaration.hpp"
+#include "parse_function_definition.hpp"
 #include "ast/module_node.hpp"
 #include "ast/program_node.hpp"
 #include "ast/library_node.hpp"
 
 namespace hk {
 
-[[nodiscard]] static bool check_statement_tokens(token_iterator it, parse_context& ctx)
-{
-    for (; *it != '\0' and *it != ';'; ++it) {
-        using enum hk::token::kind_type;
-        auto const message = [&]() -> std::string_view {
-            switch (it->kind()) {
-            case unexpected_character_error: return "unexpected character";
-            case eof_in_utf8_sequence_error: return "incomplete UTF-8 sequence";
-            case utf8_sequence_error: return "invalid UTF-8 sequence";
-            case mismatched_closing_paren_error: return "mismatched parenthesis";
-            case mismatched_closing_bracket_error: return "mismatched bracket";
-            case mismatched_closing_brace_error: return "mismatched brace";
-            case line_directive_missing_line_number_error: return "invalid line number";
-            case line_directive_missing_line_feed_error: return "missing line feed in directive";
-            case line_directive_missing_file_name_error: return "missing file name in directive";
-            case line_directive_invalid_file_name_error: return "invalid escape sequence in file name";
-            case double_quoted_string_eof_error:
-            case single_quoted_string_eof_error:
-            case backtick_quoted_string_eof_error: return "unterminated string";
-            case block_comment_eof_error:
-            case doc_comment_eof_error: return "unterminated comment";
-            default: return {};
-            }
-        }();
-        if (not message.empty()) {
-            ctx.error(ctx.begin(*it), ctx.end(*it), std::string{message},
-                "Check the highlighted text for invalid characters, delimiters, or incomplete syntax.");
-            return false;
-        }
-    }
-    return true;
-}
-
 [[nodiscard]] parse_result_ptr<ast::top_node> parse_top(token_iterator& it, parse_context &ctx, bool only_prologue)
 {
-    if (not check_statement_tokens(it, ctx)) {
+    if (not ctx.check_statement_tokens(it)) {
         return parse_failure;
     }
     auto const first = ctx.begin(*it);
@@ -79,7 +47,7 @@ namespace hk {
     }
 
     while (ctx.matches(*it, "import")) {
-        if (not check_statement_tokens(it, ctx)) {
+        if (not ctx.check_statement_tokens(it)) {
             return parse_failure;
         }
         auto const first = ctx.begin(*it);
@@ -114,6 +82,24 @@ namespace hk {
         auto const last = ctx.begin(*it);
         r->last = last;
         return r;
+    }
+
+    while (*it != '\0') {
+        if (not ctx.check_statement_tokens(it)) {
+            return parse_failure;
+        }
+        if (not ctx.matches(*it, "fn")) {
+            return ctx.error(ctx.begin(*it), ctx.end(*it), "Expected a function definition.",
+                "Add a function definition after the prologue.");
+        }
+        auto function = parse_function_definition(it, ctx);
+        if (not function) {
+            return parse_failure;
+        }
+        r->body.push_back(std::move(function).value());
+        if (*it == ';' and ctx.spelling(*it) != ";") {
+            ++it;
+        }
     }
 
     auto const last = ctx.begin(*it);

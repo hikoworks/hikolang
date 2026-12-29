@@ -1,7 +1,9 @@
 
-program "return42"
+program "return42";
 
-fn main() -> __i32
+fn main()
 {
-    return __i32_42
+    // Return a i32 llvm-integer with the value 42.
+    // See native_numbers.md
+    return __i32_42;
 }
