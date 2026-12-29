@@ -3,18 +3,10 @@
 [_attribute_]: attribute.md
 [_argument-declaration-list_]: argument_declaration_list.md
 [_attribute_]: attribute.md
-[_build-guard-expression_]: build_guard_expression.md
-[_clause_]: clause.md
 [_code-block_]: code_block.md
-[_condition-expression_]: condition_expression.md
-[_documentation_]: documentation.md
-[_effect-list_]: effect_list.md
 [_function-return-type_]: function_return_type.md
 [_fqname_]: fqname.md
-[_integer-literal_]: integer_literal.md
 [_expression_]: expression.md
-[_qualifier_]: qualifier.md
-[_string-literal_]: string_literal.md
 [_positional-argument_]: positional_argument.md
 
 

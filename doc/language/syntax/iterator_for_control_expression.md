@@ -2,7 +2,6 @@
 
 [_alternate-clauses_]: alternate_clauses.md
 [_attribute_]: attribute.md
-[_if-control-expression_]: if_control_expression.md
 [_code-block_]: code_block.md
 [_condition_expression_]: condition_expression.md
 [_do-clause_]: do_clause.md

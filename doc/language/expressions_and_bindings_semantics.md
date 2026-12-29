@@ -1,6 +1,6 @@
 # Expressions and Binding Semantics
 
-[Object and Lifetime Semantics]: object_and_liftime_semantics.md
+[Object and Lifetime Semantics]: object_and_lifetime_semantics.md
 
 This document defines how expressions initialize variable bindings, function
 parameters, and return values, and how existing bindings are updated. It

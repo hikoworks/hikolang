@@ -1,15 +1,10 @@
 # Enum
 
-[_expression_]: syntax/expression.md
-[_fqname_]: syntax/fqname.md
-[_id_]: syntax/id.md
-[_unit-expression_]: syntax/unit_expression.md
-[_string-literal_]: syntax/string_literal.md
 
 An `enum` is a built-in meta-type; it defines enum-types. An instance of an
 enum-type is a value represented by one of its members. A _enum-member_ is
 a unique name with a unique integral value, together with optional
-annotations.
+attributes.
 
 If no underlying `int[min...max]` type is specified, the compiler determines the
 interval of the underlying `int` when the enum freezes. Its range is the minimum
@@ -33,7 +28,7 @@ If the enum has no members, implicit values start at zero.
 
 If a member declaration has the same name as an existing member,
 it declares that member again. If it specifies a value, that value
-must equal the existing member's value. Its annotations are extended with
+must equal the existing member's value. Its attributes are extended with
 those of the existing member.
 
 ```rust
@@ -65,7 +60,7 @@ enum foo {
 ```
 
 A member declaration whose name matches an existing member extends that
-member. Its annotations are extended with the existing member's annotations.
+member. Its attributes are extended with the existing member's attributes.
 If it specifies a value, that value must equal the existing member's value.
 
 ```rust
@@ -163,7 +158,7 @@ If `phase_variant` is an effect, then this function is by default delayed until
 runtime with the following exceptions:
  - A call to this function is done during elaboration of types that are needed
    during compilation.
- - A call to this function has an explicit `@fold` annotation.
+ - A call to this function has an explicit `@fold` attribute.
 
 
 ### std.unit
@@ -215,7 +210,7 @@ enum operator : __i32 {
 ```
 
 The enum members are the functions to call when evaluating the expression
-represented by the operator in the annotation.
+represented by the operator in the attribute.
 
 There are several special functions that are not called but represent a special
 implementation, such as `__builtin_catch__`.

@@ -1,9 +1,8 @@
 # catch-clauses
 
 [_attribute_]: attribute.md
-[_code-block_]: code-block.md
+[_code-block_]: code_block.md
 [_error-list_]: error_list.md
-[_statement-list]: statement_list.md
 
 
 ## Syntax

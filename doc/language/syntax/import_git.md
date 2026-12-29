@@ -52,7 +52,7 @@ clean these files even if the repository has not been updated.
 
 ### Build guard (optional)
 
-The optional [_guard_expression_](guard_expression.md) is evaluated during the
+The optional [_guard_expression_](build_guard.md) is evaluated during the
 prologue-scan phase of compilation, this checks if the `import` statment
 should be processed or ignored.
 

@@ -7,7 +7,6 @@
 [_condition-expression_]: condition_expression.md
 [_do-clause_]: do_clause.md
 [_init-expression_]: init_expression.md
-[_if-control-expression_]: if_control_expression.md
 
 ## Syntax
 

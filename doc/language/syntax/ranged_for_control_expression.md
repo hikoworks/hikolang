@@ -2,10 +2,9 @@
 
 [_alternate-clauses_]: alternate_clauses.md
 [_attribute_]: attribute.md
-[_code-block_]: code-block.md
+[_code-block_]: code_block.md
 [_do-clause_]: do_clause.md
 [_expression_]: expression.md
-[_if-control-expression_]: if_control_expression.md
 [_left-expression_]: left_expression.md
 
 ## Syntax

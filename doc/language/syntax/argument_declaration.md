@@ -19,12 +19,12 @@ Declares an argument for a function or lambda with a [_id_]
 which can be used as a variable inside the function's or lambda's code-block.
 
 The type declaration is optional. If not specified, the type is inferred from
-the types passed in the [_function-call_](function_call.md). If the type is
+the types passed in the [_function-call_](../call_semantics.md). If the type is
 specified, the type-expression must be elaborated to a concrete type at
 compile-time.
 
 The _default-value-declaration_ is optional. If specified the argument is
-optional in the [_function-call_](function_call.md). In the call every
+optional in the [_function-call_](../call_semantics.md). In the call every
 argument with a default value can be passed by name or by position.
 
 When the function is called and the argument with a default value is not passed;

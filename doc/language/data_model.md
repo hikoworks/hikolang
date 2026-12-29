@@ -12,10 +12,13 @@ Here are a couple of rules in this language:
  - Multiple type and function definition with the same name form a overload set.
  - Type and function definitions may be modified until the whole overload set is
    frozen.
- - An overload set is frozen when a type or function is instantiated.
- - Functions and types are lazilly evaluated to delay freezing; functions and
-   global variables are recursively evaluated when they are exported, after
-   processing the last statement of a file.
+ - An overload set is frozen when a reference requires it to be resolved.
+ - Function and type bodies are elaborated lazily. Elaboration produces the
+   compile-time definitions needed for overload resolution and translation.
+ - Exported functions and global variables are reachable declarations; they
+   trigger elaboration and instantiation after the file scope has been processed,
+   and translation may trigger additional elaboration when a required definition
+   is first encountered.
 
 
 ## Function Definition
@@ -157,22 +160,25 @@ var[T: type] qux : T = qux_init(T)
 var qux : int = qux_init(int)
 ```
 
-An overload set is lazilly evaluated, which means they may be modified after the
-definition. This makes it possible to add members to a type after its definition
-and even by a different module or repository. After a overload set is frozen
-it can no longer be modified.
+An overload set is evaluated lazily, which means it may be modified after an
+individual definition is encountered. This makes it possible to add members to
+a type after its definition and even from a different module or repository.
+After the overload set is frozen, it can no longer be modified.
 
 ### Freezing
 
-These are the main ways that a overload-set becomes frozen:
- - Code-statements at file level will cause overload-sets that are used
-   to be frozen.
- - After a `program` is parsed the `main()` function is compiled and
-   overload-sets that are used will be frozen.
- - After a `library` is parsed all the exported functions and
-   global-variables are compiled and overload-sets that are used will be frozen.
- - Recursively all type annotations used in the signatures of an overload
-   set are frozen.
+An overload set becomes frozen when compilation first requires it to determine
+meaning. Typical triggers are:
+ - A file-scope call or expression requires overload resolution.
+ - Translation reaches a call or type use that requires a specialization.
+ - A `program` makes `main()` reachable.
+ - A `library` exports a function or global variable.
+
+Once an overload set is frozen, no new overloads or signature modifications may
+be added to it. Types mentioned by signatures are then frozen recursively.
+This freeze does not by itself instantiate every function body. Instantiation
+is separate: the selected template is instantiated only when its specialization
+is required.
 
 
 
@@ -203,24 +209,19 @@ which shares the fully qualified name with other function definitions.
 ### Compilation Order
 
 A function definition during compilation has the following states:
- 1. Modifiable: each function definition is modifiable during compilation.
- 2. Frozen: all function definitions of a overload set is frozen when the
-    first reference to a function by that name is being compiled. This will
-    in turn freeze each type-template mentioned in the signature of each
-    function definition of that overload set.
- 3. Instantiation: when a function call is compiled the proper template in
-    the overload set is matched, and then the function is uniquely instantiated
-    for this call, with potential constant values. Only when a function is
-    instantiated will calls in the code block be compiled and trigger freeze
-    and instantiation of other functions.
+ 1. Modifiable: the definition may be extended or modified by later
+    elaboration.
+ 2. Frozen: the overload set is frozen when a call or type use requires it to
+    be resolved. This recursively freezes types used in the overload set's
+    signatures.
+ 3. Instantiated: the selected template is specialized for the required
+    arguments and constant values. Instantiating a function elaborates and
+    translates its body as needed, which may freeze or instantiate additional
+    definitions.
 
-The compiler is guaranteed to lazy freeze or instantiate functions only when
-those functions are:
- - Called directly in the file-scope, in-order from top to bottom.
- - When functions are explicitly exported to be part of the executable linkage.
-   This happens after the last line of the file-scope is processed.
- - When a global variable is explicitly exported to be part of the executable linkage.
-   This happens after the last line of the file-scope is processed.
- - A function called `main()` is implicitly exported, this happens as-if
-   This happens after the last line of the file-scope is processed.
+The compiler evaluates file scope sequentially and may elaborate reachable
+definitions lazily. It guarantees that all definitions needed by reachable
+file-scope calls, exported symbols, `main()`, or generated code are elaborated
+and instantiated before executable code is emitted. It does not guarantee eager
+elaboration or instantiation of unreachable function bodies.
 

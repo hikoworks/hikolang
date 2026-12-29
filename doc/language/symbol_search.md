@@ -34,8 +34,8 @@ How to score function signatures:
  - A return type has a 0.5 multiplier.
  - Arguments with the exact type of the coercion has a 1.5 multipler.
  - 1,000,000,000 points for an argument that is coerced with `:`.
- - 1,000,000 points for an argument that coerced with `:^` or `:!`.
- - 1,000 points for an argument that is coerced with `:`.
+ - 1,000,000 points for an argument constrained with `:+`, `:!`, or `:?`.
+ - 1,000 points for an argument explicitly converted with `:~+`, `:~!`, or `:~?`.
  - -1,000 points for each unused defaulted argument.
  - No points for arguments that have no coersion.
 

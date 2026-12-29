@@ -177,7 +177,7 @@ void repository::recursive_scan_prologues(datum_namespace const& guard_namespace
         todo.emplace(node_ptr->url);
     }
 
-    auto const hkdeps_path = path / "_hkdeps";
+    auto const hkdeps_path = path / ".hkdeps";
     auto ec = std::error_code{};
     if (not std::filesystem::create_directory(hkdeps_path, ec) and ec) {
         std::println(stderr, "Error: could not create directory '{}': {}.", hkdeps_path.string(), ec.message());
@@ -227,7 +227,7 @@ void repository::recursive_scan_prologues(datum_namespace const& guard_namespace
             for (auto node_ptr : item.nodes) {
                 node_ptr->warning("repository-clone", "Unable to clone a repository.",
                     "Check the repository URL, revision, network connection, and access permissions.",
-                    std::format("url: {}, rev: {}, dir: _hkdeps/{}: {}", url.url(), url.rev(), url.directory(), *item.clone_error));
+                    std::format("url: {}, rev: {}, dir: .hkdeps/{}: {}", url.url(), url.rev(), url.directory(), *item.clone_error));
             }
         }
     }

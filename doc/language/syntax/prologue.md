@@ -4,7 +4,7 @@
 [_documentation_]: documentation.md
 [_import-module_]: import_module.md
 [_import-git_]: import_git.md
-[_import-lib_]: import_lib.md
+[_import-lib_]: import_library.md
 [_import-zip_]: import_zip.md
 [_module-declaration_]: module_declaration.md
 [_package-declaration_]: package_declaration.md
