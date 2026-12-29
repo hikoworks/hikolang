@@ -29,7 +29,7 @@ namespace hk {
         }
 
     } else {
-        return tokens_did_not_match;
+        return {};
     }
 
     while (ctx.matches(*it, ".")) {

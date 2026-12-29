@@ -10,7 +10,7 @@ namespace hk {
     auto const first = ctx.begin(*it);
 
     if (not ctx.matches(it[0], "import") or (not ctx.matches(it[1], "git") and not ctx.matches(it[1], "zip"))) {
-        return tokens_did_not_match;
+        return {};
     }
 
     auto const type = [&]{
@@ -28,7 +28,7 @@ namespace hk {
     if (*it == hk::token::kind_type::double_quoted_string) {
         auto value = ctx.string_value(*it);
         if (not value) {
-            return std::unexpected{value.error()};
+            return parse_failure;
         }
         url = std::move(*value);
         ++it;
@@ -42,7 +42,7 @@ namespace hk {
         if (*it == hk::token::kind_type::double_quoted_string) {
             auto value = ctx.string_value(*it);
             if (not value) {
-                return std::unexpected{value.error()};
+                return parse_failure;
             }
             rev = std::move(*value);
             ++it;
@@ -57,8 +57,8 @@ namespace hk {
 
     if (auto optional_build_guard = parse_build_guard(it, ctx)) {
         r->build_guard = std::move(optional_build_guard).value();
-    } else if (to_bool(optional_build_guard.error())) {
-        return std::unexpected{optional_build_guard.error()};
+    } else if (optional_build_guard.has_failure()) {
+        return parse_failure;
     }
 
     if (*it != ';') {

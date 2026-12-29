@@ -10,7 +10,7 @@ namespace hk {
     auto const first = ctx.begin(it[0]);
 
     if (not ctx.matches(*it, "module")) {
-        return tokens_did_not_match;
+        return {};
     }
     ++it;
 
@@ -18,8 +18,8 @@ namespace hk {
 
     if (auto node = parse_absolute_fqname(it, ctx)) {
         r->name = std::move(node).value();
-    } else if (to_bool(node.error())) {
-        return std::unexpected{node.error()};
+    } else if (node.has_failure()) {
+        return parse_failure;
     } else {
         return ctx.error(first, ctx.end(*it), "Missing module name.",
             "Add a fully qualified name after `module`.");
@@ -27,14 +27,14 @@ namespace hk {
 
     if (auto version = ctx.parse_version(it)) {
         r->version = *version;
-    } else if (to_bool(version.error())) {
-        return std::unexpected{version.error()};
+    } else if (version.has_failure()) {
+        return parse_failure;
     }
 
     if (auto optional_build_guard = parse_build_guard(it, ctx)) {
         r->build_guard = std::move(optional_build_guard).value();
-    } else if (to_bool(optional_build_guard.error())) {
-        return std::unexpected{optional_build_guard.error()};
+    } else if (optional_build_guard.has_failure()) {
+        return parse_failure;
     }
 
     if (*it != ';') {

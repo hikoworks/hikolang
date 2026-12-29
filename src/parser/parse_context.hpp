@@ -43,7 +43,7 @@ public:
     [[nodiscard]] parse_result<long long> integer_value(hk::token const& t);
     [[nodiscard]] parse_result<semantic_version> parse_version(token_iterator& it);
 
-    std::unexpected<parse_failure> error(char const* first, char const* last, std::string message,
+    parse_failure_t error(char const* first, char const* last, std::string message,
         std::string explanation, std::string debug_information = {});
 
     // The warning keyword must be nonempty. Returns true if promoted to an error.

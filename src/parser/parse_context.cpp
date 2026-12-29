@@ -6,13 +6,13 @@
 
 namespace hk {
 
-std::unexpected<parse_failure> parse_context::error(char const* first, char const* last, std::string message,
+parse_failure_t parse_context::error(char const* first, char const* last, std::string message,
     std::string explanation, std::string debug_information)
 {
     _has_errors = true;
     _errors.add(_lines, _text, _path, error_item{first, last, {},
         std::move(message), std::move(explanation), std::move(debug_information)});
-    return std::unexpected{parse_failure::reported};
+    return parse_failure;
 }
 
 bool parse_context::warning(char const* first, char const* last, std::string warning_keyword, std::string message,
@@ -104,7 +104,7 @@ parse_result<semantic_version> parse_context::parse_version(token_iterator& it)
 {
     if (*it != hk::token::kind_type::integer and *it != hk::token::kind_type::floating_point and
         *it != hk::token::kind_type::version) {
-        return tokens_did_not_match;
+        return {};
     }
     auto const start = it->offset();
     auto pos = start;
@@ -130,12 +130,12 @@ parse_result<semantic_version> parse_context::parse_version(token_iterator& it)
     if (not component(version.major, false) or pos == _text.size() or _text[pos++] != '.' or
         not component(version.minor, true) or pos == _text.size() or _text[pos++] != '.' or
         not component(version.patch, true)) {
-        return tokens_did_not_match;
+        return {};
     }
     auto next = it;
     while (next->offset() < pos and *next != '\0') {
         if (next->end_offset() > pos) {
-            return tokens_did_not_match;
+            return {};
         }
         ++next;
     }

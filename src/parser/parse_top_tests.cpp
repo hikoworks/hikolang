@@ -1,4 +1,7 @@
 #include "parse_top.hpp"
+#include "parse_module_declaration.hpp"
+#include "parse_build_guard_expression.hpp"
+#include "ast/build_guard_literal_node.hpp"
 #include "ast/module_declaration_node.hpp"
 #include "ast/program_declaration_node.hpp"
 #include "tokenizer/tokenizer.hpp"
@@ -7,6 +10,51 @@
 
 TEST_SUITE(parse_top_suite)
 {
+    TEST_CASE(declaration_no_match_does_not_consume_tokens) {
+        auto const text = std::string{"program \"main\"\n"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto const start = it;
+
+        auto result = hk::parse_module_declaration(it, ctx);
+
+        REQUIRE(result.empty());
+        REQUIRE(it == start);
+        REQUIRE(errors.empty());
+    }
+
+    TEST_CASE(declaration_match_with_invalid_name_reports_failure) {
+        auto const text = std::string{"module ;"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+
+        auto result = hk::parse_module_declaration(it, ctx);
+
+        REQUIRE(result.has_failure());
+        REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].message() == "Missing module name.");
+    }
+
+    TEST_CASE(expression_preserves_lower_precedence_lookahead) {
+        auto const text = std::string{"or true"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto const start = it;
+
+        auto result = hk::parse_build_guard_expression(it, ctx,
+            std::make_unique<hk::ast::build_guard_literal_node>(text.data(), text.data(), true), 1000);
+
+        REQUIRE(result.has_value());
+        REQUIRE(it == start);
+        REQUIRE(errors.empty());
+    }
+
     TEST_CASE(parses_versions_imports_and_guards_from_new_tokens) {
         auto const text = std::string{
             "module example.main 12.34.56 if true\n"
@@ -70,7 +118,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::parse_failure::reported);
+        REQUIRE(result.has_failure());
         REQUIRE(errors.size() == 1);
         REQUIRE(errors[0].message() == "Invalid string literal.");
         REQUIRE(errors[0].to_string(lines, text, path).starts_with("main.hkm:1:12:"));
@@ -86,7 +134,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::parse_failure::reported);
+        REQUIRE(result.has_failure());
         REQUIRE(errors.size() == 1);
         REQUIRE(errors[0].to_string(lines, text, path).starts_with("main.hkm:1:12:"));
     }
@@ -101,7 +149,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::parse_failure::reported);
+        REQUIRE(result.has_failure());
         REQUIRE(errors.size() == 1);
     }
 
@@ -115,7 +163,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::parse_failure::reported);
+        REQUIRE(result.has_failure());
     }
 
     TEST_CASE(reports_unclosed_parenthesis_in_build_guard) {
@@ -128,7 +176,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::parse_failure::reported);
+        REQUIRE(result.has_failure());
         REQUIRE(errors.size() == 1);
     }
 
@@ -144,7 +192,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::parse_failure::reported);
+        REQUIRE(result.has_failure());
         REQUIRE(errors.size() == 1);
         REQUIRE(errors[0].first() == text.data() + 14);
     }
@@ -159,7 +207,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::parse_failure::reported);
+        REQUIRE(result.has_failure());
         REQUIRE(errors.size() == 1);
     }
 
@@ -203,9 +251,8 @@ TEST_SUITE(parse_top_suite)
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
 
-        auto result = ctx.error(text.data(), text.data() + 7, "Bad declaration",
+        ctx.error(text.data(), text.data() + 7, "Bad declaration",
             "Use a different declaration.", "parser detail");
-        REQUIRE(result.error() == hk::parse_failure::reported);
         REQUIRE(ctx.has_errors());
         REQUIRE(errors.size() == 1);
         REQUIRE(errors[0].first() == text.data());
