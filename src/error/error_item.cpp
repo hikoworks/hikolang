@@ -34,8 +34,11 @@ void error_item::print(hk::line_table const& lines, std::string_view text, std::
     auto const line_end = text.find_first_of("\r\n\v\f", line_start);
     auto const end = line_end == std::string_view::npos ? text.size() : line_end;
     auto const column = lines.get(text, std::min(offset, end)).column_nr;
-    auto const filename = line.origin_path.empty() ? path.string() : std::string{line.origin_path.string()};
-    auto r = std::format("{}:{}:{}: {} {}", filename, line.origin_line_nr, column + 1, to_code(code()), code());
+    auto filename = path;
+    if (not line.origin_path.empty()) {
+        filename = (path.parent_path() / line.origin_path.string()).lexically_normal();
+    }
+    auto r = std::format("{}:{}:{}: {} {}", filename.string(), line.origin_line_nr, column + 1, to_code(code()), code());
 
     if (auto const m = message(); not m.empty()) {
         r += std::format(": {}", m);

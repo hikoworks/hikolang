@@ -12,7 +12,7 @@ TEST_SUITE(parse_top_suite)
             "import ...sibling.child as alias\n"
             "import git \"https://example.com/repo\" \"main\"\n"};
         auto const path = std::filesystem::path{"main.hkm"};
-        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
         auto it = tokens.cbegin();
@@ -40,7 +40,7 @@ TEST_SUITE(parse_top_suite)
     TEST_CASE(parses_literal_values_and_eof_semicolon) {
         auto const text = std::string{"program \"a\\\"b\" 1.2.* if 0x10 == 16"};
         auto const path = std::filesystem::path{"main.hkm"};
-        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
         auto it = tokens.cbegin();
@@ -62,7 +62,7 @@ TEST_SUITE(parse_top_suite)
     TEST_CASE(reports_location_of_invalid_escape_sequence) {
         auto const text = std::string{"program \"ab\\u{d800}\"\n"};
         auto const path = std::filesystem::path{"main.hkm"};
-        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
         auto it = tokens.cbegin();
@@ -77,7 +77,7 @@ TEST_SUITE(parse_top_suite)
     TEST_CASE(reports_invalid_escape_sequence_in_line_directive) {
         auto const text = std::string{"#line 5 \"ab\\xg\"\nprogram \"main\"\n"};
         auto const path = std::filesystem::path{"main.hkm"};
-        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
         auto it = tokens.cbegin();
@@ -92,7 +92,7 @@ TEST_SUITE(parse_top_suite)
     TEST_CASE(reports_invalid_import_without_crashing) {
         auto const text = std::string{"program \"main\"\nimport git\n"};
         auto const path = std::filesystem::path{"main.hkm"};
-        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
         auto it = tokens.cbegin();
@@ -106,7 +106,7 @@ TEST_SUITE(parse_top_suite)
     TEST_CASE(reports_unterminated_string_as_token_error) {
         auto const text = std::string{"program \"main"};
         auto const path = std::filesystem::path{"main.hkm"};
-        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
         auto it = tokens.cbegin();
@@ -119,7 +119,7 @@ TEST_SUITE(parse_top_suite)
     TEST_CASE(reports_unclosed_parenthesis_in_build_guard) {
         auto const text = std::string{"program \"main\" if ("};
         auto const path = std::filesystem::path{"main.hkm"};
-        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
         auto it = tokens.cbegin();
@@ -135,7 +135,7 @@ TEST_SUITE(parse_top_suite)
         text.push_back('\0');
         text += "ignored";
         auto const path = std::filesystem::path{"main.hkm"};
-        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
         auto it = tokens.cbegin();
@@ -150,7 +150,7 @@ TEST_SUITE(parse_top_suite)
     TEST_CASE(reports_integer_overflow_in_build_guard) {
         auto const text = std::string{"program \"main\" if 99999999999999999999999999\n"};
         auto const path = std::filesystem::path{"main.hkm"};
-        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
         auto it = tokens.cbegin();
@@ -164,7 +164,7 @@ TEST_SUITE(parse_top_suite)
     TEST_CASE(resolves_build_guard_variables) {
         auto const text = std::string{"program \"main\" if compiler.enabled\n"};
         auto const path = std::filesystem::path{"main.hkm"};
-        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
         auto it = tokens.cbegin();
@@ -182,7 +182,7 @@ TEST_SUITE(parse_top_suite)
     TEST_CASE(parses_wildcard_version_in_build_guard) {
         auto const text = std::string{"program \"main\" if 1.*.* == 1.2.3\n"};
         auto const path = std::filesystem::path{"main.hkm"};
-        auto [tokens, lines] = hk::tokenizer(path, text);
+        auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
         auto it = tokens.cbegin();

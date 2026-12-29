@@ -7,7 +7,7 @@
 
 namespace hk {
 
-std::pair<std::vector<token>, line_table> tokenizer(std::filesystem::path const &path, std::string_view text)
+std::pair<std::vector<token>, line_table> tokenizer(std::string_view text)
 {
     // Reserve space for tokens to avoid frequent reallocations.
     auto tokens = std::vector<token>{};
@@ -22,7 +22,7 @@ std::pair<std::vector<token>, line_table> tokenizer(std::filesystem::path const 
     }
 
     // Build line table for the input and #line directives.
-    auto lt = line_table{path, text, tokens};
+    auto lt = line_table{text, tokens};
 
     // Replace newlines with semicolons where appropriate. Other newlines are deleted.
     tokenize_insert_semicolons(tokens);

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstddef>
-#include <filesystem>
 #include <string_view>
 #include <vector>
 #include "utility/interned_string.hpp"
@@ -25,7 +24,7 @@ public:
          */
         size_t origin_line_nr = 0;
 
-        /** The path to the original file or empty.
+        /** The path specified by the #line directive, before resolution, or empty.
          *
          * If empty, the line originates from the current source file.
          * If set, it indicates the original source file from from which the current source file was generated.
@@ -37,13 +36,12 @@ public:
     };
 
 
-    /** Construct a line table for the given source file and tokens.
+    /** Construct a line table for the given source text and tokens.
      *
-     * @param path The path to the source file.
      * @param text The source code text.
      * @param tokens The tokens extracted from the source code.
      */
-    line_table(std::filesystem::path const &path, std::string_view text, std::vector<token> &tokens);
+    line_table(std::string_view text, std::vector<token> &tokens);
 
     struct location_type {
         /** The column number in the source code, counted in UTF-16 code-units.
@@ -58,7 +56,7 @@ public:
          */
         size_t origin_line_nr = 0;
 
-        /** The path to the original file or empty.
+        /** The path specified by the #line directive, before resolution, or empty.
          *
          * If empty, the line originates from the source file.
          * If set, it indicates the original file from from which the source file was generated.
