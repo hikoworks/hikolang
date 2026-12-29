@@ -34,7 +34,7 @@ parse_build_guard_binary_operator(token_iterator& it, parse_context& ctx)
     } else if (ctx.matches(it[0], ">=")) {
         kind = ge;
     } else {
-        return tokens_did_not_match;
+        return {};
     }
 
     ++it;

@@ -105,7 +105,7 @@ std::expected<bool, std::error_code> source::parse_prologue()
     if (auto optional_ast = parse_top(it, ctx, true)) {
         _prologue_ast = std::move(optional_ast).value();
         _prologue_ast->fixup_top(this);
-    } else if (to_bool(optional_ast.error())) {
+    } else if (optional_ast.has_failure()) {
         return std::unexpected{std::make_error_code(std::errc::invalid_argument)};
     } else {
         std::unreachable();

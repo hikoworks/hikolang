@@ -9,7 +9,7 @@ namespace hk {
     auto const first = ctx.begin(it[0]);
 
     if (not ctx.matches(*it, "library")) {
-        return tokens_did_not_match;
+        return {};
     }
     ++it;
 
@@ -18,7 +18,7 @@ namespace hk {
     if (*it == hk::token::kind_type::double_quoted_string) {
         auto value = ctx.string_value(*it);
         if (not value) {
-            return std::unexpected{value.error()};
+            return parse_failure;
         }
         r->filename_stem = std::move(*value);
         ++it;
@@ -30,14 +30,14 @@ namespace hk {
 
     if (auto version = ctx.parse_version(it)) {
         r->version = *version;
-    } else if (to_bool(version.error())) {
-        return std::unexpected{version.error()};
+    } else if (version.has_failure()) {
+        return parse_failure;
     }
 
     if (auto optional_build_guard = parse_build_guard(it, ctx)) {
         r->build_guard = std::move(optional_build_guard).value();
-    } else if (to_bool(optional_build_guard.error())) {
-        return std::unexpected{optional_build_guard.error()};
+    } else if (optional_build_guard.has_failure()) {
+        return parse_failure;
     }
 
     if (*it != ';') {

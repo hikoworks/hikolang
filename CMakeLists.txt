@@ -207,6 +207,7 @@ if(BUILD_TESTING)
         $<TARGET_OBJECTS:hk_objects>
         "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/options.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/error/error_item_tests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/parser/parse_result_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/parser/parse_top_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/repository/repository_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/tokenizer/tokenize_comment_tests.cpp"

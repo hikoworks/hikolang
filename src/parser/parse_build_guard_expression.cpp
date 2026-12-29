@@ -22,8 +22,8 @@ namespace hk {
         auto rhs = std::unique_ptr<ast::build_guard_expression_node>{};
         if (auto optional_rhs = parse_build_guard_primary(it, ctx)) {
             rhs = std::move(optional_rhs).value();
-        } else if (to_bool(optional_rhs.error())) {
-            return std::unexpected{optional_rhs.error()};
+        } else if (optional_rhs.has_failure()) {
+            return parse_failure;
         } else {
             return ctx.error(first, ctx.begin(*it), "Missing right-hand operand.",
                 "Add an expression after the binary operator.");
@@ -44,8 +44,8 @@ namespace hk {
 
             if (auto optional_rhs = parse_build_guard_expression(it, ctx, std::move(rhs), new_precedence)) {
                 rhs = std::move(optional_rhs).value();
-            } else if (to_bool(optional_rhs.error())) {
-                return std::unexpected{optional_rhs.error()};
+            } else if (optional_rhs.has_failure()) {
+                return parse_failure;
             } else {
                 std::unreachable();
             }
@@ -59,8 +59,8 @@ namespace hk {
         lhs = std::move(op);
     }
 
-    if (to_bool(lookahead.error())) {
-        return std::unexpected{lookahead.error()};
+    if (lookahead.has_failure()) {
+        return parse_failure;
     }
 
     return lhs;
