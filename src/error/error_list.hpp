@@ -16,14 +16,16 @@ public:
     using element_type = error_item;
 
     std::pair<iterator, bool> add(hk::line_table const& lines, std::string_view text,
-        std::filesystem::path const& path, error_item item)
+        std::filesystem::path const& path, error_item item, bool print = true)
     {
         auto it = std::lower_bound(begin(), end(), item);
         if (it != end() and *it == item) {
             return {it, false};
         }
         it = insert(it, std::move(item));
-        it->print(lines, text, path);
+        if (print) {
+            it->print(lines, text, path);
+        }
         return {it, true};
     }
 

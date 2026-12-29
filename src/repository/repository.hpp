@@ -27,6 +27,9 @@ public:
 
     warning_options warnings = {};
 
+    /** Print recorded errors and warnings to stderr. */
+    bool print_diagnostics = false;
+
     /** A flag for algorithms to check if a repository was visited.
      */
     bool mark = false;

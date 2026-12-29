@@ -44,7 +44,7 @@ parse_failure_t parse_context::error(char const* first, char const* last, std::s
 {
     _has_errors = true;
     _errors.add(_lines, _text, _path, error_item{first, last, {},
-        std::move(message), std::move(explanation), std::move(debug_information)});
+        std::move(message), std::move(explanation), std::move(debug_information)}, print_diagnostics);
     return parse_failure;
 }
 
@@ -64,7 +64,7 @@ bool parse_context::warning(char const* first, char const* last, std::string war
         return true;
     }
     _errors.add(_lines, _text, _path, error_item{first, last, std::move(warning_keyword),
-        std::move(message), std::move(explanation), std::move(debug_information)});
+        std::move(message), std::move(explanation), std::move(debug_information)}, print_diagnostics);
     return false;
 }
 
