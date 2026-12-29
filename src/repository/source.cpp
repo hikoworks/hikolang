@@ -98,7 +98,7 @@ std::expected<bool, std::error_code> source::parse_prologue()
 
     _prologue_ast = nullptr;
 
-    auto [tokens, lines] = hk::tokenizer(path(), _source_code);
+    auto [tokens, lines] = hk::tokenizer(_source_code);
     _lines = std::move(lines);
     auto ctx = parse_context(_source_code, path(), this->lines(), _errors);
     auto it = tokens.cbegin();

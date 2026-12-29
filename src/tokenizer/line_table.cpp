@@ -37,11 +37,8 @@ static void add_line(std::vector<line_table::line_info> &v, size_t offset, size_
     it->has_origin_line = true;
 }
 
-static void add_lines(std::vector<line_table::line_info> &v, std::string_view text, std::vector<token> &tokens, std::filesystem::path const &path)
+static void add_lines(std::vector<line_table::line_info> &v, std::string_view text, std::vector<token> &tokens)
 {
-    auto dir = path;
-    dir.remove_filename();
-
     auto start_of_line = true;
     for (auto it = tokens.begin(); it != tokens.end() and *it != '\0'; ++it) {
         auto const remaining = tokens.end() - it;
@@ -73,9 +70,7 @@ static void add_lines(std::vector<line_table::line_info> &v, std::string_view te
                     continue;
                 }
 
-                auto path = dir / *unescaped;
-                path = path.lexically_normal();
-                add_line(v, it[4].end_offset(), *line_nr, path.string());
+                add_line(v, it[4].end_offset(), *line_nr, *unescaped);
 
                 it[0].set_kind(token::kind_type::deleted);
                 it[1].set_kind(token::kind_type::deleted);
@@ -113,10 +108,10 @@ static void finalize(std::vector<line_table::line_info> &v)
     }
 }
 
-line_table::line_table(std::filesystem::path const &path, std::string_view text, std::vector<token> &tokens)
+line_table::line_table(std::string_view text, std::vector<token> &tokens)
 {
     add_lines(_v, text);
-    add_lines(_v, text, tokens, path);
+    add_lines(_v, text, tokens);
     finalize(_v);
 }
 

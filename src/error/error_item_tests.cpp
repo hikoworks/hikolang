@@ -6,7 +6,7 @@ TEST_SUITE(error_item_suite)
 {
     TEST_CASE(to_string_includes_filename_and_message) {
         char const source[] = " hello";
-        auto [tokens, lines] = hk::tokenizer("example.hk", source);
+        auto [tokens, lines] = hk::tokenizer(source);
 
         auto error = hk::error_item{hk::hkc_error::missing_semicolon, source + 1, nullptr, "details"};
 
@@ -18,7 +18,7 @@ TEST_SUITE(error_item_suite)
 
     TEST_CASE(location_uses_line_directive_and_utf16_columns) {
         auto const source = std::string{"#line 42 \"origin.hk\"\nα😀bad\n"};
-        auto [tokens, lines] = hk::tokenizer("generated/file.hk", source);
+        auto [tokens, lines] = hk::tokenizer(source);
         auto const offset = source.find("bad");
         auto error = hk::error_item{hk::hkc_error::invalid_fqname, source.data() + offset, source.data() + offset + 3};
 
@@ -31,7 +31,7 @@ TEST_SUITE(error_item_suite)
 
     TEST_CASE(location_at_crlf_keeps_previous_line) {
         auto const source = std::string{"first\r\nsecond"};
-        auto [tokens, lines] = hk::tokenizer("example.hk", source);
+        auto [tokens, lines] = hk::tokenizer(source);
         auto error = hk::error_item{hk::hkc_error::missing_semicolon, source.data() + 6, nullptr};
 
         REQUIRE(error.to_string(lines, source, "example.hk") ==
