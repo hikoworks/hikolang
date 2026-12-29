@@ -37,11 +37,75 @@ TEST_CASE(source_reports_parse_errors_at_directive_location)
     auto result = source.parse_prologue();
 
     REQUIRE(not result.has_value());
-    REQUIRE(result.error() == hk::make_error_code(hk::hkc_error::missing_git_url));
+    REQUIRE(result.error() == std::make_error_code(std::errc::invalid_argument));
     REQUIRE(source.errors().size() == 1);
     auto const message = source.errors()[0].to_string(source.lines(), source.text(), source.path());
     REQUIRE(message.find((source.path().parent_path() / "origin.hkm").string() + ":43:1:") == 0);
     REQUIRE(message.find("import git") != std::string::npos);
+    REQUIRE(message.find("Missing repository location.") != std::string::npos);
+}
+
+TEST_CASE(source_reports_build_guard_errors_without_codes)
+{
+    auto directory = hk::scoped_temporary_directory("source_guard_error");
+    auto const path = directory.path() / "main.hkm";
+    {
+        auto file = std::ofstream{path};
+        file << "program \"main\" if missing\n";
+    }
+    auto repository = hk::repository{directory};
+    auto source = hk::source{repository, std::filesystem::canonical(path)};
+    REQUIRE(source.parse_prologue().has_value());
+    REQUIRE(not source.evaluate_build_guard(hk::datum_namespace{}).has_value());
+    REQUIRE(source.errors().size() == 1);
+    REQUIRE(source.errors()[0].warning_keyword().empty());
+    REQUIRE(source.errors()[0].message() == "Unknown build-guard constant `.missing`.");
+    REQUIRE(source.errors()[0].explanation() == "Define the constant or correct its name.");
+    REQUIRE(source.errors()[0].to_string(source.lines(), source.text(), source.path()).find("error: Unknown build-guard constant") != std::string::npos);
+}
+
+TEST_CASE(source_reports_incompatible_build_guard_operands)
+{
+    auto directory = hk::scoped_temporary_directory("source_guard_operands");
+    auto const path = directory.path() / "main.hkm";
+    {
+        auto file = std::ofstream{path};
+        file << "program \"main\" if 1 == \"text\"\n";
+    }
+    auto repository = hk::repository{directory};
+    auto source = hk::source{repository, std::filesystem::canonical(path)};
+    REQUIRE(source.parse_prologue().has_value());
+    REQUIRE(not source.evaluate_build_guard(hk::datum_namespace{}).has_value());
+    REQUIRE(source.errors().size() == 1);
+    REQUIRE(source.errors()[0].message() == "Invalid operand types in build guard.");
+    REQUIRE(not source.errors()[0].debug_information().empty());
+}
+
+TEST_CASE(ast_warnings_follow_repository_policy)
+{
+    auto directory = hk::scoped_temporary_directory("source_ast_warning");
+    auto const path = directory.path() / "main.hkm";
+    {
+        auto file = std::ofstream{path};
+        file << "program \"main\"\n";
+    }
+    auto repository = hk::repository{directory};
+    auto source = hk::source{repository, std::filesystem::canonical(path)};
+    REQUIRE(source.parse_prologue().has_value());
+    auto& node = source.file_declaration();
+
+    repository.warnings["repository-clone"] = hk::warning_action::ignore;
+    REQUIRE(not node.warning("repository-clone", "Clone failed.", "Check the URL."));
+    REQUIRE(source.errors().empty());
+    repository.warnings["repository-clone"] = hk::warning_action::warn;
+    REQUIRE(not node.warning("repository-clone", "Clone failed.", "Check the URL.", "git detail"));
+    REQUIRE(source.errors().size() == 1);
+    REQUIRE(source.errors()[0].warning_keyword() == "repository-clone");
+    REQUIRE(source.errors()[0].debug_information() == "git detail");
+    repository.warnings["repository-clone"] = hk::warning_action::error;
+    REQUIRE(node.warning("repository-clone", "Clone failed.", "Check the URL.", "git detail"));
+    REQUIRE(source.errors().size() == 2);
+    REQUIRE(source.errors()[0].warning_keyword().empty());
 }
 
 TEST_CASE(recursive_repository_scan) 

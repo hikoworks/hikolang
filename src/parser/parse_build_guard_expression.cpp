@@ -25,7 +25,8 @@ namespace hk {
         } else if (to_bool(optional_rhs.error())) {
             return std::unexpected{optional_rhs.error()};
         } else {
-            return ctx.add(first, ctx.begin(*it), hkc_error::missing_rhs_of_binary_operator);
+            return ctx.error(first, ctx.begin(*it), "Missing right-hand operand.",
+                "Add an expression after the binary operator.");
         }
 
         lookahead_it = it;

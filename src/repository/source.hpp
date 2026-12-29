@@ -192,7 +192,7 @@ public:
 
     [[nodiscard]] generator<ast::import_module_declaration_node*> imported_modules() const;
 
-    std::expected<void, hkc_error> evaluate_build_guard(datum_namespace const& ctx);
+    diagnostic_result<void> evaluate_build_guard(datum_namespace const& ctx);
 
 private:
     mutable std::mutex _mutex;

@@ -27,7 +27,8 @@ namespace hk {
     } else if (to_bool(node.error())) {
         return std::unexpected(node.error());
     } else {
-        return ctx.add(ctx.begin(*it), hkc_error::missing_expression);
+        return ctx.error(ctx.begin(*it), ctx.end(*it), "Missing expression.",
+            "Add a build guard expression after `if`.");
     }
 }
 

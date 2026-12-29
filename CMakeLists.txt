@@ -66,8 +66,7 @@ add_library(hk_objects OBJECT
     "${CMAKE_CURRENT_SOURCE_DIR}/src/error/error_item.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/error/error_item.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/error/error_list.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/error/hkc_error.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/error/hkc_error.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/error/diagnostic_result.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/parser/consume.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/parser/consume.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/parser/parse_build_guard_binary_operator.cpp"
@@ -206,6 +205,7 @@ if(BUILD_TESTING)
     add_dependencies(hktests generate_ebnf)
     target_sources(hktests PRIVATE
         $<TARGET_OBJECTS:hk_objects>
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/options.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/error/error_item_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/parser/parse_top_tests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/repository/repository_tests.cpp"

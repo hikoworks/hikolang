@@ -33,7 +33,8 @@ namespace hk {
         url = std::move(*value);
         ++it;
     } else {
-        return ctx.add(first, ctx.end(*it), hkc_error::missing_git_url);
+        return ctx.error(first, ctx.end(*it), "Missing repository location.",
+            "Add a quoted repository URL or archive path after the import type.");
     }
 
     auto rev = std::string{};
@@ -46,7 +47,8 @@ namespace hk {
             rev = std::move(*value);
             ++it;
         } else {
-            return ctx.add(first, ctx.end(*it), hkc_error::missing_git_rev);
+            return ctx.error(first, ctx.end(*it), "Missing Git revision.",
+                "Add a quoted revision after the repository URL.");
         }
     }
 
@@ -60,7 +62,8 @@ namespace hk {
     }
 
     if (*it != ';') {
-        return ctx.add(first, ctx.end(*it), hkc_error::missing_semicolon);
+        return ctx.error(first, ctx.end(*it), "Missing semicolon after statement.",
+            "End the import with a semicolon or a newline.");
     }
     ++it;
 

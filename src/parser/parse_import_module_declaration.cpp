@@ -19,8 +19,9 @@ namespace hk {
 
     if (auto name = parse_relative_fqname(it, ctx)) {
         r->name = std::move(name).value();
-    } else if (not name.error()) {
-        return ctx.add(first, ctx.end(*it), hkc_error::missing_module_name);
+    } else if (name.error() == parse_failure::no_match) {
+        return ctx.error(first, ctx.end(*it), "Missing module name.",
+            "Add a module name after `import`.");
     } else {
         return std::unexpected{name.error()};
     }
@@ -32,7 +33,8 @@ namespace hk {
         } else if (to_bool(as.error())) {
             return std::unexpected{as.error()};
         } else {
-            return ctx.add(first, ctx.end(*it), hkc_error::missing_as_name);
+            return ctx.error(first, ctx.end(*it), "Missing import alias.",
+                "Add a name after `as`.");
         }
     }
 
@@ -43,7 +45,8 @@ namespace hk {
     }
 
     if (*it != ';') {
-        return ctx.add(first, ctx.end(*it), hkc_error::missing_semicolon);
+        return ctx.error(first, ctx.end(*it), "Missing semicolon after statement.",
+            "End the import with a semicolon or a newline.");
     }
 
     ++it;

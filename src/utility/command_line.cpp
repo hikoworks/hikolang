@@ -44,9 +44,9 @@ command_line::option_type::option_type(
 void command_line::option_type::print_help() const
 {
     if (short_name != '\0') {
-        std::println("  -{}, --{}: {}", short_name,name, description);
+        std::println("  -{}, --{}{}: {}", short_name, name, has_value ? "=<value>" : "", description);
     } else {
-        std::println("  --{}: {}", name, description);
+        std::println("  --{}{}: {}", name, has_value ? "=<value>" : "", description);
     }
 }
 
@@ -86,19 +86,23 @@ void command_line::add(
     std::string name, char short_name, std::string description,
     std::function<std::string(std::string_view)> update)
 {
-    auto it = std::lower_bound(_options.begin(), _options.end(), name,
+    auto option = option_type{std::move(name), short_name, std::move(description), std::move(update)};
+    if (option.name.starts_with("--")) {
+        option.name.erase(0, 2);
+    }
+    auto it = std::lower_bound(_options.begin(), _options.end(), option.name,
         [](option_type const& opt, std::string const& name) {
             return opt.name < name;
         });
     
     if (it == _options.end()) {
-        _options.emplace_back(std::move(name), short_name, std::move(description), std::move(update));
+        _options.push_back(std::move(option));
 
-    } else if (it->name == name) {
-        throw std::invalid_argument(std::format("Option '{}' already exists.", name));
+    } else if (it->name == option.name) {
+        throw std::invalid_argument(std::format("Option '{}' already exists.", option.name));
 
     } else {
-        _options.insert(it, option_type{std::move(name), short_name, std::move(description), std::move(update)});
+        _options.insert(it, std::move(option));
     }
 }
 
@@ -155,14 +159,17 @@ void command_line::add(
                 return result_type::argument_error;
             }
 
-            option->update(value);
+            if (auto message = option->update(value); not message.empty()) {
+                std::println("Error: {}", message);
+                return result_type::argument_error;
+            }
 
         } else if (it->starts_with("-")) {
             auto str = it->substr(1);
 
             while (not str.empty()) {
                 auto short_option = str[0];
-                str = it->substr(1);
+                str.erase(0, 1);
 
                 auto *option = find(short_option);
                 if (not option) {
@@ -173,7 +180,10 @@ void command_line::add(
                 if (option->has_value) {
                     if (not str.empty()) {
                         // The option has a value, and the next character is part of the value.
-                        option->update(str);
+                        if (auto message = option->update(str); not message.empty()) {
+                            std::println("Error: {}", message);
+                            return result_type::argument_error;
+                        }
                         str.clear();
 
                     } else {
@@ -182,12 +192,18 @@ void command_line::add(
                             std::println("Option '-{}' requires a value, but no value was provided.", short_option);
                             return result_type::argument_error;
                         }
-                        option->update(*it);
+                        if (auto message = option->update(*it); not message.empty()) {
+                            std::println("Error: {}", message);
+                            return result_type::argument_error;
+                        }
                         break;
                     }
                 } else {
                     // The option does not have a value, just call the update function.
-                    option->update(std::string{});
+                    if (auto message = option->update(std::string{}); not message.empty()) {
+                        std::println("Error: {}", message);
+                        return result_type::argument_error;
+                    }
                 }
             }
 
@@ -199,7 +215,10 @@ void command_line::add(
     
     // Positional arguments processing.
     for (; it != last; ++it) {
-        _update(*it);
+        if (auto message = _update(*it); not message.empty()) {
+            std::println("Error: {}", message);
+            return result_type::argument_error;
+        }
     }
 
     return result_type::success;

@@ -25,6 +25,8 @@ public:
      */
     std::filesystem::path path = {};
 
+    warning_options warnings = {};
+
     /** A flag for algorithms to check if a repository was visited.
      */
     bool mark = false;
@@ -109,7 +111,7 @@ private:
 
     /** Evaluate the build guards.
      */
-    std::expected<void, hkc_error> evaluate_build_guard(datum_namespace const& ctx);
+    diagnostic_result<void> evaluate_build_guard(datum_namespace const& ctx);
 
     /** Parse all the modules in a repository.
      * 

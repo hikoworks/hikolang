@@ -24,7 +24,8 @@ namespace hk {
             r += *id;
             ++it;
         } else {
-            return ctx.add(ctx.begin(*it), ctx.end(*it), hkc_error::insecure_identifier, "identifier `{}`: {}", ctx.spelling(*it), id.error());
+            return ctx.error(ctx.begin(*it), ctx.end(*it), std::format("Insecure identifier `{}`.", ctx.spelling(*it)),
+                "Use permitted Unicode characters and avoid mixing scripts.", std::format("{}", id.error()));
         }
 
     } else {
@@ -40,11 +41,13 @@ namespace hk {
                 r += *id;
                 ++it;
             } else {
-                return ctx.add(ctx.begin(*it), ctx.end(*it), hkc_error::insecure_identifier, "identifier `{}`: {}", ctx.spelling(*it), id.error());
+                return ctx.error(ctx.begin(*it), ctx.end(*it), std::format("Insecure identifier `{}`.", ctx.spelling(*it)),
+                    "Use permitted Unicode characters and avoid mixing scripts.", std::format("{}", id.error()));
             }
 
         } else {
-            return ctx.add(first, ctx.end(*it), hkc_error::invalid_fqname);
+            return ctx.error(first, ctx.end(*it), "Invalid fully qualified name.",
+                "A dot in a name must be followed by an identifier.");
         }
     }
 

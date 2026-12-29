@@ -165,6 +165,22 @@ options::options()
         return std::string{};
     });
 
+    parser.add("--no-warning=", "Disable the warning with the given keyword.", [this](std::string_view value) {
+        if (value.empty()) {
+            return std::string{"Warning keyword is required."};
+        }
+        warnings[std::string{value}] = hk::warning_action::ignore;
+        return std::string{};
+    });
+
+    parser.add("--warning-as-error=", "Treat the warning with the given keyword as an error.", [this](std::string_view value) {
+        if (value.empty()) {
+            return std::string{"Warning keyword is required."};
+        }
+        warnings[std::string{value}] = hk::warning_action::error;
+        return std::string{};
+    });
+
     parser.add("--library-path=", 'L', "Specify a path to search for FFI libraries.", [this](std::string_view value) {
         if (value.empty()) {
             return std::string{"Library path is required."};

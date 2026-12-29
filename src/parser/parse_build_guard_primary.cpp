@@ -65,7 +65,8 @@ namespace hk {
         } else if (to_bool(optional_primary.error())) {
             return std::unexpected{optional_primary.error()};
         } else {
-            return ctx.add(first, ctx.begin(*it), hkc_error::missing_expression);
+            return ctx.error(first, ctx.begin(*it), "Missing expression.",
+                "Add an operand after `not`.");
         }
     }
 
@@ -75,7 +76,8 @@ namespace hk {
         if (auto optional_primary = parse_build_guard_primary(it, ctx)) {
             if (auto optional_expr = parse_build_guard_expression(it, ctx, std::move(optional_primary).value(), 0)) {
                 if (*it != ')') {
-                    return ctx.add(first, ctx.begin(*it), hkc_error::missing_closing_parenthesis);
+                    return ctx.error(first, ctx.begin(*it), "Missing closing parenthesis.",
+                        "Close the parenthesized expression with `)`.");
                 }
                 ++it;
 
@@ -90,7 +92,8 @@ namespace hk {
         } else if (to_bool(optional_primary.error())) {
             return std::unexpected{optional_primary.error()};
         } else {
-            return ctx.add(first, ctx.begin(*it), hkc_error::missing_expression);
+            return ctx.error(first, ctx.begin(*it), "Missing expression.",
+                "Add an expression inside the parentheses.");
         }
     }
 

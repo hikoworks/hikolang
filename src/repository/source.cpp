@@ -100,13 +100,13 @@ std::expected<bool, std::error_code> source::parse_prologue()
 
     auto [tokens, lines] = hk::tokenizer(_source_code);
     _lines = std::move(lines);
-    auto ctx = parse_context(_source_code, path(), this->lines(), _errors);
+    auto ctx = parse_context(_source_code, path(), this->lines(), _errors, _parent->warnings);
     auto it = tokens.cbegin();
     if (auto optional_ast = parse_top(it, ctx, true)) {
         _prologue_ast = std::move(optional_ast).value();
         _prologue_ast->fixup_top(this);
     } else if (to_bool(optional_ast.error())) {
-        return std::unexpected{optional_ast.error()};
+        return std::unexpected{std::make_error_code(std::errc::invalid_argument)};
     } else {
         std::unreachable();
     }
@@ -115,24 +115,24 @@ std::expected<bool, std::error_code> source::parse_prologue()
     return true;
 }
 
-std::expected<void, hkc_error> source::evaluate_build_guard(datum_namespace const& ctx)
+diagnostic_result<void> source::evaluate_build_guard(datum_namespace const& ctx)
 {
-    auto last_error = hkc_error::none;
+    auto failed = false;
 
     if (_prologue_ast != nullptr) {
         if (auto r = _prologue_ast->evaluate_build_guard(ctx); not r) {
-            last_error = r.error();
+            failed = true;
         }
     }
 
     if (_ast != nullptr) {
         if (auto r = _ast->evaluate_build_guard(ctx); not r) {
-            last_error = r.error();
+            failed = true;
         }
     }
     
-    if (last_error != hkc_error::none) {
-        return std::unexpected{last_error};
+    if (failed) {
+        return std::unexpected{diagnostic_failure{}};
     }
 
     return {};

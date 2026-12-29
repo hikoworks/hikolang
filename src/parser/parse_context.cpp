@@ -2,8 +2,38 @@
 #include "tokenizer/unescape_string_literal.hpp"
 #include <charconv>
 #include <limits>
+#include <stdexcept>
 
 namespace hk {
+
+std::unexpected<parse_failure> parse_context::error(char const* first, char const* last, std::string message,
+    std::string explanation, std::string debug_information)
+{
+    _has_errors = true;
+    _errors.add(_lines, _text, _path, error_item{first, last, {},
+        std::move(message), std::move(explanation), std::move(debug_information)});
+    return std::unexpected{parse_failure::reported};
+}
+
+bool parse_context::warning(char const* first, char const* last, std::string warning_keyword, std::string message,
+    std::string explanation, std::string debug_information)
+{
+    if (warning_keyword.empty()) {
+        throw std::invalid_argument{"Warning keyword must not be empty."};
+    }
+    auto const it = _warnings.find(warning_keyword);
+    auto const action = it == _warnings.end() ? warning_action::warn : it->second;
+    if (action == warning_action::ignore) {
+        return false;
+    }
+    if (action == warning_action::error) {
+        error(first, last, std::move(message), std::move(explanation), std::move(debug_information));
+        return true;
+    }
+    _errors.add(_lines, _text, _path, error_item{first, last, std::move(warning_keyword),
+        std::move(message), std::move(explanation), std::move(debug_information)});
+    return false;
+}
 
 std::expected<std::string, utf8_security_error> parse_context::identifier_value(hk::token const& t) const
 {
@@ -17,18 +47,19 @@ std::expected<std::string, utf8_security_error> parse_context::identifier_value(
     return std::move(*normalized);
 }
 
-std::expected<std::string, hkc_error> parse_context::string_value(hk::token const& t)
+parse_result<std::string> parse_context::string_value(hk::token const& t)
 {
     auto const literal = t.unquoted_string_view(_text);
     auto result = unescape_string_literal(literal);
     if (not result) {
         auto const first = literal.data() + result.error().offset;
-        return add(first, first + result.error().size, hkc_error::invalid_literal, std::string{result.error().message});
+        return error(first, first + result.error().size, "Invalid string literal.",
+            std::format("{}; check the escape sequence in the string literal.", result.error().message));
     }
     return std::move(*result);
 }
 
-std::expected<long long, hkc_error> parse_context::integer_value(hk::token const& t)
+parse_result<long long> parse_context::integer_value(hk::token const& t)
 {
     auto s = spelling(t);
     auto negative = false;
@@ -60,7 +91,8 @@ std::expected<long long, hkc_error> parse_context::integer_value(hk::token const
     auto const max = static_cast<unsigned long long>(std::numeric_limits<long long>::max());
     if (digits.empty() or result.ec != std::errc{} or result.ptr != digits.data() + digits.size() or
         magnitude > max + static_cast<unsigned long long>(negative)) {
-        return add(begin(t), end(t), hkc_error::invalid_literal, "integer is out of range or invalid");
+        return error(begin(t), end(t), "Invalid integer literal.",
+            "Use valid digits for the base and a value within the signed integer range.");
     }
     if (negative and magnitude == max + 1) {
         return std::numeric_limits<long long>::min();
@@ -68,11 +100,11 @@ std::expected<long long, hkc_error> parse_context::integer_value(hk::token const
     return negative ? -static_cast<long long>(magnitude) : static_cast<long long>(magnitude);
 }
 
-std::expected<semantic_version, hkc_error> parse_context::parse_version(token_iterator& it)
+parse_result<semantic_version> parse_context::parse_version(token_iterator& it)
 {
     if (*it != hk::token::kind_type::integer and *it != hk::token::kind_type::floating_point and
         *it != hk::token::kind_type::version) {
-        return std::unexpected{hkc_error::none};
+        return tokens_did_not_match;
     }
     auto const start = it->offset();
     auto pos = start;
@@ -98,17 +130,18 @@ std::expected<semantic_version, hkc_error> parse_context::parse_version(token_it
     if (not component(version.major, false) or pos == _text.size() or _text[pos++] != '.' or
         not component(version.minor, true) or pos == _text.size() or _text[pos++] != '.' or
         not component(version.patch, true)) {
-        return std::unexpected{hkc_error::none};
+        return tokens_did_not_match;
     }
     auto next = it;
     while (next->offset() < pos and *next != '\0') {
         if (next->end_offset() > pos) {
-            return std::unexpected{hkc_error::none};
+            return tokens_did_not_match;
         }
         ++next;
     }
     if (overflow) {
-        return add(_text.data() + start, _text.data() + pos, hkc_error::invalid_literal, "version component is out of range");
+        return error(_text.data() + start, _text.data() + pos, "Version component is out of range.",
+            "Use smaller numeric components in the version.");
     }
     it = next;
     return version;

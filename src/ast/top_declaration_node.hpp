@@ -29,7 +29,7 @@ public:
         }
     }
 
-    std::expected<void, hkc_error> evaluate_build_guard(datum_namespace const& ctx) override
+    diagnostic_result<void> evaluate_build_guard(datum_namespace const& ctx) override
     {
         if (build_guard == nullptr) {
             // Fallback.
