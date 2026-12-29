@@ -6,9 +6,7 @@ TEST_SUITE(error_item_suite)
 {
     TEST_CASE(to_string_includes_filename_and_message) {
         char const source[] = " hello";
-        auto lines = hk::line_table{};
-        lines.add_lines(source);
-        lines.finalize();
+        auto [tokens, lines] = hk::tokenizer("example.hk", source);
 
         auto error = hk::error_item{hk::hkc_error::missing_semicolon, source + 1, nullptr, "details"};
 
@@ -29,5 +27,16 @@ TEST_SUITE(error_item_suite)
             ":42:4: E22001 Invalid syntax of a fully qualified name.\n"
             "   42 | α😀bad\n"
             "      |    ^~~\n");
+    }
+
+    TEST_CASE(location_at_crlf_keeps_previous_line) {
+        auto const source = std::string{"first\r\nsecond"};
+        auto [tokens, lines] = hk::tokenizer("example.hk", source);
+        auto error = hk::error_item{hk::hkc_error::missing_semicolon, source.data() + 6, nullptr};
+
+        REQUIRE(error.to_string(lines, source, "example.hk") ==
+            "example.hk:1:6: E21001 Missing semicolon after statement.\n"
+            "    1 | first\n"
+            "      |      ^\n");
     }
 };
