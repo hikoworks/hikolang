@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include "error/hkc_error.hpp"
+#include "error/diagnostic_result.hpp"
 #include "utility/generator.hpp"
 #include "utility/datum_namespace.hpp"
 #include <string>
@@ -60,17 +60,8 @@ public:
         return top().source();
     }
 
-    std::unexpected<hkc_error> add(hkc_error error) const
-    {
-        using namespace std::literals;
-        return _add(error, ""s);
-    }
-
-    template<typename... Args>
-    std::unexpected<hkc_error> add(hkc_error error, std::format_string<Args...> fmt, Args&&...args) const
-    {
-        return _add(error, std::format(std::move(fmt), std::forward<Args>(args)...));
-    }
+    std::unexpected<diagnostic_failure> error(std::string message, std::string explanation, std::string debug_information = {}) const;
+    bool warning(std::string warning_keyword, std::string message, std::string explanation, std::string debug_information = {}) const;
 
     [[nodiscard]] virtual generator<node *> children() const
     {
@@ -81,7 +72,7 @@ public:
      * 
      * @param ctx The namespace used by the compilation expressions.
      */
-    virtual std::expected<void, hkc_error> evaluate_build_guard(datum_namespace const& ctx);
+    virtual diagnostic_result<void> evaluate_build_guard(datum_namespace const& ctx);
 
     virtual char const *fixup(node *parent)
     {
@@ -103,9 +94,6 @@ public:
 
 protected:
     node *_parent = nullptr;
-
-private:
-    std::unexpected<hkc_error> _add(hkc_error error, std::string message) const;
 
 };
 

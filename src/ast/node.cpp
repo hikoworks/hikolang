@@ -1,29 +1,38 @@
 
 #include "node.hpp"
 #include "repository/source.hpp"
+#include "repository/repository.hpp"
+#include "parser/parse_context.hpp"
 
 namespace hk::ast {
 
 
-std::unexpected<hkc_error> node::_add(hkc_error error, std::string message) const
+std::unexpected<diagnostic_failure> node::error(std::string message, std::string explanation, std::string debug_information) const
 {
-    auto const [it, _] = source().errors().add(source().lines(), source().text(), source().path(), first, last, error, std::move(message));
-    return std::unexpected{it->code()};
+    auto ctx = parse_context{source().text(), source().path(), source().lines(), source().errors(), source().repository().warnings};
+    ctx.error(first, last, std::move(message), std::move(explanation), std::move(debug_information));
+    return std::unexpected{diagnostic_failure{}};
 }
 
-std::expected<void, hkc_error> node::evaluate_build_guard(datum_namespace const& ctx)
+bool node::warning(std::string warning_keyword, std::string message, std::string explanation, std::string debug_information) const
 {
-    auto last_error = hkc_error::none;
+    auto ctx = parse_context{source().text(), source().path(), source().lines(), source().errors(), source().repository().warnings};
+    return ctx.warning(first, last, std::move(warning_keyword), std::move(message), std::move(explanation), std::move(debug_information));
+}
+
+diagnostic_result<void> node::evaluate_build_guard(datum_namespace const& ctx)
+{
+    auto failed = false;
 
     for (auto child_ptr : children()) {
         assert(child_ptr != nullptr);
         if (auto r = child_ptr->evaluate_build_guard(ctx); not r) {
-            last_error = r.error();
+            failed = true;
         }
     }
 
-    if (last_error != hkc_error::none) {
-        return std::unexpected{last_error};
+    if (failed) {
+        return std::unexpected{diagnostic_failure{}};
     }
 
     return {};

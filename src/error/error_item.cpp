@@ -14,9 +14,25 @@ void error_item::print(hk::line_table const& lines, std::string_view text, std::
 
 [[nodiscard]] std::string error_item::to_string(hk::line_table const& lines, std::string_view text, std::filesystem::path const& path) const
 {
+    auto const heading = [&] {
+        auto result = std::format("{}: {}", _warning_keyword.empty() ? "error" : "warning", _message);
+        if (not _warning_keyword.empty()) {
+            result += std::format(" [{}]", _warning_keyword);
+        }
+        return result;
+    }();
+    auto const details = [&] {
+        auto result = std::string{};
+        if (not _explanation.empty()) {
+            result += std::format("\n  {}", _explanation);
+        }
+        if (not _debug_information.empty()) {
+            result += std::format("\n  debug: {}", _debug_information);
+        }
+        return result;
+    }();
     if (_first == nullptr) {
-        return std::format("{}: {} {}{}", path.string(), to_code(code()), code(),
-            message().empty() ? std::string{} : std::format(": {}", message()));
+        return std::format("{}: {}{}", path.string(), heading, details);
     }
 
     auto const offset = static_cast<size_t>(_first - text.data());
@@ -38,11 +54,7 @@ void error_item::print(hk::line_table const& lines, std::string_view text, std::
     if (not line.origin_path.empty()) {
         filename = (path.parent_path() / line.origin_path.string()).lexically_normal();
     }
-    auto r = std::format("{}:{}:{}: {} {}", filename.string(), line.origin_line_nr, column + 1, to_code(code()), code());
-
-    if (auto const m = message(); not m.empty()) {
-        r += std::format(": {}", m);
-    }
+    auto r = std::format("{}:{}:{}: {}", filename.string(), line.origin_line_nr, column + 1, heading);
 
     r += std::format("\n{:5} | {}\n      | {}^", line.origin_line_nr, text.substr(line_start, end - line_start), std::string(column, ' '));
     if (_last != nullptr and _last > _first) {
@@ -52,6 +64,7 @@ void error_item::print(hk::line_table const& lines, std::string_view text, std::
             r += std::string(last_column - column - 1, '~');
         }
     }
+    r += details;
     r += '\n';
     return r;
 }

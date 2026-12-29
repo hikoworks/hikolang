@@ -18,7 +18,7 @@ public:
     import_module_declaration_node(char const* first) : node(first) {}
 
 
-    std::expected<void, hkc_error> evaluate_build_guard(datum_namespace const& ctx) override
+    diagnostic_result<void> evaluate_build_guard(datum_namespace const& ctx) override
     {
         if (build_guard == nullptr) {
             _build_guard_result = logic::_;

@@ -24,7 +24,8 @@ namespace hk {
         ++it;
 
     } else {
-        return ctx.add(first, ctx.end(*it), hkc_error::missing_filename_stem);
+        return ctx.error(first, ctx.end(*it), "Missing library filename.",
+            "Add a quoted filename stem after `library`.");
     }
 
     if (auto version = ctx.parse_version(it)) {
@@ -40,7 +41,8 @@ namespace hk {
     }
 
     if (*it != ';') {
-        return ctx.add(first, ctx.end(*it), hkc_error::missing_semicolon);
+        return ctx.error(first, ctx.end(*it), "Missing semicolon after statement.",
+            "End the declaration with a semicolon or a newline.");
     }
 
     ++it;

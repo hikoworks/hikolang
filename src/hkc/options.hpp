@@ -2,6 +2,7 @@
 #pragma once
 
 #include "command.hpp"
+#include "error/error_list.hpp"
 #include <string>
 #include <expected>
 #include <filesystem>
@@ -102,6 +103,8 @@ struct options {
     /** Global variables to define during compilation. 
      */
     std::map<std::string, std::string> defines = {};
+
+    hk::warning_options warnings = {};
 
     /** The directory to compile. 
      */

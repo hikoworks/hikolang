@@ -118,17 +118,17 @@ bool repository::gather_modules()
     return modified;
 }
 
-std::expected<void, hkc_error> repository::evaluate_build_guard(datum_namespace const& ctx)
+diagnostic_result<void> repository::evaluate_build_guard(datum_namespace const& ctx)
 {
-    auto last_error = hkc_error::none;
+    auto failed = false;
     for (auto &source : _sources_by_path) {
         if (auto r = source->evaluate_build_guard(ctx); not r.has_value()) {
-            last_error = r.error();
+            failed = true;
         }
     }
     
-    if (last_error != hkc_error::none) {
-        return std::unexpected{last_error};
+    if (failed) {
+        return std::unexpected{diagnostic_failure{}};
     }
 
     return {};
@@ -159,10 +159,10 @@ void repository::recursive_scan_prologues(datum_namespace const& guard_namespace
 {
     struct all_nodes_item {
         std::set<ast::node*> nodes;
-        std::set<hkc_error> errors;
+        std::optional<git_error> clone_error;
 
         all_nodes_item() = default;
-        all_nodes_item(ast::node* node) : nodes{node}, errors{} {}
+        all_nodes_item(ast::node* node) : nodes{node} {}
     };
 
     auto all_nodes = std::map<repository_url, all_nodes_item>{};
@@ -201,11 +201,9 @@ void repository::recursive_scan_prologues(datum_namespace const& guard_namespace
 
         child_repo.mark = true;
         if (auto r = git_checkout_or_clone(child_remote, child_local_path, flags); r != git_error::ok) {
-            auto short_hkdeps = std::format("_hkdeps/{}", child_remote.directory());
-
             auto it = all_nodes.find(child_remote);
             assert(it != all_nodes.end());
-            it->second.errors.insert(hkc_error::could_not_clone_repository);
+            it->second.clone_error = r;
 
             erase_child_repository(child_remote);
             continue;
@@ -225,9 +223,11 @@ void repository::recursive_scan_prologues(datum_namespace const& guard_namespace
 
     // Add error to each import statement that tried to import the repository.
     for (auto const& [url, item] : all_nodes) {
-        for (auto error : item.errors) {
+        if (item.clone_error) {
             for (auto node_ptr : item.nodes) {
-                node_ptr->add(error, "url: {}, rev:, dir: _hkdep/{}", url.url(), url.rev(), url.directory());
+                node_ptr->warning("repository-clone", "Unable to clone a repository.",
+                    "Check the repository URL, revision, network connection, and access permissions.",
+                    std::format("url: {}, rev: {}, dir: _hkdeps/{}: {}", url.url(), url.rev(), url.directory(), *item.clone_error));
             }
         }
     }
@@ -262,7 +262,9 @@ void repository::recursive_scan_prologues(datum_namespace const& guard_namespace
             return item->remote < key;
         });
     if (it == _child_repositories.end() or (*it)->remote != remote) {
-        it = _child_repositories.insert(it, std::make_unique<repository>(child_path, remote));
+        auto child = std::make_unique<repository>(child_path, remote);
+        child->warnings = warnings;
+        it = _child_repositories.insert(it, std::move(child));
     }
     return **it;
 }

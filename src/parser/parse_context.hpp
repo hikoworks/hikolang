@@ -2,6 +2,7 @@
 #pragma once
 
 #include "error/error_list.hpp"
+#include "parse_result.hpp"
 #include "token_iterator.hpp"
 #include "utility/semantic_version.hpp"
 #include "utility/unicode.hpp"
@@ -14,8 +15,9 @@ namespace hk {
 
 class parse_context {
 public:
-    parse_context(std::string_view text, std::filesystem::path path, hk::line_table const& lines, error_list& errors) :
-        _text(text), _path(std::move(path)), _lines(lines), _errors(errors) {}
+    parse_context(std::string_view text, std::filesystem::path path, hk::line_table const& lines, error_list& errors,
+        warning_options const& warnings = {}) :
+        _text(text), _path(std::move(path)), _lines(lines), _errors(errors), _warnings(warnings) {}
 
     error_list& errors()
     {
@@ -37,60 +39,18 @@ public:
     }
 
     [[nodiscard]] std::expected<std::string, utf8_security_error> identifier_value(hk::token const& t) const;
-    [[nodiscard]] std::expected<std::string, hkc_error> string_value(hk::token const& t);
-    [[nodiscard]] std::expected<long long, hkc_error> integer_value(hk::token const& t);
-    [[nodiscard]] std::expected<semantic_version, hkc_error> parse_version(token_iterator& it);
+    [[nodiscard]] parse_result<std::string> string_value(hk::token const& t);
+    [[nodiscard]] parse_result<long long> integer_value(hk::token const& t);
+    [[nodiscard]] parse_result<semantic_version> parse_version(token_iterator& it);
 
-    std::unexpected<hkc_error> add(char const* first, char const* last, hkc_error error, std::string message = std::string{})
-    {
-        auto const [it, _] = errors().add(lines(), _text, _path, first, last, error, std::move(message));
-        return std::unexpected{it->code()};
-    }
+    std::unexpected<parse_failure> error(char const* first, char const* last, std::string message,
+        std::string explanation, std::string debug_information = {});
 
-    std::unexpected<hkc_error> add(char const* first, hkc_error error, std::string message = std::string{})
-    {
-        auto const [it, _] = errors().add(lines(), _text, _path, first, nullptr, error, std::move(message));
-        return std::unexpected{it->code()};
-    }
+    // The warning keyword must be nonempty. Returns true if promoted to an error.
+    bool warning(char const* first, char const* last, std::string warning_keyword, std::string message,
+        std::string explanation, std::string debug_information = {});
 
-    /** Add an error to the list.
-     *
-     *  @tparam ErrorCode The error being raised, including the format string.
-     *  @param first The first file location where the error occurred.
-     *  @param last The last file location where the error occurred.
-     *  @param args The arguments to format the error message.
-     *  @return A unexpected error containing the error code.
-     */
-    template<typename... Args>
-    std::unexpected<hkc_error> add(char const* first, char const* last, hkc_error error, std::format_string<Args...> fmt, Args&&... args)
-    {
-        return add(first, last, error, std::format(std::move(fmt), std::forward<Args>(args)...));
-    }
-
-    /** Add an error to the list.
-     *
-     *  @tparam ErrorCode The error being raised, including the format string.
-     *  @param first The first file location where the error occurred.
-     *  @param args The arguments to format the error message.
-     *  @return A unexpected error containing the error code.
-     */
-    template<typename... Args>
-    std::unexpected<hkc_error> add(char const* first, hkc_error error, std::format_string<Args...> fmt, Args&&... args)
-    {
-        return add(first, nullptr, error, std::format(std::move(fmt), std::forward<Args>(args)...));
-    }
-
-    /** Add an error to the list.
-     *
-     *  @tparam ErrorCode The error being raised, including the format string.
-     *  @param args The arguments to format the error message.
-     *  @return A unexpected error containing the error code.
-     */
-    template<typename... Args>
-    std::unexpected<hkc_error> add(hkc_error error, std::format_string<Args...> fmt, Args&&... args)
-    {
-        return add(nullptr, nullptr, error, std::format(std::move(fmt), std::forward<Args>(args)...));
-    }
+    [[nodiscard]] bool has_errors() const noexcept { return _has_errors; }
 
 private:
     std::unique_ptr<ast::documentation_node> _documentation;
@@ -99,6 +59,8 @@ private:
     std::filesystem::path _path;
     hk::line_table const& _lines;
     error_list& _errors;
+    warning_options _warnings;
+    bool _has_errors = false;
 };
 
 

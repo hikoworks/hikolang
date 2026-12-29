@@ -2,6 +2,7 @@
 #include "ast/module_declaration_node.hpp"
 #include "ast/program_declaration_node.hpp"
 #include "tokenizer/tokenizer.hpp"
+#include "hkc/options.hpp"
 #include <hikotest/hikotest.hpp>
 
 TEST_SUITE(parse_top_suite)
@@ -69,8 +70,9 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::hkc_error::invalid_literal);
+        REQUIRE(result.error() == hk::parse_failure::reported);
         REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].message() == "Invalid string literal.");
         REQUIRE(errors[0].to_string(lines, text, path).starts_with("main.hkm:1:12:"));
     }
 
@@ -84,7 +86,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::hkc_error::invalid_token);
+        REQUIRE(result.error() == hk::parse_failure::reported);
         REQUIRE(errors.size() == 1);
         REQUIRE(errors[0].to_string(lines, text, path).starts_with("main.hkm:1:12:"));
     }
@@ -99,7 +101,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::hkc_error::missing_git_url);
+        REQUIRE(result.error() == hk::parse_failure::reported);
         REQUIRE(errors.size() == 1);
     }
 
@@ -113,7 +115,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::hkc_error::invalid_token);
+        REQUIRE(result.error() == hk::parse_failure::reported);
     }
 
     TEST_CASE(reports_unclosed_parenthesis_in_build_guard) {
@@ -126,7 +128,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::hkc_error::invalid_token);
+        REQUIRE(result.error() == hk::parse_failure::reported);
         REQUIRE(errors.size() == 1);
     }
 
@@ -142,7 +144,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::hkc_error::invalid_token);
+        REQUIRE(result.error() == hk::parse_failure::reported);
         REQUIRE(errors.size() == 1);
         REQUIRE(errors[0].first() == text.data() + 14);
     }
@@ -157,7 +159,7 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(not result.has_value());
-        REQUIRE(result.error() == hk::hkc_error::invalid_literal);
+        REQUIRE(result.error() == hk::parse_failure::reported);
         REQUIRE(errors.size() == 1);
     }
 
@@ -193,5 +195,109 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(value.has_value());
         REQUIRE(static_cast<bool>(*value));
         REQUIRE(errors.empty());
+    }
+
+    TEST_CASE(emits_string_diagnostics_without_error_numbers) {
+        auto const text = std::string{"program \"main\""};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+
+        auto result = ctx.error(text.data(), text.data() + 7, "Bad declaration",
+            "Use a different declaration.", "parser detail");
+        REQUIRE(result.error() == hk::parse_failure::reported);
+        REQUIRE(ctx.has_errors());
+        REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].first() == text.data());
+        REQUIRE(errors[0].last() == text.data() + 7);
+        REQUIRE(errors[0].warning_keyword().empty());
+        REQUIRE(errors[0].message() == "Bad declaration");
+        REQUIRE(errors[0].explanation() == "Use a different declaration.");
+        REQUIRE(errors[0].debug_information() == "parser detail");
+        REQUIRE(errors[0].to_string(lines, text, "main.hkm") ==
+            "main.hkm:1:1: error: Bad declaration\n"
+            "    1 | program \"main\"\n"
+            "      | ^~~~~~~\n"
+            "  Use a different declaration.\n"
+            "  debug: parser detail\n");
+    }
+
+    TEST_CASE(warning_policy_filters_and_promotes_by_keyword) {
+        auto const text = std::string{"program \"main\""};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto policies = hk::warning_options{{"disabled", hk::warning_action::ignore}, {"strict", hk::warning_action::error}};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors, policies};
+
+        REQUIRE(not ctx.warning(text.data(), text.data() + 7, "disabled", "Disabled", "Explanation"));
+        REQUIRE(errors.empty());
+        REQUIRE(not ctx.warning(text.data(), text.data() + 7, "normal", "Normal", "Explanation"));
+        REQUIRE(not ctx.has_errors());
+        REQUIRE(ctx.warning(text.data(), text.data() + 7, "strict", "Strict", "Explanation", "detail"));
+        REQUIRE(ctx.has_errors());
+        REQUIRE(errors.size() == 2);
+        REQUIRE(errors[0].warning_keyword().empty());
+        REQUIRE(errors[0].to_string(lines, text, "main.hkm").find("error: Strict") != std::string::npos);
+        REQUIRE(errors[1].warning_keyword() == "normal");
+        REQUIRE(errors[1].to_string(lines, text, "main.hkm").find("warning: Normal [normal]") != std::string::npos);
+        auto it = tokens.cbegin();
+        REQUIRE(not hk::parse_top(it, ctx, true));
+    }
+
+    TEST_CASE(distinct_diagnostics_at_same_range_are_preserved) {
+        auto const text = std::string{"program \"main\""};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+
+        ctx.error(text.data(), text.data() + 1, "First", "Explanation");
+        ctx.error(text.data(), text.data() + 1, "Second", "Explanation");
+        ctx.error(text.data(), text.data() + 1, "First", "Explanation");
+        REQUIRE(errors.size() == 2);
+    }
+
+    TEST_CASE(rejects_empty_warning_keyword) {
+        auto const text = std::string{"program \"main\""};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+
+        auto rejected = false;
+        try {
+            ctx.warning(text.data(), text.data() + 1, "", "Warning", "Explanation");
+        } catch (std::invalid_argument const&) {
+            rejected = true;
+        }
+        REQUIRE(rejected);
+        REQUIRE(errors.empty());
+        REQUIRE(not ctx.has_errors());
+    }
+
+    TEST_CASE(command_line_warning_options_set_parser_policy) {
+        auto opts = options{};
+        char const* args[] = {"hkc", "--no-warning=example", "--warning-as-error=example", "--no-warning=other"};
+        REQUIRE(opts.parse(4, args) == -1);
+        auto const text = std::string{"program \"main\""};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors, opts.warnings};
+        REQUIRE(not ctx.warning(text.data(), text.data() + 1, "other", "Other", "Explanation"));
+        REQUIRE(ctx.warning(text.data(), text.data() + 1, "example", "Example", "Explanation"));
+        REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].warning_keyword().empty());
+    }
+
+    TEST_CASE(command_line_rejects_empty_warning_keyword) {
+        auto opts = options{};
+        char const* args[] = {"hkc", "--warning-as-error="};
+        REQUIRE(opts.parse(2, args) == 2);
+    }
+
+    TEST_CASE(command_line_short_options_remain_usable) {
+        auto opts = options{};
+        char const* args[] = {"hkc", "-O2", "-h"};
+        REQUIRE(opts.parse(3, args) == 0);
+        REQUIRE(opts.optimize_level == options::optimize_level_type::aggressive);
+        REQUIRE(opts.help);
     }
 };

@@ -19,7 +19,7 @@ public:
     {
     }
 
-    [[nodiscard]] std::expected<datum, hkc_error> evaluate_expression(datum_namespace const& ctx) const override
+    [[nodiscard]] diagnostic_result<datum> evaluate_expression(datum_namespace const& ctx) const override
     {
         auto const rhs_ = rhs->evaluate_expression(ctx);
         if (not rhs_) {
@@ -34,7 +34,8 @@ public:
             std::unreachable();
 
         } catch (std::invalid_argument const&) {
-            return add(hkc_error::invalid_operand_types, "rhs: {}", rhs_->repr());
+            return error("Invalid operand type in build guard.",
+                "Use an operand compatible with the operator.", std::format("rhs: {}", rhs_->repr()));
         }
     }
 

@@ -12,7 +12,7 @@
 
 namespace hk {
 
-[[nodiscard]] static std::expected<void, hkc_error> check_statement_tokens(token_iterator it, parse_context& ctx)
+[[nodiscard]] static parse_result<void> check_statement_tokens(token_iterator it, parse_context& ctx)
 {
     for (; *it != '\0' and *it != ';'; ++it) {
         using enum hk::token::kind_type;
@@ -37,7 +37,8 @@ namespace hk {
             }
         }();
         if (not message.empty()) {
-            return ctx.add(ctx.begin(*it), ctx.end(*it), hkc_error::invalid_token, "{}", message);
+            return ctx.error(ctx.begin(*it), ctx.end(*it), std::string{message},
+                "Check the highlighted text for invalid characters, delimiters, or incomplete syntax.");
         }
     }
     return {};
@@ -72,7 +73,8 @@ namespace hk {
         return std::unexpected{library_node.error()};
 
     } else {
-        return ctx.add(first, ctx.end(*it), hkc_error::missing_top_declaration);
+        return ctx.error(first, ctx.end(*it), "Missing top-level declaration.",
+            "Start the file with a module, program, or library declaration.");
     }
 
     while (ctx.matches(*it, "import")) {
@@ -97,8 +99,13 @@ namespace hk {
             return std::unexpected{import_module.error()};
 
         } else {
-            return ctx.add(first, ctx.end(*it), hkc_error::invalid_prologue_statement);
+            return ctx.error(first, ctx.end(*it), "Invalid prologue statement.",
+                "Check the syntax of the import declaration.");
         }
+    }
+
+    if (ctx.has_errors()) {
+        return std::unexpected{parse_failure::reported};
     }
 
     if (only_prologue) {

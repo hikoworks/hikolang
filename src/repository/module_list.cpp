@@ -76,8 +76,10 @@ void module_list::deduplicate()
             }
             
             // Two modules with the same name in the same repository.
-            anchor_stack.back()->file_declaration().add(hkc_error::duplicate_module);
-            (*it)->file_declaration().add(hkc_error::duplicate_module);
+            anchor_stack.back()->file_declaration().error("Duplicate module.",
+                "Ensure that only one module with this name is enabled in the repository.");
+            (*it)->file_declaration().error("Duplicate module.",
+                "Ensure that only one module with this name is enabled in the repository.");
 
             // Keep only one of the duplicate anchors.
             // Adjust for the post-loop increment.
@@ -119,7 +121,8 @@ void module_list::deduplicate()
 
         } else {
             // A unanchored sub-module
-            (*it)->file_declaration().add(hkc_error::missing_anchor_module);
+            (*it)->file_declaration().error("Missing anchor module.",
+                "Declare an anchor module in the same repository for this submodule.");
             // Remove the module without an anchor. Adjust for post-loop
             // increment.
             it = _sources.erase(it) - 1;
@@ -155,7 +158,8 @@ void module_list::mark_used(std::vector<source*> todo)
                 }
 
             } else {
-                import_declaration->add(hkc_error::imported_module_not_found);
+                import_declaration->error("Imported module was not found.",
+                    "Check the module name and ensure the module is available in the project.");
             }
         }
     }
