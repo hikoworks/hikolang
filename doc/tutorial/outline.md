@@ -26,7 +26,7 @@
  - Widening conversion (:+)
  - Narrowing conversion (:!)
  - Exact matching (:)
- - Super-type matching (:^)
+ - Super-type matching (:+)
 
 👉 This is a core chapter cluster
 

@@ -1,12 +1,10 @@
 # statement-list
 
 [_attribute_]: attribute.md
-[_break_]: break.md
-[_code-block_]: code_block.md
-[_continue_]: continue.md
+[_break_]: break_statement.md
+[_continue_]: continue_statement.md
 [_documentation_]: documentation.md
-[_directive_]: directive.md
-[_goto_]: goto.md
+[_goto_]: goto_statement.md
 [_label_]: label.md
 [_statement_]: statement.md
 [_syntax-directive_]: syntax_directive.md

@@ -1,8 +1,8 @@
 # if-control-expression
 
 [_alternate-clauses_]: alternate_clauses.md
-[_attribute_]: annotation.md
-[_code-block_]: code_black.md
+[_attribute_]: attribute.md
+[_code-block_]: code_block.md
 [_condition-expression_]: condition_expression.md
 [_do-clause_]: do_clause.md
 [_init_expression_]: init_expression.md

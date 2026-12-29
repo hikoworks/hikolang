@@ -1,11 +1,8 @@
 # type-definition
 
-[_attributes_]: attributes.md
-[_argument-declaration-list_]: argument_declaration_list.md
 [_code-block_]: code_block.md
 [_fqname_]: fqname.md
 [_underlying_]: underlying.md
-[_function-definition_]: function_definition.md
 
 ## Syntax
 
@@ -63,7 +60,7 @@ fn struct(template_arguments, inheritence_list, attributes, members)
 }
 ```
 
-## Annotation
+## Attribute
 
 ### [[abi(x)]]
 

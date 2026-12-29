@@ -22,7 +22,7 @@ Features:
      in a register by known constant values.
  - errors can be defined as `auto_rethrow`:
    - Compiler automatically synthesises rethrow handlers.
-   - An `auto_rethrow` error aborts the application when it is not explicitly
+   - An `auto_rethrow` error aborts the program when it is not explicitly
      caught.
 
 ## Adding error codes
@@ -126,7 +126,7 @@ contract`:
  * `pre()`, `debug_pre()`, `post()`, `debug_post()`,
  * `invariant()`, `debug_invariant()`.
 
-See also the [assertions](assertions.md) document.
+See also the assertions section of the language specification.
 
 
 ## Traps

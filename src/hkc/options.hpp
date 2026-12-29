@@ -84,7 +84,7 @@ struct options {
      */
     bool test_recursive = false;
     
-    /** Build applications and libraries recursively in all cloned repositories.
+    /** Build programs and libraries recursively in all cloned repositories.
      */
     bool build_recursive = false;
 

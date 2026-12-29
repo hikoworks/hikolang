@@ -1,6 +1,5 @@
 # type-specifier
 
-[_type-operator]: type_operator.md
 [_type-expression_]: type_expression.md
 
 

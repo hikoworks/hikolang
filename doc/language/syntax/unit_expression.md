@@ -1,10 +1,10 @@
 # unit-expression
 
-[_enum_]: enum.md
+[_enum_]: ../enum.md
 [_id_]: id.md
 [_superscript_integer_literal_]: superscript_integer_literal.md
 [_integer_literal_]: integer_literal.md
-[Units and Tags]: ../unit_and_tags.md
+[Units and Tags]: ../units_and_tags.md
 
 
 ## Syntax

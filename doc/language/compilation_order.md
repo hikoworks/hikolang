@@ -36,3 +36,12 @@ compilation flags.
  - Update the current namespace based on the prologue and `namespace` statement
  - Add operators
 
+## 3. Demand-driven Elaboration and Translation
+
+ - Elaborate file-scope statements in order.
+ - Freeze overload sets when their meaning is first required.
+ - Instantiate only the selected templates needed by calls or exported
+   symbols.
+ - Allow translation to trigger additional elaboration for types or functions
+   first needed while generating code.
+

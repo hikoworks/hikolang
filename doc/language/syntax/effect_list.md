@@ -23,7 +23,7 @@ These are the prefix operators for effects in the list:
 These are the default effects in the language. You can add more using the
 [_syntax-effect_].
 
-See [_enum-definition_](enum_definition.md) how new effects can be added
+See [_enum-definition_](../enum.md) how new effects can be added
 to the `std.effect` enum.
 
 

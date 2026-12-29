@@ -3,7 +3,7 @@
 [_id_]: id.md
 [_integer-literal_]: integer_literal.md
 [_unit-expression_]: unit_expression.md
-[_superscript-literal_]: superscript_literal.md
+[_superscript-literal_]: superscript_integer_literal.md
 
 ## Syntax
 

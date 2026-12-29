@@ -38,10 +38,9 @@ automatically on pushes to `main`.
 It could be helpful having a more real time discussion through discord at:
 [Society of TJ](https://discord.gg/CSddDuM) channel #HikoGUI/general.
 
-We have written down a [code style](docs/code_style.md) which may help you
-understand certain constructs in our code. Currently we are transitioning
-to this new code style, so you may find some code that does not conform
-to this, don't worry about this :smile:
+We follow the repository's existing code style. Currently we are transitioning
+to a new code style, so you may find some code that does not conform; don't
+worry about this :smile:
 
 Installation and Build Instructions
 -----------------------------------

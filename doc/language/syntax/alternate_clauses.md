@@ -4,9 +4,7 @@
 [_catch-clauses_]: catch_clauses.md
 [_code-block_]: code_block.md
 [_condition-expression_]: condition_expression.md
-[_catch-expression_]: catch_expression.md
-[_flow_name_]: identifier.md
-[_statement-list]: statement_list.md
+[_flow_name_]: id.md
 
 ## Syntax
 

@@ -21,11 +21,11 @@ will ignore files and directories that start with a dot `.` or underscore `_`.
  - **Package**: A file that declares a package, the top-level of a module
    hierarchy. Packages can be imported by another repository.
  - **Module**: A file that declares a module that contains code that can be
-   used by other modules, applications, libraries and packages.
+   used by other modules, programs, libraries and packages.
 
 Each repository must have at least one `*.hkm` file that declares itself as
-either a `package`, `library` or `application`. A repository may contain
-multiple packages, libraries and applications.
+either a `package`, `library` or `program`. A repository may contain
+multiple packages, libraries and programs.
 
 
 ### Host repository
@@ -80,21 +80,21 @@ The standard library is by default added to the list of local repositories.
  1. **Clone**: The compiler will clone every repository declared with
     `repository` in any `.hkm` file recursively; into the `.hkdeps/` directory
     of the host repository.
- 2. **Download**: The compiler will build and execute every application
+ 2. **Download**: The compiler will build and execute every program
     with the `download` condition in depth-first order. This allows repositories
     to download data from remote servers. The data should be stored in the
     `.hkdeps/<name>-<hash>/` directory of the host repository.
- 3. **Generate**: The compiler will build and execute every application
+ 3. **Generate**: The compiler will build and execute every program
     with the `generate` condition in depth-first order. This allows repositories
     to generate code (and use data from previous `download` step).
- 4. **Test** (optional): The compiler will build and execute every application
+ 4. **Test** (optional): The compiler will build and execute every program
     with the `test` condition in the host repository. A `test-report.xml` file
     will be generated at the root of the host repository.
- 5. **Compile**: The compiler will build every application with the
+ 5. **Compile**: The compiler will build every program with the
     `compile` condition in the host repository.
 
 To test or compile recursively, use the `--test-recursive` or
-`--compile-recursive` options respectively.
+`--build-recursive` options respectively.
 
 Executables in cloned repositories are stored in the
 `.hkdeps/<name>-<hash>/bin/` of the host repository. Excutables from the host

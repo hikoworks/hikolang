@@ -13,7 +13,7 @@ lib-name := [_string-literal_]
 
 ## Semantics
 
-Link any applications that imports a module or its package recursively to
+Link any programs that import a module or its package recursively to
 the library named _lib-name_.
 
 The library is either an archive/static library or a dynamic/shared library 
@@ -32,6 +32,6 @@ version of a library.
 
 ### Build guard (optional)
 
-The optional [_guard_expression_](guard_expression.md) is evaluated during the
+The optional [_guard_expression_](build_guard.md) is evaluated during the
 prologue-scan phase of compilation, this checks if the `import` statment
 should be processed or ignored.

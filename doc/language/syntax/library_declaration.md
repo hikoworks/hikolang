@@ -26,7 +26,7 @@ The compiler will automatically create:
  - A header file for C/C++ that matches the ABI of the exposed functions and
    variables.
 
-The optional [_guard_expression_](guard_expression.md) is evaluated during the
+The optional [_guard_expression_](build_guard.md) is evaluated during the
 prologue-scan phase of compilation, this checks if the file should be compiled.
-If no [_guard_expression_](guard_expression.md) is specified then the file
-is compiled when all other [_guard_expression_](guard_expression.md) fail.
+If no [_guard_expression_](build_guard.md) is specified then the file
+is compiled when all other [_guard_expression_](build_guard.md) fail.

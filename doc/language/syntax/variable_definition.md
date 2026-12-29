@@ -1,13 +1,11 @@
 # variable-definition
 
-[_attribute_]: attribute.md
 [_expression_]: expression.md
-[_body_]: body.md
+
 [_file_]: file.md
 [_fqname_]: fqname.md
-[_id_]: id.md
 [_init-expression_]: init_expression.md
-[_code-block_]: code-block.md
+[_code-block_]: code_block.md
 [_condition-expression_]: condition_expression.md
 [_type-specifier_]: type_specifier.md
 [_type-expression_]: type_expression.md
@@ -38,7 +36,7 @@ Declares a variable with a [_fqname_] which can be used in the scope or child
 scopes where the variable is declared.
 
 Variable declarations may appear in the following contexts:
- - In the [_body_] of a [_file_]; which makes it a global variable.
+ - In the [_file_]; which makes it a global variable.
  - In a [_code-block_].
  - In a [_init-expression_] of a control-expression; the variable is then
    declared in the scope of all following [_condition-expression_]s and
@@ -84,13 +82,14 @@ will call different methods on the value.
  Initializer          | Method         | Description
  :------------------- | :------------- | :----------
  `<-` [_expression_]  | `__assign__()` | Assigns to a variable
- `=` [_expression_]   | `__merge__()`  | Merge function/type definitions
+ `=` [_expression_]   | `__extend__()` | Extends function/type/variable definitions
 
-Special types, like functions, have overload sets that may be merged.
+Special types, like functions, have overload sets that may be extended.
 
 > [!caution]
-> Technically any type can implement the `__merge__()` method,
-> but it should be extremely rare. As we want `=` to mean immutable.
+> Technically any type can implement the `__extend__()` method,
+> but it should be rare. The `=` operator means extension or
+> immutable declaration, not mutable assignment.
 
 
 ### enum member

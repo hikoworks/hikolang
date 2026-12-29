@@ -2,7 +2,7 @@
 
 [_build-guard_]: build_guard.md
 [_fqname_]: fqname.md
-[_build-guard-expression_]: build_guard_expression.md
+[_build-guard-expression_]: build_guard.md
 [_version-literal_]: version_literal.md
 
 ## Syntax

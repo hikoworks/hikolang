@@ -44,7 +44,7 @@ options::options()
         return std::string{};
     });
 
-    parser.add("--list", "List all repositories, packages, applications, libraries and dependencies.", [this](std::string_view) {
+    parser.add("--list", "List all repositories, packages, programs, libraries and dependencies.", [this](std::string_view) {
         command |= command_type::list;
         return std::string{};
     });
@@ -58,7 +58,7 @@ options::options()
             return std::string{};
         });
 
-    parser.add("--build", "Compile applications or libraries.", [this](std::string_view) {
+    parser.add("--build", "Compile programs or libraries.", [this](std::string_view) {
         command |= command_type::build;
         return std::string{};
     });
@@ -68,12 +68,12 @@ options::options()
         return std::string{};
     });
 
-    parser.add("--sign", "Sign the compiled applications with a digital signature.", [this](std::string_view) {
+    parser.add("--sign", "Sign the compiled programs with a digital signature.", [this](std::string_view) {
         command |= command_type::sign;
         return std::string{};
     });
 
-    parser.add("--distribute", "Package the compiled applications into a distributable format.", [this](std::string_view) {
+    parser.add("--distribute", "Package the compiled programs into a distributable format.", [this](std::string_view) {
         command |= command_type::distribute;
         return std::string{};
     });
@@ -155,7 +155,7 @@ options::options()
         return std::string{};
     });
 
-    parser.add("--build-recursive", "Compile all applications recursively in all cloned repositories.", [this](std::string_view) {
+    parser.add("--build-recursive", "Compile all programs recursively in all cloned repositories.", [this](std::string_view) {
         build_recursive = true;
         return std::string{};
     });
