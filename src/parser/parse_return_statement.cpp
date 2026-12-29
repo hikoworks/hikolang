@@ -1,5 +1,5 @@
 #include "parse_return_statement.hpp"
-#include "ast/identifier_expression_node.hpp"
+#include "parse_expression.hpp"
 
 namespace hk {
 
@@ -12,14 +12,12 @@ namespace hk {
     ++it;
     auto r = std::make_unique<ast::return_statement_node>(first, nullptr);
 
-    if (*it == token::kind_type::identifier) {
-        auto value = ctx.identifier_value(*it);
-        if (not value) {
-            return ctx.error(ctx.begin(*it), ctx.end(*it), std::format("Insecure identifier `{}`.", ctx.spelling(*it)),
-                "Use permitted Unicode characters and avoid mixing scripts.", std::format("{}", value.error()));
-        }
-        r->expression = std::make_unique<ast::identifier_expression_node>(ctx.begin(*it), ctx.end(*it), std::move(*value));
-        ++it;
+    auto expression = parse_expression(it, ctx);
+    if (expression.has_failure()) {
+        return parse_failure;
+    }
+    if (expression) {
+        r->expression = std::move(expression).value();
     }
 
     if (*it != ';') {

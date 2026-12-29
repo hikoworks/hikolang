@@ -1,9 +1,16 @@
 
 program "return42";
 
+syntax operator left 5000 &+ __mod_add__;
+
+fn __mod_add__(a : __i32, b : __i32) -> __i32
+{
+    return __builtin_mod_add__(a, b);
+}
+
 fn main()
 {
     // Return a i32 llvm-integer with the value 42.
     // See native_numbers.md
-    return __i32_42;
+    return __i32_40 &+ __i32_2;
 }

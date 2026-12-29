@@ -1,0 +1,18 @@
+#pragma once
+
+#include "expression_node.hpp"
+#include <vector>
+
+namespace hk::ast {
+
+class operator_expression_node : public expression_node {
+public:
+    std::string symbol;
+    std::string function;
+    std::vector<std::unique_ptr<expression_node>> operands;
+
+    operator_expression_node(char const* first, char const* last, std::string symbol, std::string function);
+    [[nodiscard]] generator<node *> children() const override;
+};
+
+} // namespace hk::ast

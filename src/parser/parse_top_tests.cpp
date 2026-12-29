@@ -3,9 +3,12 @@
 #include "parse_build_guard_expression.hpp"
 #include "parse_function_definition.hpp"
 #include "parse_return_statement.hpp"
+#include "parse_syntax_operator.hpp"
 #include "ast/build_guard_literal_node.hpp"
+#include "ast/call_expression_node.hpp"
 #include "ast/function_definition_node.hpp"
 #include "ast/identifier_expression_node.hpp"
+#include "ast/operator_expression_node.hpp"
 #include "ast/return_statement_node.hpp"
 #include "ast/module_declaration_node.hpp"
 #include "ast/program_declaration_node.hpp"
@@ -45,8 +48,23 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(result.has_value());
         REQUIRE(errors.empty());
         REQUIRE(*it == '\0');
-        REQUIRE((*result)->body.size() == 1);
-        auto const* function = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
+        REQUIRE((*result)->body.size() == 2);
+        auto const* implementation = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
+        REQUIRE(implementation != nullptr);
+        REQUIRE(implementation->parameters.size() == 2);
+        REQUIRE(implementation->parameters[0].name == "a");
+        REQUIRE(implementation->parameters[0].type.string() == "__i32");
+        REQUIRE(implementation->return_type.has_value());
+        REQUIRE(implementation->return_type->string() == "__i32");
+        auto const* implementation_return = dynamic_cast<hk::ast::return_statement_node const*>(implementation->body->statements[0].get());
+        REQUIRE(implementation_return != nullptr);
+        auto const* call = dynamic_cast<hk::ast::call_expression_node const*>(implementation_return->expression.get());
+        REQUIRE(call != nullptr);
+        REQUIRE(call->arguments.size() == 2);
+        auto const* callee = dynamic_cast<hk::ast::identifier_expression_node const*>(call->callee.get());
+        REQUIRE(callee != nullptr);
+        REQUIRE(callee->name == "__builtin_mod_add__");
+        auto const* function = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[1].get());
         REQUIRE(function != nullptr);
         REQUIRE(function->name.string() == ".main");
         REQUIRE(function->body != nullptr);
@@ -54,14 +72,259 @@ TEST_SUITE(parse_top_suite)
         auto const* statement = dynamic_cast<hk::ast::return_statement_node const*>(function->body->statements[0].get());
         REQUIRE(statement != nullptr);
         REQUIRE(statement->expression != nullptr);
-        auto const* identifier = dynamic_cast<hk::ast::identifier_expression_node const*>(statement->expression.get());
+        auto const* op = dynamic_cast<hk::ast::operator_expression_node const*>(statement->expression.get());
+        REQUIRE(op != nullptr);
+        REQUIRE(op->symbol == "&+");
+        REQUIRE(op->function == "__mod_add__");
+        REQUIRE(op->operands.size() == 2);
+        auto const* identifier = dynamic_cast<hk::ast::identifier_expression_node const*>(op->operands[0].get());
         REQUIRE(identifier != nullptr);
-        REQUIRE(identifier->name == "__i32_42");
-        REQUIRE(std::string_view(identifier->first, identifier->last) == "__i32_42");
+        REQUIRE(identifier->name == "__i32_40");
+        REQUIRE(std::string_view(identifier->first, identifier->last) == "__i32_40");
         (*result)->fixup(nullptr);
         REQUIRE(&function->body->parent() == function);
         REQUIRE(&statement->parent() == function->body.get());
         REQUIRE(&statement->expression->parent() == statement);
+        REQUIRE(&identifier->parent() == op);
+        REQUIRE(&call->arguments[0]->parent() == call);
+    }
+
+    TEST_CASE(operator_precedence_associativity_and_calls) {
+        auto const text = std::string{
+            "program \"main\"; syntax operator left 5000 + add; syntax operator left 4000 * mul; "
+            "syntax operator right 6000 ^ power; syntax operator prefix 2000 ~ neg; "
+            "syntax operator suffix 1000 ! post; "
+            "fn main() { return ~a + b * c ^ f(x, y)[z]! ^ d; }"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+
+        REQUIRE(result.has_value());
+        REQUIRE(errors.empty());
+        auto const* fn = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
+        auto const* ret = dynamic_cast<hk::ast::return_statement_node const*>(fn->body->statements[0].get());
+        auto const* power = dynamic_cast<hk::ast::operator_expression_node const*>(ret->expression.get());
+        REQUIRE(power != nullptr);
+        REQUIRE(power->function == "power");
+        auto const* add = dynamic_cast<hk::ast::operator_expression_node const*>(power->operands[0].get());
+        REQUIRE(add != nullptr);
+        REQUIRE(add->function == "add");
+        auto const* neg = dynamic_cast<hk::ast::operator_expression_node const*>(add->operands[0].get());
+        REQUIRE(neg != nullptr);
+        REQUIRE(neg->function == "neg");
+        auto const* mul = dynamic_cast<hk::ast::operator_expression_node const*>(add->operands[1].get());
+        REQUIRE(mul != nullptr);
+        REQUIRE(mul->function == "mul");
+        auto const* right_power = dynamic_cast<hk::ast::operator_expression_node const*>(power->operands[1].get());
+        REQUIRE(right_power != nullptr);
+        REQUIRE(right_power->function == "power");
+        auto const* post = dynamic_cast<hk::ast::operator_expression_node const*>(right_power->operands[0].get());
+        REQUIRE(post != nullptr);
+        REQUIRE(post->function == "post");
+        auto const* index = dynamic_cast<hk::ast::call_expression_node const*>(post->operands[0].get());
+        REQUIRE(index != nullptr);
+        REQUIRE(index->index);
+        REQUIRE(index->arguments.size() == 1);
+        auto const* call = dynamic_cast<hk::ast::call_expression_node const*>(index->callee.get());
+        REQUIRE(call != nullptr);
+        REQUIRE(not call->index);
+        REQUIRE(call->arguments.size() == 2);
+    }
+
+    TEST_CASE(operator_directives_only_affect_following_expressions) {
+        auto const text = std::string{
+            "program \"main\"; fn first() { return a + b; } "
+            "syntax operator left 5000 + add; fn second() { return a + b; }"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+        REQUIRE(result.has_failure());
+        REQUIRE(errors.size() == 1);
+    }
+
+    TEST_CASE(left_associative_keyword_operators_and_grouped_calls) {
+        auto const text = std::string{
+            "program \"main\"; syntax operator left 5000 plus add; "
+            "syntax operator prefix 2000 plus positive; "
+            "fn f() { return (plus a plus b plus c)(x)[y]; }"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+        REQUIRE(result.has_value());
+        REQUIRE(errors.empty());
+        auto const* fn = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
+        REQUIRE(fn != nullptr);
+        auto const* ret = dynamic_cast<hk::ast::return_statement_node const*>(fn->body->statements[0].get());
+        REQUIRE(ret != nullptr);
+        auto const* index = dynamic_cast<hk::ast::call_expression_node const*>(ret->expression.get());
+        REQUIRE(index != nullptr);
+        REQUIRE(index->index);
+        auto const* call = dynamic_cast<hk::ast::call_expression_node const*>(index->callee.get());
+        REQUIRE(call != nullptr);
+        auto const* outer = dynamic_cast<hk::ast::operator_expression_node const*>(call->callee.get());
+        REQUIRE(outer != nullptr);
+        REQUIRE(outer->function == "add");
+        auto const* inner = dynamic_cast<hk::ast::operator_expression_node const*>(outer->operands[0].get());
+        REQUIRE(inner != nullptr);
+        REQUIRE(inner->function == "add");
+        auto const* prefix = dynamic_cast<hk::ast::operator_expression_node const*>(inner->operands[0].get());
+        REQUIRE(prefix != nullptr);
+        REQUIRE(prefix->function == "positive");
+    }
+
+    TEST_CASE(rejects_duplicate_operators) {
+        auto const text = std::string{
+            "program \"main\"; syntax operator left 5000 + add; syntax operator right 5000 + other;"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+        REQUIRE(result.has_failure());
+        REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].message() == "Duplicate operator declaration.");
+    }
+
+    TEST_CASE(operator_declarations_store_distinct_kinds_and_associativity) {
+        auto const text = std::string{
+            "syntax operator prefix 2000 ! prefix_fn; syntax operator suffix 1000 ! suffix_fn; "
+            "syntax operator right 5000 ! binary_fn; syntax operator left 5000 + add;"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        REQUIRE(hk::parse_syntax_operator(it, ctx).has_value());
+        REQUIRE(hk::parse_syntax_operator(it, ctx).has_value());
+        REQUIRE(hk::parse_syntax_operator(it, ctx).has_value());
+        REQUIRE(hk::parse_syntax_operator(it, ctx).has_value());
+        REQUIRE(errors.empty());
+        using kind = hk::operator_table::kind_type;
+        using assoc = hk::operator_table::associativity_type;
+        auto prefix = ctx.operators.find("!", kind::prefix);
+        auto suffix = ctx.operators.find("!", kind::suffix);
+        auto binary = ctx.operators.find("!", kind::binary);
+        auto left = ctx.operators.find("+", kind::binary);
+        REQUIRE(prefix.has_value());
+        REQUIRE(suffix.has_value());
+        REQUIRE(binary.has_value());
+        REQUIRE(left.has_value());
+        REQUIRE(prefix->function == "prefix_fn");
+        REQUIRE(prefix->associativity == assoc::right);
+        REQUIRE(suffix->function == "suffix_fn");
+        REQUIRE(suffix->associativity == assoc::left);
+        REQUIRE(binary->function == "binary_fn");
+        REQUIRE(binary->associativity == assoc::right);
+        REQUIRE(left->associativity == assoc::left);
+        REQUIRE(not ctx.operators.find("+", kind::suffix).has_value());
+    }
+
+    TEST_CASE(chooses_tighter_binary_over_suffix) {
+        auto const text = std::string{
+            "program \"main\"; syntax operator suffix 2000 ! post; syntax operator left 1000 ! binary; "
+            "fn f() { return a ! (b); }"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+        REQUIRE(result.has_value());
+        REQUIRE(errors.empty());
+        auto const* fn = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
+        REQUIRE(fn != nullptr);
+        auto const* ret = dynamic_cast<hk::ast::return_statement_node const*>(fn->body->statements[0].get());
+        REQUIRE(ret != nullptr);
+        auto const* op = dynamic_cast<hk::ast::operator_expression_node const*>(ret->expression.get());
+        REQUIRE(op != nullptr);
+        REQUIRE(op->function == "binary");
+        REQUIRE(op->operands.size() == 2);
+    }
+
+    TEST_CASE(chooses_tighter_suffix_over_binary) {
+        auto const text = std::string{
+            "program \"main\"; syntax operator suffix 1000 ! post; syntax operator left 2000 ! binary; "
+            "fn f() { return a ! (b); }"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+        REQUIRE(result.has_value());
+        REQUIRE(errors.empty());
+        auto const* fn = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
+        REQUIRE(fn != nullptr);
+        auto const* ret = dynamic_cast<hk::ast::return_statement_node const*>(fn->body->statements[0].get());
+        REQUIRE(ret != nullptr);
+        auto const* call = dynamic_cast<hk::ast::call_expression_node const*>(ret->expression.get());
+        REQUIRE(call != nullptr);
+        auto const* op = dynamic_cast<hk::ast::operator_expression_node const*>(call->callee.get());
+        REQUIRE(op != nullptr);
+        REQUIRE(op->function == "post");
+        REQUIRE(op->operands.size() == 1);
+    }
+
+    TEST_CASE(rejects_equal_precedence_suffix_binary_ambiguity) {
+        auto const text = std::string{
+            "program \"main\"; syntax operator suffix 1000 ! post; syntax operator left 1000 ! binary; "
+            "fn f() { return a ! (b); }"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+        REQUIRE(result.has_failure());
+        REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].message() == "Ambiguous operator.");
+    }
+
+    TEST_CASE(uses_suffix_without_a_binary_operand_even_at_equal_precedence) {
+        auto const text = std::string{
+            "program \"main\"; syntax operator suffix 1000 ! post; syntax operator left 1000 ! binary; "
+            "fn f() { return a !; }"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+        REQUIRE(result.has_value());
+        REQUIRE(errors.empty());
+        auto const* fn = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
+        REQUIRE(fn != nullptr);
+        auto const* ret = dynamic_cast<hk::ast::return_statement_node const*>(fn->body->statements[0].get());
+        REQUIRE(ret != nullptr);
+        auto const* op = dynamic_cast<hk::ast::operator_expression_node const*>(ret->expression.get());
+        REQUIRE(op != nullptr);
+        REQUIRE(op->function == "post");
+        REQUIRE(op->operands.size() == 1);
+    }
+
+    TEST_CASE(invalid_operator_declaration_does_not_change_table) {
+        auto const text = std::string{"syntax operator left 5000 + add other;"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_syntax_operator(it, ctx);
+        REQUIRE(result.has_failure());
+        REQUIRE(errors.size() == 1);
+        REQUIRE(not ctx.operators.find("+", hk::operator_table::kind_type::binary).has_value());
+    }
+
+    TEST_CASE(rejects_missing_operator_operand) {
+        auto const text = std::string{"program \"main\"; syntax operator left 5000 + add; fn f() { return a +; }"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+        REQUIRE(result.has_failure());
+        REQUIRE(errors.size() == 1);
+        REQUIRE(errors[0].message() == "Missing operator operand.");
     }
 
     TEST_CASE(parses_empty_returns_and_multiple_functions) {

@@ -7,6 +7,7 @@
 #include "parse_program_declaration.hpp"
 #include "parse_library_declaration.hpp"
 #include "parse_function_definition.hpp"
+#include "parse_syntax_operator.hpp"
 #include "ast/module_node.hpp"
 #include "ast/program_node.hpp"
 #include "ast/library_node.hpp"
@@ -87,6 +88,12 @@ namespace hk {
     while (*it != '\0') {
         if (not ctx.check_statement_tokens(it)) {
             return parse_failure;
+        }
+        if (ctx.matches(*it, "syntax")) {
+            if (not parse_syntax_operator(it, ctx)) {
+                return parse_failure;
+            }
+            continue;
         }
         if (not ctx.matches(*it, "fn")) {
             return ctx.error(ctx.begin(*it), ctx.end(*it), "Expected a function definition.",

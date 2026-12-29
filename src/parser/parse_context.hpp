@@ -3,6 +3,7 @@
 
 #include "error/error_list.hpp"
 #include "parse_result.hpp"
+#include "operator_table.hpp"
 #include "token_iterator.hpp"
 #include "utility/semantic_version.hpp"
 #include "utility/unicode.hpp"
@@ -15,6 +16,7 @@ namespace hk {
 
 class parse_context {
 public:
+    operator_table operators;
     parse_context(std::string_view text, std::filesystem::path path, hk::line_table const& lines, error_list& errors,
         warning_options const& warnings = {}) :
         _text(text), _path(std::move(path)), _lines(lines), _errors(errors), _warnings(warnings) {}

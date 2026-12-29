@@ -101,4 +101,17 @@ TEST_CASE(unclosed_brackets_are_reported_even_after_a_separator)
     REQUIRE(tokens[1] == hk::token::kind_type::mismatched_closing_paren_error);
 }
 
+TEST_CASE(inserts_only_one_semicolon_before_multiple_eof_sentinels)
+{
+    auto tokens = hk::tokenize("value");
+    tokens.emplace_back('\0', 0, 5);
+    tokens.emplace_back('\0', 0, 5);
+    tokens.emplace_back('\0', 0, 5);
+    hk::tokenize_insert_semicolons(tokens);
+
+    REQUIRE(tokens[1] == ';');
+    REQUIRE(tokens[2] == '\0');
+    REQUIRE(tokens[3] == '\0');
+}
+
 };
