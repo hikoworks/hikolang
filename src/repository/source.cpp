@@ -74,7 +74,7 @@ source::source(hk::repository &parent, fqname generating_module, size_t lineno) 
         }
 
         _source_code.clear();
-        _lines = {};
+        _lines.reset();
         _errors.clear();
         modified = true;
 
@@ -100,7 +100,7 @@ std::expected<bool, std::error_code> source::parse_prologue()
 
     auto [tokens, lines] = hk::tokenizer(path(), _source_code);
     _lines = std::move(lines);
-    auto ctx = parse_context(_source_code, path(), _lines, _errors);
+    auto ctx = parse_context(_source_code, path(), this->lines(), _errors);
     auto it = tokens.cbegin();
     if (auto optional_ast = parse_top(it, ctx, true)) {
         _prologue_ast = std::move(optional_ast).value();

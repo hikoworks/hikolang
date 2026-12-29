@@ -15,6 +15,7 @@
 #include <variant>
 #include <compare>
 #include <mutex>
+#include <optional>
 
 namespace hk {
 
@@ -162,7 +163,8 @@ public:
 
     [[nodiscard]] hk::line_table const& lines() const noexcept
     {
-        return _lines;
+        assert(_lines.has_value());
+        return *_lines;
     }
 
     [[nodiscard]] std::string_view text() const noexcept
@@ -245,7 +247,7 @@ private:
      *
      * This is used to query where a character is located.
      */
-    hk::line_table _lines;
+    std::optional<hk::line_table> _lines;
 
     /** The abstract syntax tree of just the prologue.
      *

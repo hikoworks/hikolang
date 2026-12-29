@@ -37,48 +37,52 @@ public:
     };
 
 
-    line_table() = default;
-
-    /** Find the character location in a string.
-     */
-    [[nodiscard]] line_info find(size_t offset) const;
-
-    /** Add a line with the given offset and source line number.
+    /** Construct a line table for the given source file and tokens.
      *
-     * @note Lines should be added in ascending order of their offsets.
-     * @param offset The byte offset of the line in the source code.
-     * @param source_line_nr The line number in the source code.
+     * @param path The path to the source file.
+     * @param text The source code text.
+     * @param tokens The tokens extracted from the source code.
      */
-    void add_line(size_t offset, size_t source_line_nr);
+    line_table(std::filesystem::path const &path, std::string_view text, std::vector<token> &tokens);
 
-    /** Add a line with the given offset, original line number, and original file path.
+    struct location_type {
+        /** The column number in the source code, counted in UTF-16 code-units.
+         */
+        size_t column_nr = 0;
+
+        /** The line number in the source code, counted from zero.
+         */
+        size_t line_nr = 0;
+
+        /** The original line number, one-based unless overridden by a directive.
+         */
+        size_t origin_line_nr = 0;
+
+        /** The path to the original file or empty.
+         *
+         * If empty, the line originates from the source file.
+         * If set, it indicates the original file from from which the source file was generated.
+         */
+        hk::interned_string origin_path = {};
+    };
+
+    /** Get the character location in the source code.
      *
-     * @note Offsets should already be added by `add_line(size_t offset, size_t source_line_nr)`.
-     * @param offset The byte offset of the line in the source code.
-     * @param origin_line_nr The line number in the original file.
-     * @param origin_path The path to the original file, or empty to retain the current path.
+     * @param text The source code text.
+     * @param offset The byte offset in the source code.
+     * @return The find result corresponding to the given offset.
      */
-    void add_line(size_t offset, size_t origin_line_nr, hk::interned_string origin_path);
-
-    /** Add the physical lines from the input text. */
-    void add_lines(std::string_view text);
-
-    /** Apply #line directives and mark their tokens as deleted.
-     *
-     * Physical lines must be added first. Relative paths are resolved against
-     * the directory containing path.
-     */
-    void add_lines(std::string_view text, std::vector<token> &tokens, std::filesystem::path const &path);
-
-    /** Finalize the line table.
-     *
-     * This function should be called after all lines have been added.
-     * It performs any necessary processing to prepare the line table for use.
-     */
-    void finalize();
+    [[nodiscard]] location_type get(std::string_view text, size_t offset) const;
 
 private:
     std::vector<line_info> _v = {};
+
+    /** Find the character location in a string.
+     *
+     * @param offset The byte offset in the source code.
+     * @return The line information corresponding to the given offset.
+     */
+    [[nodiscard]] line_info find(size_t offset) const;
 };
 
 }
