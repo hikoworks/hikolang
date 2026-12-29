@@ -18,12 +18,6 @@
 #include <cstring>
 #include <gsl/gsl>
 
-#if defined(_WIN32)
-#include <windows.h>
-#include <stringapiset.h>
-#include <shellapi.h>
-#endif
-
 namespace hk {
 
 command_line::option_type::option_type(
@@ -317,58 +311,9 @@ void command_line::add(
     return arguments;
 }
 
-#if defined(_WIN32)
-[[nodiscard]] static std::vector<std::string> win32_get_command_line_arguments()
-{
-auto w_line = GetCommandLineW();
-    assert(w_line != nullptr);
-
-    int w_argc = 0;
-    auto w_args = CommandLineToArgvW(w_line, &w_argc);
-    if (w_args == nullptr) {
-        std::println("Failed to parse command line: {}", GetLastError());
-        return {};
-    }
-    assert(w_argc > 0);
-
-    auto arguments = std::vector<std::string>{};
-    arguments.resize(static_cast<std::size_t>(w_argc - 1));
-
-    for (int i = 1; i < w_argc; ++i) {
-        auto w_arg = std::wstring_view{w_args[i]};
-        auto &argument = arguments[static_cast<std::size_t>(i - 1)];
-
-        // Reserve enough space for UTF-8 conversion.
-        argument.resize_and_overwrite(
-            w_arg.size() * 4,
-            [&w_arg](char *p, std::size_t count) {
-                return WideCharToMultiByte(
-                    CP_UTF8, 0,
-                    w_arg.data(), static_cast<int>(w_arg.size()),
-                    p, gsl::narrow_cast<int>(count),
-                    nullptr,
-                    nullptr);
-            });
-
-        if (argument.empty()) {
-            std::println("Failed to convert argument {} to UTF-8: {}", i, GetLastError());
-            LocalFree(w_args);
-            return {};
-        }
-    }
-
-    LocalFree(w_args);
-    return arguments;
-}
-#endif
-
 [[nodiscard]] command_line::result_type command_line::parse(int argc, char const *const *argv) const
 {
-#ifdef _WIN32
-    auto arguments = win32_get_command_line_arguments();
-#else
     auto arguments = argv_to_command_line_arguments(argc, argv);
-#endif
     if (arguments.empty()) {
         std::println("Could not retrieve command line from the operating system.");
         return result_type::argument_error;
