@@ -266,6 +266,7 @@ void repository::recursive_scan_prologues(datum_namespace const& guard_namespace
         child->warnings = warnings;
         it = _child_repositories.insert(it, std::move(child));
     }
+    (*it)->print_diagnostics = print_diagnostics;
     return **it;
 }
 

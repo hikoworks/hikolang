@@ -115,9 +115,12 @@ TEST_CASE(recursive_repository_scan)
     std::filesystem::copy(source_path, repository_path);
 
     auto repository = hk::repository{repository_path};
+    repository.print_diagnostics = true;
     repository.recursive_scan_prologues(hk::datum_namespace{}, hk::repository_flags{});
 
     REQUIRE(repository.child_repositories().size() == 2);
+    REQUIRE(repository.child_repositories()[0]->print_diagnostics);
+    REQUIRE(repository.child_repositories()[1]->print_diagnostics);
     REQUIRE(repository.child_repositories()[0]->remote.url() == "https://github.com/hikoworks/hikolang-test-a.git");
     REQUIRE(repository.child_repositories()[1]->remote.url() == "https://github.com/hikoworks/hikolang-test-b.git");
 

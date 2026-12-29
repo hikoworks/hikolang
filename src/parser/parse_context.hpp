@@ -17,6 +17,9 @@ namespace hk {
 class parse_context {
 public:
     operator_table operators;
+    /** Print errors and warnings to stderr as they are recorded; disabled by default. */
+    bool print_diagnostics = false;
+
     parse_context(std::string_view text, std::filesystem::path path, hk::line_table const& lines, error_list& errors,
         warning_options const& warnings = {}) :
         _text(text), _path(std::move(path)), _lines(lines), _errors(errors), _warnings(warnings) {}
