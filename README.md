@@ -61,12 +61,6 @@ Features:
  * Builtin package manager
  * Extendable syntax
 
-Warnings are enabled by default. Use `--no-warning=<keyword>` to
-disable a warning, or `--warning-as-error=<keyword>` to treat it as an
-error. If the same keyword is specified more than once, the last option wins.
-The `repository-clone` warning reports failures to clone imported repositories.
-The compiler driver does not yet invoke the compilation pipeline.
-
 
 ## Fast errors
 
