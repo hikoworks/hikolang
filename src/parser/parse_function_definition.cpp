@@ -22,11 +22,48 @@ namespace hk {
 
     if (*it == '(') {
         ++it;
+        while (*it != ')') {
+            if (*it != token::kind_type::identifier) {
+                return ctx.error(ctx.begin(*it), ctx.end(*it), "Missing parameter name.", "Add a name for the parameter.");
+            }
+            auto parameter_name = ctx.identifier_value(*it);
+            if (not parameter_name) {
+                return ctx.error(ctx.begin(*it), ctx.end(*it), "Insecure parameter name.",
+                    "Use permitted Unicode characters and avoid mixing scripts.", std::format("{}", parameter_name.error()));
+            }
+            ++it;
+            if (not ctx.matches(*it, ":")) {
+                return ctx.error(ctx.begin(*it), ctx.end(*it), "Missing parameter type.", "Add a colon and a type name.");
+            }
+            ++it;
+            auto type = parse_relative_fqname(it, ctx);
+            if (type.has_failure()) {
+                return parse_failure;
+            }
+            if (not type) {
+                return ctx.error(ctx.begin(*it), ctx.end(*it), "Missing parameter type.", "Add a type name after the colon.");
+            }
+            r->parameters.push_back({std::move(*parameter_name), std::move(type).value()});
+            if (*it != ',') {
+                break;
+            }
+            ++it;
+        }
         if (*it != ')') {
-            return ctx.error(first, ctx.end(*it), "Expected an empty parameter list.",
-                "Close the parameter list with `)`.");
+            return ctx.error(first, ctx.end(*it), "Unclosed parameter list.", "Separate parameters with commas and close the list.");
         }
         ++it;
+    }
+    if (ctx.matches(*it, "->")) {
+        ++it;
+        auto type = parse_relative_fqname(it, ctx);
+        if (type.has_failure()) {
+            return parse_failure;
+        }
+        if (not type) {
+            return ctx.error(ctx.begin(*it), ctx.end(*it), "Missing return type.", "Add a type name after `->`.");
+        }
+        r->return_type = std::move(type).value();
     }
 
     // A newline between the signature and the opening brace becomes a semicolon.

@@ -20,8 +20,9 @@ _keyword_ := [_id_]
 
 ## Semantics
 
-The `syntax operator prefix` declaration introduces a new prefix operator in the
-language.
+A `syntax operator` declaration introduces an operator for subsequent
+expressions in the same file. It is processed during parsing and does not
+become an AST declaration.
 
  - _associativity_ - specifies the associativity of the operator (`left`,
    `right`, `prefix`, or `suffix`).
@@ -31,4 +32,8 @@ language.
    others. Lower precedence values bind more tightly than higher ones.
  - [_id_] provides - the name of the function implementing the operator.
 
+Prefix, suffix, and binary uses of the same symbol may be declared separately.
+Two declarations for the same symbol and kind are an error. When both suffix and
+binary interpretations are possible, the form with the lower precedence value
+is used; equal precedence is an error.
 

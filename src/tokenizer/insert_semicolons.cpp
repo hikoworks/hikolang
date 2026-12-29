@@ -33,6 +33,7 @@ void tokenize_insert_semicolons(std::vector<token> &tokens)
             }
             it->set_kind(';');
             suppress_semicolon = true;
+            continue;
 
         } else if (*it == '\n') {
             // After semicolon insertion, there are no line feeds needed anymore.
