@@ -29,18 +29,18 @@ public:
     {
     }
 
-    [[nodiscard]] diagnostic_result<datum> evaluate_expression(datum_namespace const& ctx) const override
+    [[nodiscard]] std::optional<datum> evaluate_expression(datum_namespace const& ctx) const override
     {
         assert(lhs != nullptr);
         auto const lhs_ = lhs->evaluate_expression(ctx);
         if (not lhs_) {
-            return std::unexpected{lhs_.error()};
+            return std::nullopt;
         }
 
         assert(rhs != nullptr);
         auto const rhs_ = rhs->evaluate_expression(ctx);
         if (not rhs_) {
-            return std::unexpected{rhs_.error()};
+            return std::nullopt;
         }
 
         try {

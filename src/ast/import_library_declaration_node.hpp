@@ -19,17 +19,17 @@ public:
     {
     }
 
-    diagnostic_result<void> evaluate_build_guard(datum_namespace const& ctx) override
+    bool evaluate_build_guard(datum_namespace const& ctx) override
     {
         if (build_guard == nullptr) {
             _build_guard_result = logic::_;
-            return {};
+            return true;
         } else if (auto r = build_guard->evaluate_expression(ctx)) {
             _build_guard_result = to_logic(static_cast<bool>(*r));
-            return {};
+            return true;
         } else {
             _build_guard_result = logic::X;
-            return std::unexpected{r.error()};
+            return false;
         }
     }
 

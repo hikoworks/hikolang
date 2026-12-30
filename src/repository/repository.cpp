@@ -118,20 +118,16 @@ bool repository::gather_modules()
     return modified;
 }
 
-diagnostic_result<void> repository::evaluate_build_guard(datum_namespace const& ctx)
+bool repository::evaluate_build_guard(datum_namespace const& ctx)
 {
     auto failed = false;
     for (auto &source : _sources_by_path) {
-        if (auto r = source->evaluate_build_guard(ctx); not r.has_value()) {
+        if (auto r = source->evaluate_build_guard(ctx); not r) {
             failed = true;
         }
     }
     
-    if (failed) {
-        return std::unexpected{diagnostic_failure{}};
-    }
-
-    return {};
+    return not failed;
 }
 
 bool repository::parse_prologues()

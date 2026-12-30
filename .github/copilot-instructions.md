@@ -1,5 +1,11 @@
 # Copilot instructions
 
+## C++ Validation
+
+For C++ changes, run the platform's lint preset to run clang-tidy, in addition
+to the relevant build and tests. The lint build checks only files being
+compiled; use `--clean-first` when a full-tree clang-tidy check is needed.
+
 ## README.md
 
 Do not modify the README.md file automatically. It is used for people to

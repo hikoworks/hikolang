@@ -1,15 +1,14 @@
 
 #pragma once
 
-#include "error/diagnostic_result.hpp"
 #include "utility/generator.hpp"
 #include "utility/datum_namespace.hpp"
 #include <string>
 #include <memory>
 #include <variant>
 #include <cassert>
-#include <expected>
 #include <format>
+#include <optional>
 
 namespace hk {
 class source;
@@ -62,7 +61,7 @@ public:
 
     // Both methods record a diagnostic even when their return value is ignored.
     // NOLINTNEXTLINE(modernize-use-nodiscard)
-    std::unexpected<diagnostic_failure> error(std::string message, std::string explanation, std::string debug_information = {}) const;
+    std::nullopt_t error(std::string message, std::string explanation, std::string debug_information = {}) const;
     // NOLINTNEXTLINE(modernize-use-nodiscard)
     bool warning(std::string warning_keyword, std::string message, std::string explanation, std::string debug_information = {}) const;
 
@@ -75,7 +74,7 @@ public:
      * 
      * @param ctx The namespace used by the compilation expressions.
      */
-    virtual diagnostic_result<void> evaluate_build_guard(datum_namespace const& ctx);
+    virtual bool evaluate_build_guard(datum_namespace const& ctx);
 
     virtual char const *fixup(node *parent)
     {

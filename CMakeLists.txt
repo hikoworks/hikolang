@@ -82,7 +82,6 @@ add_library(hk_objects OBJECT
     "${CMAKE_CURRENT_SOURCE_DIR}/src/error/error_item.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/error/error_item.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/error/error_list.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/error/diagnostic_result.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/parser/consume.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/parser/consume.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/parser/operator_table.cpp"

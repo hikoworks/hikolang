@@ -192,7 +192,7 @@ public:
 
     [[nodiscard]] generator<ast::import_module_declaration_node*> imported_modules() const;
 
-    diagnostic_result<void> evaluate_build_guard(datum_namespace const& ctx);
+    bool evaluate_build_guard(datum_namespace const& ctx);
 
 private:
     mutable std::mutex _mutex;

@@ -13,7 +13,7 @@ public:
 
     build_guard_variable_node(char const *first, char const *last, fqname name) : build_guard_expression_node(first, last), name(std::move(name)) {}
 
-    [[nodiscard]] diagnostic_result<datum> evaluate_expression(datum_namespace const& ctx) const override
+    [[nodiscard]] std::optional<datum> evaluate_expression(datum_namespace const& ctx) const override
     {
         if (auto optional_value = ctx.get(name)) {
             return *optional_value;
