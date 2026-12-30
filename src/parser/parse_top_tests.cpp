@@ -483,7 +483,7 @@ TEST_SUITE(parse_top_suite)
     }
 
     TEST_CASE(parses_literal_values_and_eof_semicolon) {
-        auto const text = std::string{"program \"a\\\"b\" 1.2.* if 0x10 == 16"};
+        auto const text = std::string{R"(program "a\"b" 1.2.* if 0x10 == 16)"};
         auto const path = std::filesystem::path{"main.hkm"};
         auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
@@ -718,7 +718,7 @@ TEST_SUITE(parse_top_suite)
 
     TEST_CASE(command_line_warning_options_set_parser_policy) {
         auto opts = options{};
-        char const* args[] = {"hkc", "--no-warning=example", "--warning-as-error=example", "--no-warning=other"};
+        char const* args[] = {"hkc", "--no-warning=example", "--warning-as-error=example", "--no-warning=other"}; // NOLINT(modernize-avoid-c-arrays)
         REQUIRE(opts.parse(4, args) == -1);
         auto const text = std::string{"program \"main\""};
         auto [tokens, lines] = hk::tokenizer(text);
@@ -732,13 +732,13 @@ TEST_SUITE(parse_top_suite)
 
     TEST_CASE(command_line_rejects_empty_warning_keyword) {
         auto opts = options{};
-        char const* args[] = {"hkc", "--warning-as-error="};
+        char const* args[] = {"hkc", "--warning-as-error="}; // NOLINT(modernize-avoid-c-arrays)
         REQUIRE(opts.parse(2, args) == 2);
     }
 
     TEST_CASE(command_line_short_options_remain_usable) {
         auto opts = options{};
-        char const* args[] = {"hkc", "-O2", "-h"};
+        char const* args[] = {"hkc", "-O2", "-h"}; // NOLINT(modernize-avoid-c-arrays)
         REQUIRE(opts.parse(3, args) == 0);
         REQUIRE(opts.optimize_level == options::optimize_level_type::aggressive);
         REQUIRE(opts.help);

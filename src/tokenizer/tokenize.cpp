@@ -3,7 +3,7 @@
 #include "tokenize_fsm.hpp"
 #include <utility>
 #include <cstddef>
-
+#include <gsl/gsl>
 
 namespace hk {
 
@@ -19,7 +19,7 @@ namespace hk {
     // Expose the newly available capacity as writable elements. The caller
     // later trims this temporary size to the number of emitted tokens.
     tokens.resize(tokens.capacity());
-    return tokens.begin() + old_size;
+    return tokens.begin() + gsl::narrow<ptrdiff_t>(old_size);
 }
 
 
@@ -57,7 +57,7 @@ void tokenize(std::string_view s, std::vector<token> &tokens)
             if (instruction.rewind_utf8()) {
                 // Move the cursor back to the UTF-8 code point start.
                 --i;
-                while ((data[i] & 0xc0) == 0x80) {
+                while ((data[i] & 0xc0) == 0x80) { // NOLINT(readability-magic-numbers)
                     --i;
                 }
             }

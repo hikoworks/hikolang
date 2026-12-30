@@ -100,13 +100,13 @@ parse_result<long long> parse_context::integer_value(hk::token const& t)
         negative = s.front() == '-';
         s.remove_prefix(1);
     }
-    auto base = 10;
+    auto base = 10; // NOLINT(readability-magic-numbers)
     if (s.size() >= 2 and s[0] == '0') {
         switch (s[1]) {
-        case 'b': case 'B': base = 2; break;
-        case 'o': case 'O': base = 8; break;
-        case 'd': case 'D': base = 10; break;
-        case 'x': case 'X': base = 16; break;
+        case 'b': case 'B': base = 2; break; // NOLINT(readability-magic-numbers)
+        case 'o': case 'O': base = 8; break; // NOLINT(readability-magic-numbers)
+        case 'd': case 'D': base = 10; break; // NOLINT(readability-magic-numbers)
+        case 'x': case 'X': base = 16; break; // NOLINT(readability-magic-numbers)
         }
         if (s[1] == 'b' or s[1] == 'B' or s[1] == 'o' or s[1] == 'O' or
             s[1] == 'd' or s[1] == 'D' or s[1] == 'x' or s[1] == 'X') {

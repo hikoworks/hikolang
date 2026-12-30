@@ -153,7 +153,7 @@ void module_list::mark_used(std::vector<source*> todo)
         for (auto import_declaration : source->imported_modules()) {
             if (auto imported_module_ptr = find(import_declaration->name)) {
                 // Add the imported module to the todo list.
-                if (done.find(imported_module_ptr) == done.end()) {
+                if (not done.contains(imported_module_ptr)) {
                     todo.push_back(imported_module_ptr);
                 }
 

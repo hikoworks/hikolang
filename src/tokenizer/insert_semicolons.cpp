@@ -50,11 +50,7 @@ void tokenize_insert_semicolons(std::vector<token> &tokens)
             suppress_semicolon = true;
             continue;
 
-        } else if (*it == ';') {
-            suppress_semicolon = true;
-            continue;
-
-        } else if (*it == ',') {
+        } else if (*it == ';' or *it == ',') {
             suppress_semicolon = true;
             continue;
 

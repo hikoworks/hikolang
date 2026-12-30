@@ -36,11 +36,11 @@ TEST_CASE(columns_count_utf16_code_units)
     auto tokens = hk::tokenize(text);
     auto table = hk::line_table{text, tokens};
 
-    REQUIRE(table.get(text, text.find("α")).column_nr == 1);
-    REQUIRE(table.get(text, text.find("😀")).column_nr == 2);
-    REQUIRE(table.get(text, text.find("z")).column_nr == 4);
-    REQUIRE(table.get(text, text.find("x")).column_nr == 2);
-    REQUIRE(table.get(text, text.size()).column_nr == 3);
+    REQUIRE(table.get(text, text.find("α")).column_nr == 1); // NOLINT(performance-faster-string-find)
+    REQUIRE(table.get(text, text.find("😀")).column_nr == 2); // NOLINT(performance-faster-string-find)
+    REQUIRE(table.get(text, text.find("z")).column_nr == 4); // NOLINT(performance-faster-string-find)
+    REQUIRE(table.get(text, text.find("x")).column_nr == 2); // NOLINT(performance-faster-string-find)
+    REQUIRE(table.get(text, text.size()).column_nr == 3); // NOLINT(performance-faster-string-find)
 }
 
 TEST_CASE(directive_with_path_updates_origin_and_marks_tokens)

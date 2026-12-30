@@ -36,9 +36,10 @@ source::source(hk::repository &parent, fqname generating_module, size_t lineno) 
     case 2:
         return kind_type::program;
     case 3:
-        return kind_type::unknown;
+        return kind_type::library;
+    default:
+        std::unreachable();
     }
-    std::unreachable();
 }
 
 [[nodiscard]] std::filesystem::path const& source::path() const
@@ -92,7 +93,7 @@ std::expected<bool, std::error_code> source::parse_prologue()
 {
     if (auto optional_modified = load(); not optional_modified) {
         return std::unexpected{optional_modified.error()};
-    } else if (*optional_modified == false) {
+    } else if (not *optional_modified) {
         return false;
     }
 
@@ -177,6 +178,8 @@ diagnostic_result<void> source::evaluate_build_guard(datum_namespace const& ctx)
         return _;
     } else {
         switch (lhs.name().index()) {
+        case 0:
+            std::unreachable();
         case 1:
             if (auto _ = std::get<1>(lhs.name()) <=> std::get<1>(rhs.name()); _ == std::strong_ordering::equal) {
                 return lhs.repository().path <=> rhs.repository().path;
@@ -195,8 +198,9 @@ diagnostic_result<void> source::evaluate_build_guard(datum_namespace const& ctx)
             } else {
                 return _;
             }
+        default:
+            std::unreachable();
         }
-        std::unreachable();
     }
 }
 

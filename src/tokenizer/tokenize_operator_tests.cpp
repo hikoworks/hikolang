@@ -2,7 +2,7 @@
 #include <hikotest/hikotest.hpp>
 
 TEST_SUITE(tokenizer_operator_suite) {
-
+ 
 TEST_CASE(operator_characters_form_one_longest_sequence)
 {
 	auto result = hk::tokenize("+-*/%^&|~!=<>?:.@#");
@@ -26,64 +26,69 @@ TEST_CASE(punctuation_is_tokenized_one_character_at_a_time)
 	auto result = hk::tokenize("(){}[],;");
 	REQUIRE(result.size() == 8);
 
-    REQUIRE(result[0].kind() == static_cast<hk::token::kind_type>('('));
+    REQUIRE(result[0] == '(');
     REQUIRE(result[0].size() == 1);
     REQUIRE(result[0].offset() == 0);
 
-    REQUIRE(result[1].kind() == static_cast<hk::token::kind_type>(')'));
+    REQUIRE(result[1] == ')');
     REQUIRE(result[1].size() == 1);
     REQUIRE(result[1].offset() == 1);
 
-    REQUIRE(result[2].kind() == static_cast<hk::token::kind_type>('{'));
+    REQUIRE(result[2] == '{');
     REQUIRE(result[2].size() == 1);
     REQUIRE(result[2].offset() == 2);
 
-    REQUIRE(result[3].kind() == static_cast<hk::token::kind_type>('}'));
+    REQUIRE(result[3] == '}');
     REQUIRE(result[3].size() == 1);
     REQUIRE(result[3].offset() == 3);
 
-    REQUIRE(result[4].kind() == static_cast<hk::token::kind_type>('['));
+    REQUIRE(result[4] == '[');
     REQUIRE(result[4].size() == 1);
     REQUIRE(result[4].offset() == 4);
 
-    REQUIRE(result[5].kind() == static_cast<hk::token::kind_type>(']'));
+    REQUIRE(result[5] == ']');
     REQUIRE(result[5].size() == 1);
     REQUIRE(result[5].offset() == 5);
 
-    REQUIRE(result[6].kind() == static_cast<hk::token::kind_type>(','));
+    REQUIRE(result[6] == ',');
     REQUIRE(result[6].size() == 1);
     REQUIRE(result[6].offset() == 6);
 
-    REQUIRE(result[7].kind() == static_cast<hk::token::kind_type>(';'));
+    REQUIRE(result[7] == ';');
     REQUIRE(result[7].size() == 1);
     REQUIRE(result[7].offset() == 7);
 }
 
 TEST_CASE(operators_and_punctuation_are_separate_tokens)
 {
-	auto result = hk::tokenize("(+-*)[=]");
+	using namespace std::literals;
+
+	auto s = "(+-*)[=]"sv;
+	auto result = hk::tokenize(s);
 	REQUIRE(result.size() == 6);
-	REQUIRE(result[0].kind() == static_cast<hk::token::kind_type>('('));
+	REQUIRE(result[0] == '(');
 	REQUIRE(result[0].size() == 1);
 	REQUIRE(result[0].offset() == 0);
 
 	REQUIRE(result[1].kind() == hk::token::kind_type::op);
 	REQUIRE(result[1].size() == 3);
+	REQUIRE(result[1].string_view(s) == "+-*");
 	REQUIRE(result[1].offset() == 1);
 
-	REQUIRE(result[2].kind() == static_cast<hk::token::kind_type>(')'));
+	REQUIRE(result[2] == ')');
 	REQUIRE(result[2].size() == 1);
 	REQUIRE(result[2].offset() == 4);
 
-	REQUIRE(result[3].kind() == static_cast<hk::token::kind_type>('['));
+	REQUIRE(result[3] == '[');
 	REQUIRE(result[3].size() == 1);
 	REQUIRE(result[3].offset() == 5);
 
 	REQUIRE(result[4].kind() == hk::token::kind_type::op);
 	REQUIRE(result[4].size() == 1);
+	REQUIRE(result[4].string_view(s) == "=");
 	REQUIRE(result[4].offset() == 6);
 
-	REQUIRE(result[5].kind() == static_cast<hk::token::kind_type>(']'));
+	REQUIRE(result[5] == ']');
 	REQUIRE(result[5].size() == 1);
 	REQUIRE(result[5].offset() == 7);
 }

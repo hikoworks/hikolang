@@ -1,0 +1,90 @@
+Checks:
+  - '-*'
+  - 'bugprone-*'
+  - 'performance-*'
+  - 'modernize-*'
+  - 'readability-*'
+
+  # Disabled because the testing framework intentionally uses
+  # overloaded <=> operators in REQUIRE() macros.
+  # This produces false positives in bugprone-chained-comparison.
+  - '-bugprone-chained-comparison'
+
+  # i, it, id are short identifiers used in the code.
+  - '-readability-identifier-length'
+
+  # State machines use return inside if clauses that also have else clauses.
+  - '-readability-else-after-return'
+
+  # This is also normal in state machines.
+  - '-bugprone-terminating-continue'
+
+  # Trailing return is ugly.
+  - '-modernize-use-trailing-return-type'
+
+  # East const is not compatible with this check.
+  - '-readability-qualified-auto'
+
+  # I like my identifiers to be lower case.
+  - '-readability-uppercase-literal-suffix'
+
+  # My functions are a bit more complex.
+  - '-readability-function-cognitive-complexity'
+
+  # Ranges are not used extensively in this code base.
+  - '-modernize-use-ranges'
+
+  # Designated initializers are unreadable.
+  - '-modernize-use-designated-initializers'
+
+  # Don't use make methods static
+  - '-readability-convert-member-functions-to-static'
+
+  # Don't just use emplace
+  - '-modernize-use-emplace'
+
+  # Yes we access statics through members, it is already clear that we do so
+  # intentionally because of '::'
+  - '-readability-static-accessed-through-instance'
+
+  # Unused parameters are intentional in some functions. Having these named
+  # would cause an actual compiler warning for unused parameters.
+  # Also for std::default_sentinel_t this is official common practice.
+  - '-readability-named-parameter'
+
+  # Don't just make methods const
+  - '-readability-make-member-function-const'
+
+  # Magic numbers are not wrong in low level code.
+  - '-readability-magic-numbers'
+
+  # Sometimes you just want an enum
+  - '-performance-enum-size'
+
+  # We like implicit bool conversions
+  - '-readability-implicit-bool-conversion'
+
+  # No way to get around this.
+  - '-bugprone-easily-swappable-parameters'
+
+  # Repeating branches are normal.
+  - '-bugprone-branch-clone'
+  
+  # Returning void from a void function is more readable.
+  - '-readability-avoid-return-with-void-value'
+
+  # Programmers should know order of operations on most math operators
+  - '-readability-math-missing-parentheses'
+
+  # Sometimes pass by value is required. For example with std::stop_token.
+  - '-performance-unnecessary-value-param'
+
+  # Using a default constructor on a struct that has a container triggers
+  # this check. That is insane, hopefully a bug.
+  - '-bugprone-exception-escape'
+
+
+
+  # Suppress false positives in MSVC's standard library.
+  - '-clang-analyzer-optin.core.EnumCastOutOfRange'
+

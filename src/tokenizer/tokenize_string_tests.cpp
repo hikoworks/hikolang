@@ -46,7 +46,7 @@ TEST_CASE(escaped_terminating_quotes)
 	REQUIRE(single[0].kind() == hk::token::kind_type::single_quoted_string);
 	REQUIRE(single[0].size() == 7);
 
-	auto double_quote = hk::tokenize("\"say \\\"hi\\\"\"");
+	auto double_quote = hk::tokenize(R"("say \"hi\"")");
 	REQUIRE(double_quote.size() == 1);
 	REQUIRE(double_quote[0].kind() == hk::token::kind_type::double_quoted_string);
 	REQUIRE(double_quote[0].size() == 12);

@@ -286,19 +286,29 @@ public:
 
     constexpr token(char c, size_t size, size_t offset) : token(static_cast<kind_type>(c), size, offset) {}
 
-    [[nodiscard]] constexpr kind_type kind() const
+    [[nodiscard]] constexpr char kind_char() const
     {
-        return static_cast<kind_type>(static_cast<uint8_t>(_kind_size >> kind_shift));
+        return static_cast<char>(static_cast<uint8_t>(_kind_size >> kind_shift));
     }
 
-    constexpr void set_kind(kind_type kind)
+    [[nodiscard]] constexpr kind_type kind() const
     {
-        _kind_size = (_kind_size & size_mask) | (static_cast<size_t>(kind) << kind_shift);
+        return static_cast<kind_type>(static_cast<uint8_t>(kind_char()));
     }
 
     constexpr void set_kind(char c)
     {
-        set_kind(static_cast<kind_type>(c));
+        auto const c8 = static_cast<unsigned char>(c);
+        auto const cz = static_cast<size_t>(c8);
+
+        _kind_size = (_kind_size & size_mask) | (cz << kind_shift);
+    }
+
+    constexpr void set_kind(kind_type kind)
+    {
+        auto const kind8 = std::to_underlying(kind);
+        auto const kindc = static_cast<char>(kind8);
+        set_kind(kindc);
     }
 
     [[nodiscard]] constexpr size_t size() const
@@ -372,7 +382,7 @@ public:
      */
     [[nodiscard]] constexpr bool operator==(char c) const
     {
-        return kind() == static_cast<kind_type>(c);
+        return kind_char() == c;
     }
 
     /** Check if the token matches a given identifier.

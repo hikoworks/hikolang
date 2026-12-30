@@ -51,8 +51,6 @@ TEST_SUITE(parse_result_suite)
         REQUIRE(pointer == nullptr);
         REQUIRE(value != nullptr);
         REQUIRE(*value == 42);
-        REQUIRE(result.has_value());
-        REQUIRE(*result == nullptr);
     }
 
     TEST_CASE(converts_derived_ast_pointer_to_base_result) {

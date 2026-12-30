@@ -216,7 +216,7 @@ static auto spoof_checker = spoof_checker_type{};
     }
 
     UErrorCode error_code = U_ZERO_ERROR;
-    auto const check_value = uspoof_checkUTF8(spoof_checker.checker, s.data(), static_cast<int32_t>(s.size()), NULL, &error_code);
+    auto const check_value = uspoof_checkUTF8(spoof_checker.checker, s.data(), static_cast<int32_t>(s.size()), NULL, &error_code); // NOLINT(modernize-use-nullptr) call of C-function.
     if (U_FAILURE(error_code)) {
         return std::unexpected{utf8_security_error::invalid_utf8_sequence};
     }

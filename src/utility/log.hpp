@@ -17,28 +17,28 @@ namespace hk {
  */
 [[nodiscard]] bool enable_ansi_codes();
 
-enum class log_mask {
+enum class log_mask : uint8_t {
     /** Display progress for downloading.
      */
-    progress,
+    progress = 0b00001,
 
     /** Use ANSI codes to display progress prettier.
      */
-    color,
+    color = 0b00010,
 
     /** Display debug information.
      */
-    debug,
+    debug = 0b00100,
 
     /** Display verbose information when using resources outside the compiler.
      */
-    verbose,
+    verbose = 0b01000,
 
     /** Display warnings and errors for the compiler.
      *
      * Normally enabled, but disabled in case of a language server.
      */
-    language,
+    language = 0b10000,
 };
 
 [[nodiscard]] constexpr log_mask operator|(log_mask lhs, log_mask rhs) noexcept
@@ -48,7 +48,7 @@ enum class log_mask {
 
 [[nodiscard]] constexpr log_mask operator&(log_mask lhs, log_mask rhs) noexcept
 {
-    return static_cast<log_mask>(std::to_underlying(lhs) | std::to_underlying(rhs));
+    return static_cast<log_mask>(std::to_underlying(lhs) & std::to_underlying(rhs));
 }
 
 [[nodiscard]] constexpr log_mask operator~(log_mask rhs) noexcept

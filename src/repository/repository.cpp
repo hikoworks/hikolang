@@ -27,7 +27,7 @@ namespace hk {
     return sources_by_name;
 }
 
-repository::repository(std::filesystem::path path, repository_url remote) : remote(remote), path(std::move(path)) {}
+repository::repository(std::filesystem::path path, repository_url remote) : remote(std::move(remote)), path(std::move(path)) {}
 
 void repository::scan_prologues(datum_namespace const& guard_namespace, module_list& modules)
 {

@@ -71,24 +71,29 @@ scoped_temporary_directory::~scoped_temporary_directory()
         return;
     }
 
-    auto const base_dir = std::filesystem::temp_directory_path();
+    try {
+        auto const base_dir = std::filesystem::temp_directory_path();
 
-    if (not is_subpath(_path, base_dir)) {
-        std::println(
-            stderr,
-            "Security error: tried to remove scoped-temporary-directory '{}', while not being a subdirectory of '{}'.",
-            _path.string(),
-            base_dir.string());
+        if (not is_subpath(_path, base_dir)) {
+            std::println(
+                stderr,
+                "Security error: tried to remove scoped-temporary-directory '{}', while not being a subdirectory of '{}'.",
+                _path.string(),
+                base_dir.string());
+            std::terminate();
+        }
+
+        if (not std::filesystem::exists(_path)) {
+            return;
+        }
+
+        auto ec = std::error_code{};
+        if (std::filesystem::remove_all(_path, ec) == static_cast<std::uintmax_t>(-1)) {
+            std::println(stderr, "Could not remove scoped-temporary-directory '{}': {}", _path.string(), ec.message());
+        }
+
+    } catch (...) {
         std::terminate();
-    }
-
-    if (not std::filesystem::exists(_path)) {
-        return;
-    }
-
-    auto ec = std::error_code{};
-    if (std::filesystem::remove_all(_path, ec) == static_cast<std::uintmax_t>(-1)) {
-        std::println(stderr, "Could not remove scoped-temporary-directory '{}': {}", _path.string(), ec.message());
     }
 }
 

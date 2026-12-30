@@ -23,7 +23,7 @@ class repository;
 
 class source {
 public:
-    enum class kind_type { unknown, module, library, program };
+    enum class kind_type { unknown, module, program, library };
 
     using source_type = std::variant<std::filesystem::path, std::pair<fqname, size_t>>;
     using name_type = std::variant<std::monostate, fqname, std::string, std::string>;

@@ -3,11 +3,11 @@
 #include <gsl/gsl>
 #include <iostream>
 #include <fstream>
-#include <cstring>
+#include <filesystem>
 
 namespace hk {
 
-[[nodiscard]] std::expected<std::string, std::error_code> read_file(std::filesystem::path const& path, size_t extra_nul)
+[[nodiscard]] std::expected<std::string, std::error_code> read_file(std::filesystem::path const& path)
 {
     auto ifs = std::ifstream(path, std::ios::in | std::ios::binary | std::ios::ate);
     if (ifs.bad() or ifs.fail()) {
@@ -28,12 +28,10 @@ namespace hk {
 
     auto r = std::string{};
     r.resize_and_overwrite(
-        gsl::narrow<size_t>(file_size) + extra_nul,
+        gsl::narrow<size_t>(file_size),
         [&](char* p, std::size_t s) {
-            ifs.read(p, s - extra_nul);
-            auto actual_size = ifs.gcount();
-            std::memset(p + actual_size, 0, extra_nul);
-            return actual_size + extra_nul;
+            ifs.read(p, gsl::narrow<std::streamsize>(s));
+            return ifs.gcount();
         });
 
     // This checks the read() inside resize_and_overwrite().

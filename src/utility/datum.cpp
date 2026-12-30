@@ -98,7 +98,7 @@ datum::operator bool() const
 {
     if (auto lhs_ = std::get_if<bool>(&lhs._value)) {
         if (auto rhs_ = std::get_if<bool>(&rhs._value)) {
-            return *lhs_ <=> *rhs_;
+            return static_cast<unsigned char>(*lhs_) <=> static_cast<unsigned char>(*rhs_);
         }
     }
 

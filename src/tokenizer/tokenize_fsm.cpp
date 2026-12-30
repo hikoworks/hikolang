@@ -4,6 +4,8 @@
 
 namespace hk {
 
+// Everything in this file are magic numbers.
+// NOLINTBEGIN(readability-magic-numbers)
 
 /** Initialize a state for each possible input byte.
  * 
@@ -892,5 +894,7 @@ constexpr auto fsm()
 
 
 std::array<tokenize_instruction, tokenize_table_size> tokenize_fsm = fsm();
+
+// NOLINTEND(readability-magic-numbers)
 
 }

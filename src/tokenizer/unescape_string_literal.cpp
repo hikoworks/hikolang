@@ -22,8 +22,8 @@ namespace hk {
         }
 
         switch (auto const c = s[++i]) {
-        case '\'':
-        case '"':
+        case '\'': result += c; break;
+        case '"': result += c; break;
         case '`': result += c; break;
         case '\\': result += c; break;
         case '0': result += '\0'; break;
@@ -60,9 +60,10 @@ namespace hk {
             auto code_point = char32_t{};
             if (c == 'u') {
                 auto value = uint32_t{};
-                auto const last = argument.data() + argument.size();
-                auto const [ptr, ec] = std::from_chars(argument.data(), last, value, 16);
-                if (ec != std::errc{} or ptr != last) {
+                auto const a_first = argument.data();
+                auto const a_last = a_first + argument.size();
+                auto const [ptr, ec] = std::from_chars(a_first, a_last, value, 16);
+                if (ec != std::errc{} or ptr != a_last) {
                     return std::unexpected{unescape_error{first, size, "invalid hexadecimal code-point"}};
                 }
                 code_point = value;

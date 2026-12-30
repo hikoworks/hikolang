@@ -5,10 +5,10 @@
 TEST_SUITE(error_item_suite)
 {
     TEST_CASE(to_string_includes_filename_and_message) {
-        char const source[] = " hello";
+        auto const source = std::string{" hello"};
         auto [tokens, lines] = hk::tokenizer(source);
 
-        auto error = hk::error_item{source + 1, nullptr, {}, "Missing semicolon.", "Add a semicolon.", "details"};
+        auto error = hk::error_item{source.data() + 1, nullptr, {}, "Missing semicolon.", "Add a semicolon.", "details"};
 
         REQUIRE(error.to_string(lines, source, "example.hk") ==
             "example.hk:1:2: error: Missing semicolon.\n"

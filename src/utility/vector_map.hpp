@@ -23,7 +23,7 @@ public:
     using value_type = std::conditional_t<std::is_void_v<V>, std::monostate, V>;
     struct item_type {
         key_type key;
-        [[no_unique_address]] value_type value;
+        value_type value;
 
         [[nodiscard]] constexpr friend bool operator<(item_type const& lhs, item_type const& rhs)
         {
