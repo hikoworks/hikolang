@@ -5,6 +5,31 @@
 Do not modify the README.md file automatically. It is used for people to
 understand what the project is about. It is not used as a manual.
 
+## Building on Windows
+
+From the repository root in PowerShell, initialize the Visual Studio x64
+developer environment and run the Debug build and unit tests directly:
+
+```powershell
+& $env:ComSpec /c 'call "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 >nul && cmake --preset=x64-windows && cmake --build --preset=x64-windows-dbg --parallel 1 && out\build\x64-windows\Debug\hktests-dbg.exe'
+```
+
+Adjust the Visual Studio path for the installed edition and version. CMake,
+Ninja, Clang, and Python 3.9 or newer must be available; the initial configure
+also requires the vcpkg submodule and may download dependencies. Keep the
+`VsDevCmd.bat` call and CMake commands in the same `cmd.exe` process when
+using PowerShell, since environment changes do not persist between tool calls.
+
+To run clang-tidy through the lint configuration:
+
+```powershell
+& $env:ComSpec /c 'call "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 >nul && cmake --preset=x64-windows-lint && cmake --build --preset=x64-windows-lint-dbg --parallel 1'
+```
+
+The lint build runs clang-tidy only for files being compiled; use
+`--clean-first` on the build command to check all files again. Running the
+test executable directly does not perform CTest's additional output check for
+the `parser_quiet_diagnostics` test.
 
 ## Parser and AST
 
