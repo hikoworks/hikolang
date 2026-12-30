@@ -55,7 +55,7 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(implementation->parameters[0].name == "a");
         REQUIRE(implementation->parameters[0].type.string() == "__i32");
         REQUIRE(implementation->return_type.has_value());
-        REQUIRE(implementation->return_type->string() == "__i32");
+        REQUIRE((implementation->return_type && implementation->return_type->string() == "__i32"));
         auto const* implementation_return = dynamic_cast<hk::ast::return_statement_node const*>(implementation->body->statements[0].get());
         REQUIRE(implementation_return != nullptr);
         auto const* call = dynamic_cast<hk::ast::call_expression_node const*>(implementation_return->expression.get());
@@ -214,13 +214,13 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(suffix.has_value());
         REQUIRE(binary.has_value());
         REQUIRE(left.has_value());
-        REQUIRE(prefix->function == "prefix_fn");
-        REQUIRE(prefix->associativity == assoc::right);
-        REQUIRE(suffix->function == "suffix_fn");
-        REQUIRE(suffix->associativity == assoc::left);
-        REQUIRE(binary->function == "binary_fn");
-        REQUIRE(binary->associativity == assoc::right);
-        REQUIRE(left->associativity == assoc::left);
+        REQUIRE((prefix && prefix->function == "prefix_fn"));
+        REQUIRE((prefix && prefix->associativity == assoc::right));
+        REQUIRE((suffix && suffix->function == "suffix_fn"));
+        REQUIRE((suffix && suffix->associativity == assoc::left));
+        REQUIRE((binary && binary->function == "binary_fn"));
+        REQUIRE((binary && binary->associativity == assoc::right));
+        REQUIRE((left && left->associativity == assoc::left));
         REQUIRE(not ctx.operators.find("+", kind::suffix).has_value());
     }
 

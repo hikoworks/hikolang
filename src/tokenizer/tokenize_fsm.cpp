@@ -787,7 +787,7 @@ constexpr bool tokenize_table_check(std::span<tokenize_instruction, tokenize_tab
         // Each state must have at least one non-empty instruction
         auto empty = true;
         for (auto c = uint16_t{0}; c != 0x100; ++c) {
-            auto &instruction = table[(state << 8) | c];
+            auto &instruction = table[(static_cast<uint32_t>(state) << 8u) | c];
             if (not instruction.empty()) {
                 empty = false;
                 break;
@@ -807,7 +807,7 @@ constexpr void fsm_optimize(std::span<tokenize_instruction, tokenize_table_size>
     // skip intermediate states while preserving operation order.
     for (auto state = uint16_t{0}; state != tokenize_state_size; ++state) {
         for (auto c = uint16_t{0}; c != 0x100; ++c) {
-            auto &instruction = table[(state << 8) | c];
+            auto &instruction = table[(static_cast<uint32_t>(state) << 8u) | c];
 
             // Continue folding transitions until we hit an instruction that advances, ends, or rewinds UTF-8.
             // Each one changes the position of the cursor or ends parsing..

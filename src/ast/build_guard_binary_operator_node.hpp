@@ -17,7 +17,7 @@ public:
         lt,
         gt,
         le,
-        ge
+        ge,
     };
 
     std::unique_ptr<build_guard_expression_node> lhs = {};

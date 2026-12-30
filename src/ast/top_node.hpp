@@ -12,8 +12,6 @@
 
 namespace hk::ast {
 
-class repository;
-
 class top_node : public node {
 public:
     std::vector<import_repository_declaration_node_ptr> remote_repositories;

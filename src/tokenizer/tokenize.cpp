@@ -28,7 +28,7 @@ void tokenize(std::string_view s, std::vector<token> &tokens)
     tokens.resize(tokens.capacity());
 
     auto token_it = tokens.begin();
-    auto state = static_cast<uint16_t>(static_cast<uint16_t>(tokenize_state::idle) << 8);
+    auto state = static_cast<uint16_t>(static_cast<uint16_t>(tokenize_state::idle) << 8u);
     auto i = 0uz;
     auto size = s.size();
     auto data = s.data();
@@ -57,7 +57,7 @@ void tokenize(std::string_view s, std::vector<token> &tokens)
             if (instruction.rewind_utf8()) {
                 // Move the cursor back to the UTF-8 code point start.
                 --i;
-                while ((data[i] & 0xc0) == 0x80) { // NOLINT(readability-magic-numbers)
+                while ((static_cast<unsigned char>(data[i]) & 0xc0u) == 0x80) { // NOLINT(readability-magic-numbers)
                     --i;
                 }
             }

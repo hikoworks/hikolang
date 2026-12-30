@@ -1,5 +1,5 @@
 #include "parse_syntax_operator.hpp"
-#include <limits>
+#include <utility>
 
 namespace hk {
 
@@ -40,7 +40,7 @@ parse_result<bool> parse_syntax_operator(token_iterator& it, parse_context& ctx)
     if (not precedence) {
         return parse_failure;
     }
-    if (*precedence < 0 or static_cast<unsigned long long>(*precedence) > std::numeric_limits<size_t>::max()) {
+    if (not std::in_range<size_t>(*precedence)) {
         return ctx.error(ctx.begin(*it), ctx.end(*it), "Invalid operator precedence.", "Use a nonnegative integer precedence.");
     }
     ++it;

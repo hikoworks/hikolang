@@ -1,6 +1,6 @@
 
 #include "log.hpp"
-#if defined(_WIN32)
+#ifdef _WIN32
 #include <Windows.h>
 #endif
 #include <gsl/gsl>
@@ -23,7 +23,7 @@ public:
             _enabled = false;
         }
 
-#if defined(_WIN32)
+#ifdef _WIN32
         if (not enable_ansi_codes(STD_OUTPUT_HANDLE)) {
             global_log_mask = global_log_mask & ~log_mask::color;
             return;
@@ -45,7 +45,7 @@ public:
 private:
     bool _enabled = false;
 
-#if defined(_WIN32)
+#ifdef _WIN32
     [[nodiscard]] static bool enable_ansi_codes(DWORD device)
     {
         auto const handle = GetStdHandle(device);
@@ -144,7 +144,7 @@ void progress::update_display_color() const
             bar += '=';
         }
         for (; i != 10; ++i) {
-            bar += " ";
+            bar += ' ';
         }
 
         // ANSI: go to column 1.
@@ -165,10 +165,8 @@ void progress::update_display_color() const
 
 void progress::update_display() const
 {
-    if (to_bool(global_log_mask & log_mask::progress) and to_bool(global_log_mask & log_mask::color)) {
-        if (not enable_ansi_codes()) {
-            global_log_mask &= ~log_mask::color;
-        }
+    if (to_bool(global_log_mask & log_mask::progress) and to_bool(global_log_mask & log_mask::color) and not enable_ansi_codes()) {
+        global_log_mask &= ~log_mask::color;
     }
 
     if (to_bool(global_log_mask & log_mask::progress)) {

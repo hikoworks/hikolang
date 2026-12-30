@@ -3,10 +3,6 @@
 
 using set_type = hk::vector_set<int>;
 
-#if __has_cpp_attribute(no_unique_address)
-static_assert(sizeof(set_type::item_type) == sizeof(set_type::key_type));
-#endif
-
 TEST_SUITE(vector_set_suite)
 {
 

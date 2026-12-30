@@ -4,6 +4,17 @@
 #include <hikotest/hikotest.hpp>
 
 TEST_SUITE(git_suite) {
+TEST_CASE(repository_flag_operations)
+{
+    auto flags = hk::repository_flags::force_fetch | hk::repository_flags::force_clean;
+
+    REQUIRE(not hk::to_bool(hk::repository_flags::none));
+    REQUIRE(hk::to_bool(flags & hk::repository_flags::force_fetch));
+    REQUIRE(not hk::to_bool(flags & hk::repository_flags::force_scan));
+    flags &= ~hk::repository_flags::force_fetch;
+    REQUIRE(flags == hk::repository_flags::force_clean);
+}
+
 TEST_CASE(git_list)
 {
     auto optional_list = hk::git_list("https://github.com/hikoworks/hikolang-test-a.git");

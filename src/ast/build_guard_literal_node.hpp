@@ -17,7 +17,7 @@ public:
     build_guard_literal_node(char const* first, char const* last, std::string value) :
         build_guard_expression_node(first, last), value(std::move(value)) {}
     build_guard_literal_node(char const* first, char const* last, semantic_version value) :
-        build_guard_expression_node(first, last), value(std::move(value)) {}
+        build_guard_expression_node(first, last), value(value) {}
 
     [[nodiscard]] diagnostic_result<datum> evaluate_expression(datum_namespace const& ctx) const override
     {

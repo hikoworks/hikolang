@@ -7,7 +7,7 @@
 namespace {
 
 constexpr std::array<std::string_view, 10> digits = {
-    "⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"
+    "⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹",
 };
 constexpr std::array<std::string_view, 2> anchors = {"¹", "⁴"};
 
@@ -35,7 +35,7 @@ TEST_CASE(each_digit_at_start_middle_and_end)
                 std::array<std::string, 3> texts = {
                     std::string{digit} + std::string{left},
                     std::string{left} + std::string{digit} + std::string{right},
-                    std::string{right} + std::string{digit}
+                    std::string{right} + std::string{digit},
                 };
                 for (auto const &text : texts) {
                     auto result = hk::tokenize(text);
@@ -64,7 +64,7 @@ TEST_CASE(superscript_signs)
             std::array<std::string, 3> texts = {
                 std::string{sign} + std::string{digit},
                 std::string{digit} + std::string{sign} + std::string{digit},
-                std::string{digit} + std::string{sign}
+                std::string{digit} + std::string{sign},
             };
             for (auto const &text : texts) {
                 auto result = hk::tokenize(text);

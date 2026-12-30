@@ -229,7 +229,7 @@ repository_fetch(::git_repository* repository, std::string const& remote_name = 
     assert(repository != nullptr);
 
     ::git_remote* remote = nullptr;
-    auto fetch_opts = ::git_fetch_options{};
+    ::git_fetch_options fetch_opts;
 
     if (auto result = ::git_fetch_init_options(&fetch_opts, GIT_FETCH_OPTIONS_VERSION); result != 0) {
         return git_error::error;

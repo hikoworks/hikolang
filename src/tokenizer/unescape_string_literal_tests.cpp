@@ -62,8 +62,10 @@ TEST_CASE(unicode_names)
 
 TEST_CASE(invalid_unicode_code_points)
 {
-    for (auto const escape : {R"(\u{})", R"(\u{4g})", R"(\u{-1})", R"(\u{ 41})", R"(\u{d800})", R"(\u{dfff})",
-                              R"(\u{110000})", R"(\u{100000000})"}) {
+    for (auto const escape : {
+             R"(\u{})", R"(\u{4g})", R"(\u{-1})", R"(\u{ 41})", R"(\u{d800})", R"(\u{dfff})",
+             R"(\u{110000})", R"(\u{100000000})",
+         }) {
         auto const result = hk::unescape_string_literal(std::string{"ab"} + escape + "cd");
         REQUIRE(not result.has_value());
         REQUIRE(result.error().offset == 2);

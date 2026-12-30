@@ -28,7 +28,7 @@ command_line::option_type::option_type(
     name(std::move(name)),
     short_name(short_name),
     description(std::move(description)),
-    update(update)
+    update(std::move(update))
 {
     if (has_value = this->name.ends_with('='); has_value) {
         this->name.pop_back();

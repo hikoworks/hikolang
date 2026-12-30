@@ -94,17 +94,17 @@ static void finalize(std::vector<line_table::line_info> &v)
 {
     auto path = hk::interned_string{};
     auto line_nr = 0uz;
-    for (auto it = v.begin(); it != v.end(); ++it) {
-        if (it->has_origin_line) {
-            if (not it->origin_path.empty()) {
-                path = it->origin_path;
+    for (auto &line : v) {
+        if (line.has_origin_line) {
+            if (not line.origin_path.empty()) {
+                path = line.origin_path;
             }
-            line_nr = it->origin_line_nr;
+            line_nr = line.origin_line_nr;
 
         } else {
-            it->origin_line_nr = ++line_nr;
+            line.origin_line_nr = ++line_nr;
         }
-        it->origin_path = path;
+        line.origin_path = path;
     }
 }
 
@@ -124,10 +124,10 @@ line_table::line_table(std::string_view text, std::vector<token> &tokens)
     for (auto i = info.offset; i < offset; ++i) {
         auto const c = static_cast<char8_t>(text[i]);
 
-        if ((c & 0xf8) == 0xf0) {
+        if ((c & 0xf8u) == 0xf0) {
             // Language servers counts columns in UTF-16 code-units, so surrogate pairs take two columns.
             column_nr += 2;
-        } else if ((c & 0xc0) == 0x80) {
+        } else if ((c & 0xc0u) == 0x80) {
             // Continuation byte, do not increment column number
         } else {
             // One UTF-16 code-unit, counts as one column

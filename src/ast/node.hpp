@@ -60,7 +60,10 @@ public:
         return top().source();
     }
 
+    // Both methods record a diagnostic even when their return value is ignored.
+    // NOLINTNEXTLINE(modernize-use-nodiscard)
     std::unexpected<diagnostic_failure> error(std::string message, std::string explanation, std::string debug_information = {}) const;
+    // NOLINTNEXTLINE(modernize-use-nodiscard)
     bool warning(std::string warning_keyword, std::string message, std::string explanation, std::string debug_information = {}) const;
 
     [[nodiscard]] virtual generator<node *> children() const

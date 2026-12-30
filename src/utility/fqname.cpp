@@ -174,7 +174,7 @@ fqname& fqname::add_component(std::string_view component)
 {
     using namespace std::literals;
 
-    assert(component.find('.') == component.npos);
+    assert(not component.contains('.'));
 
     if (component.empty()) {
         pop_component();

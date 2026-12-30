@@ -1,3 +1,6 @@
+HeaderFilterRegex: '(^|[/\\])src[/\\]'
+ExcludeHeaderFilterRegex: '(^|[/\\])(_deps|vcpkg|vcpkg_installed)[/\\]'
+
 Checks:
   - '-*'
   - 'bugprone-*'
@@ -18,6 +21,9 @@ Checks:
 
   # This is also normal in state machines.
   - '-bugprone-terminating-continue'
+
+  # Conditional increments are intentional.
+  - '-bugprone-inc-dec-in-conditions'
 
   # Trailing return is ugly.
   - '-modernize-use-trailing-return-type'
@@ -83,7 +89,22 @@ Checks:
   # this check. That is insane, hopefully a bug.
   - '-bugprone-exception-escape'
 
+  # Yes, static initializers can throw, so what.
+  - '-bugprone-throwing-static-initialization'
 
+  # You should not need to exlicitly set the first value of an enum.
+  - '-readability-enum-initial-value'
+
+  # you should be able to have a defaul initializer for member varaiable
+  # even if a default constructor is defined.
+  - '-readability-redundant-member-init'
+  - '-modernize-use-default-member-init'
+
+  # Trivial switches probably means it will be extended later.
+  - '-readability-trivial-switch'
+
+  # Sometimes nested if statements are more readable
+  - '-readability-redundant-nested-if'
 
   # Suppress false positives in MSVC's standard library.
   - '-clang-analyzer-optin.core.EnumCastOutOfRange'

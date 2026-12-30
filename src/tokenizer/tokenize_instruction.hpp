@@ -72,7 +72,7 @@ enum tokenize_state : uint8_t {
     id_c2,
     id_e2,
 
-    tokenize_state_count
+    tokenize_state_count,
 };
 
 constexpr size_t tokenize_state_size = static_cast<size_t>(tokenize_state::tokenize_state_count);
@@ -115,8 +115,8 @@ struct tokenize_instruction {
         v(0)
     {
         // Next state is pre-shifted by 8 bits, ready to be combined with the character byte.
-        v |= static_cast<uint32_t>(next_state) << 24;
-        v |= static_cast<uint32_t>(token_kind) << 8;
+        v |= static_cast<uint32_t>(next_state) << 24u;
+        v |= static_cast<uint32_t>(token_kind) << 8u;
 
         for (auto i = 0uz; flags[i] != '\0'; ++i) {
             auto c = flags[i];
@@ -192,17 +192,17 @@ struct tokenize_instruction {
 
     [[nodiscard]] constexpr uint16_t next_state() const
     {
-        return static_cast<uint16_t>(v >> 16);
+        return static_cast<uint16_t>(v >> 16u);
     }
 
     constexpr void set_next_state(uint16_t s)
     {
-        v = (v & 0x0000ffff) | (static_cast<uint32_t>(s) << 16);
+        v = (v & 0x0000ffffu) | (static_cast<uint32_t>(s) << 16u);
     }
 
     [[nodiscard]] constexpr token::kind_type kind() const
     {
-        return static_cast<token::kind_type>(static_cast<uint8_t>(v >> 8));
+        return static_cast<token::kind_type>(static_cast<uint8_t>(v >> 8u));
     }
 
     constexpr void set_kind(token::kind_type k)
@@ -212,10 +212,10 @@ struct tokenize_instruction {
 
     constexpr void set_kind(uint8_t c)
     {
-        v = (v & 0xffff00ff) | (static_cast<uint32_t>(c) << 8);
+        v = (v & 0xffff00ff) | (static_cast<uint32_t>(c) << 8u);
     }
 
-    constexpr uint8_t flags() const
+    [[nodiscard]] constexpr uint8_t flags() const
     {
         return static_cast<uint8_t>(v);
     }
@@ -234,9 +234,9 @@ struct tokenize_instruction {
         // flags.
         auto const conflict_mask = [&]{
             if (flags() == 0) {
-                return 0;
+                return 0u;
             } else {
-                return (std::bit_floor(flags()) << 1) - 1;
+                return (static_cast<unsigned int>(std::bit_floor(flags())) << 1u) - 1u;
             }
         }();
         

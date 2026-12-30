@@ -4,6 +4,7 @@
 #include "node.hpp"
 #include "utility/logic.hpp"
 #include <filesystem>
+#include <utility>
 
 namespace hk::ast {
 
@@ -14,7 +15,7 @@ public:
     std::unique_ptr<build_guard_expression_node> build_guard;
 
     import_library_declaration_node(char const* first, std::filesystem::path path) :
-        node(first), path(path)
+        node(first), path(std::move(path))
     {
     }
 

@@ -11,6 +11,7 @@
 #include "ast/attribute_node.hpp"
 #include <filesystem>
 #include <cassert>
+#include <utility>
 
 namespace hk {
 
@@ -21,15 +22,15 @@ public:
     bool print_diagnostics = false;
 
     parse_context(std::string_view text, std::filesystem::path path, hk::line_table const& lines, error_list& errors,
-        warning_options const& warnings = {}) :
-        _text(text), _path(std::move(path)), _lines(lines), _errors(errors), _warnings(warnings) {}
+        warning_options warnings = {}) :
+        _text(text), _path(std::move(path)), _lines(lines), _errors(errors), _warnings(std::move(warnings)) {}
 
     error_list& errors()
     {
         return _errors;
     }
 
-    hk::line_table const& lines() const
+    [[nodiscard]] hk::line_table const& lines() const
     {
         return _lines;
     }

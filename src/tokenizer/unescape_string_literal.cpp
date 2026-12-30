@@ -85,7 +85,7 @@ namespace hk {
         default: {
             // Include the whole UTF-8 code-point in the location of the error.
             auto size = 2uz;
-            while (i - 1 + size < s.size() and (s[i - 1 + size] & 0xc0) == 0x80) {
+            while (i - 1 + size < s.size() and (static_cast<unsigned char>(s[i - 1 + size]) & 0xc0u) == 0x80) {
                 ++size;
             }
             return std::unexpected{unescape_error{i - 1, size, "unknown escape sequence"}};
