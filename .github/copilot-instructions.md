@@ -31,6 +31,32 @@ The lint build runs clang-tidy only for files being compiled; use
 test executable directly does not perform CTest's additional output check for
 the `parser_quiet_diagnostics` test.
 
+## Building on macOS
+
+On this Apple Silicon Mac, from the repository root, configure and build the
+Debug preset, then run the unit tests directly:
+
+```sh
+cmake --preset=arm64-osx &&
+cmake --build --preset=arm64-osx-dbg --parallel 2 &&
+out/build/arm64-osx/Debug/hktests-dbg
+```
+
+CMake, Ninja, Apple Clang, Python 3.9 or newer, and the vcpkg submodule are
+required. The first configure may download dependencies. Direct execution does
+not perform CTest's additional output check for `parser_quiet_diagnostics`.
+
+To build with clang-tidy, use the lint preset. On this Mac, Homebrew's
+`clang-tidy` is available at `/usr/local/bin/clang-tidy` on `PATH`:
+
+```sh
+cmake --preset=arm64-osx-lint &&
+cmake --build --preset=arm64-osx-lint-dbg --parallel 2
+```
+
+The lint build runs clang-tidy only for files being compiled; use
+`--clean-first` on the build command to check all files again.
+
 ## Parser and AST
 
 Put each parser and each AST node in its own `.cpp` and `.hpp` files.

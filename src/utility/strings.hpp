@@ -32,8 +32,8 @@ template<char C>
     constexpr auto dots = []{
         auto r = 0uz;
         for (auto i = 0uz; i != sizeof(r); ++i) {
-            r <<= 8;
-            r |= C;
+            r <<= 8u;
+            r |= static_cast<size_t>(C);
         }
         return r;
     }();

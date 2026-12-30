@@ -9,35 +9,35 @@ void tokenize_insert_semicolons(std::vector<token> &tokens)
     std::vector<char> bracket_stack;
     auto suppress_semicolon = true;
 
-    for (auto it = tokens.begin(); it != tokens.end(); ++it) {
-        if (*it == token::kind_type::deleted) {
+    for (auto &current : tokens) {
+        if (current == token::kind_type::deleted) {
             continue;
 
-        } else if (*it == '\0') {
+        } else if (current == '\0') {
             if (not bracket_stack.empty()) {
                 if (bracket_stack.back() == '(') {
-                    it->set_kind(token::kind_type::mismatched_closing_paren_error);
+                    current.set_kind(token::kind_type::mismatched_closing_paren_error);
                     return;
                 }
                 if (bracket_stack.back() == '[') {
-                    it->set_kind(token::kind_type::mismatched_closing_bracket_error);
+                    current.set_kind(token::kind_type::mismatched_closing_bracket_error);
                     return;
                 }
                 if (bracket_stack.back() == '{') {
-                    it->set_kind(token::kind_type::mismatched_closing_brace_error);
+                    current.set_kind(token::kind_type::mismatched_closing_brace_error);
                     return;
                 }
             }
             if (suppress_semicolon) {
                 continue;
             }
-            it->set_kind(';');
+            current.set_kind(';');
             suppress_semicolon = true;
             continue;
 
-        } else if (*it == '\n') {
+        } else if (current == '\n') {
             // After semicolon insertion, there are no line feeds needed anymore.
-            it->set_kind(token::kind_type::deleted);
+            current.set_kind(token::kind_type::deleted);
 
             if (suppress_semicolon) {
                 continue;
@@ -46,46 +46,46 @@ void tokenize_insert_semicolons(std::vector<token> &tokens)
                 continue;
             }
 
-            it->set_kind(';');
+            current.set_kind(';');
             suppress_semicolon = true;
             continue;
 
-        } else if (*it == ';' or *it == ',') {
+        } else if (current == ';' or current == ',') {
             suppress_semicolon = true;
             continue;
 
-        } else if (*it == '(') {
+        } else if (current == '(') {
             bracket_stack.push_back('(');
             suppress_semicolon = true;
             continue;
 
-        } else if (*it == '[') {
+        } else if (current == '[') {
             bracket_stack.push_back('[');
             suppress_semicolon = true;
             continue;
 
-        } else if (*it == '{') {
+        } else if (current == '{') {
             bracket_stack.push_back('{');
             suppress_semicolon = true;
             continue;
 
-        } else if (*it == ')') {
+        } else if (current == ')') {
             if (bracket_stack.empty() or bracket_stack.back() != '(') {
-                it->set_kind(token::kind_type::mismatched_closing_paren_error);
+                current.set_kind(token::kind_type::mismatched_closing_paren_error);
                 return;
             }
             bracket_stack.pop_back();
 
-        } else if (*it == ']') {
+        } else if (current == ']') {
             if (bracket_stack.empty() or bracket_stack.back() != '[') {
-                it->set_kind(token::kind_type::mismatched_closing_bracket_error);
+                current.set_kind(token::kind_type::mismatched_closing_bracket_error);
                 return;
             }
             bracket_stack.pop_back();
 
-        } else if (*it == '}') {
+        } else if (current == '}') {
             if (bracket_stack.empty() or bracket_stack.back() != '{') {
-                it->set_kind(token::kind_type::mismatched_closing_brace_error);
+                current.set_kind(token::kind_type::mismatched_closing_brace_error);
                 return;
             }
             bracket_stack.pop_back();

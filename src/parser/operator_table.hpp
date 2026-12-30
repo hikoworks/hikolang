@@ -14,12 +14,12 @@ public:
     enum class kind_type {
         prefix,
         suffix,
-        binary
+        binary,
     };
 
     enum class associativity_type {
         left,
-        right
+        right,
     };
 
     operator_table();
@@ -33,7 +33,7 @@ public:
         std::string function;
     };
 
-    std::optional<find_result> find(std::string_view symbol, kind_type kind) const;
+    [[nodiscard]] std::optional<find_result> find(std::string_view symbol, kind_type kind) const;
 
 private:
     struct entry_type {

@@ -34,7 +34,7 @@ enum class logic : uint8_t {
     auto r = uint32_t{0};
 
     for (auto i = str.size(); i != 0; --i) {
-        r <<= 2;
+        r <<= 2u;
         switch (str[i - 1]) {
         case '0':
             r |= std::to_underlying(logic::F);
@@ -77,9 +77,9 @@ struct logic_truth_table {
     [[nodiscard]] constexpr logic operator[](logic lhs, logic rhs) const noexcept
     {
         auto tmp = _table;
-        tmp >>= std::to_underlying(rhs) << 3;
-        tmp >>= std::to_underlying(lhs) << 1;
-        tmp &= 0b11;
+        tmp >>= static_cast<uint32_t>(std::to_underlying(rhs) << 3u);
+        tmp >>= static_cast<uint32_t>(std::to_underlying(lhs) << 1u);
+        tmp &= 0b11u;
         return static_cast<logic>(tmp);
     }
 
@@ -91,8 +91,8 @@ struct logic_truth_table {
     [[nodiscard]] constexpr logic operator[](logic rhs) const noexcept
     {
         auto tmp = _table;
-        tmp >>= std::to_underlying(rhs) << 1;
-        tmp &= 0b11;
+        tmp >>= static_cast<uint32_t>(std::to_underlying(rhs) << 1u);
+        tmp &= 0b11u;
         return static_cast<logic>(tmp);
     }
 };
@@ -105,7 +105,7 @@ struct logic_truth_table {
  */
 [[nodiscard]] constexpr bool to_bool(logic rhs) noexcept
 {
-    return static_cast<bool>(std::to_underlying(rhs) & 0b01);
+    return static_cast<bool>(std::to_underlying(rhs) & 0b01u);
 }
 
 /** to_logic

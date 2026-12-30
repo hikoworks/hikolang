@@ -50,7 +50,7 @@ public:
     enum class result_type {
         success,
         argument_error,
-        file_error
+        file_error,
     };
 
     /** Create a cmd_arguments_options object.

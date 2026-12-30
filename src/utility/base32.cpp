@@ -31,13 +31,13 @@ namespace hk {
 
         auto bits = uint16_t{};
         if (byte_nr + 1 < value.size()) {
-            bits |= value[byte_nr + 1];
-            bits <<= 8; // NOLINT(readability-magic-numbers)
+            bits |= static_cast<unsigned int>(value[byte_nr + 1]);
+            bits <<= 8u; // NOLINT(readability-magic-numbers)
         }
         assert(byte_nr < value.size());
-        bits |= value[byte_nr];
+        bits |= static_cast<unsigned int>(value[byte_nr]);
         bits >>= bit_nr;
-        bits &= 0x1f; // NOLINT(readability-magic-numbers)
+        bits &= 0x1fu; // NOLINT(readability-magic-numbers)
 
         r[i++] = base32_encode_5bit(static_cast<unsigned char>(bits));
     }

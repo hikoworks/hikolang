@@ -141,7 +141,7 @@ public:
      * 
      * @return A path without any double dot `..`.
      */
-    fqname lexically_normal() const;
+    [[nodiscard]] fqname lexically_normal() const;
 
     /** Make a path relative to the base.
      * 

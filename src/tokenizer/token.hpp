@@ -272,7 +272,6 @@ public:
         directive,
     };
 
-public:
     constexpr token() = default;
 
     constexpr token(kind_type kind, size_t size, size_t offset) :

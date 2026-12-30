@@ -2,10 +2,14 @@
 #pragma once
 
 #include <utility>
+#include <cstdint>
 
 namespace hk {
 
-enum class repository_flags {
+enum class repository_flags : uint8_t {
+    /** No repository flags. */
+    none = 0,
+
     /** The repository was freshly cloned, not need for a fetch.
      */
     fresh_clone = 0x1,
@@ -25,17 +29,17 @@ enum class repository_flags {
 
 [[nodiscard]] constexpr repository_flags operator|(repository_flags lhs, repository_flags rhs) noexcept
 {
-    return static_cast<repository_flags>(std::to_underlying(lhs) | std::to_underlying(rhs));
+    return static_cast<repository_flags>(static_cast<unsigned int>(std::to_underlying(lhs)) | std::to_underlying(rhs));
 }
 
 [[nodiscard]] constexpr repository_flags operator&(repository_flags lhs, repository_flags rhs) noexcept
 {
-    return static_cast<repository_flags>(std::to_underlying(lhs) & std::to_underlying(rhs));
+    return static_cast<repository_flags>(static_cast<unsigned int>(std::to_underlying(lhs)) & std::to_underlying(rhs));
 }
 
 [[nodiscard]] constexpr repository_flags operator~(repository_flags rhs) noexcept
 {
-    return static_cast<repository_flags>(~std::to_underlying(rhs));
+    return static_cast<repository_flags>(~static_cast<unsigned int>(std::to_underlying(rhs)));
 }
 
 constexpr repository_flags& operator|=(repository_flags& lhs, repository_flags rhs) noexcept

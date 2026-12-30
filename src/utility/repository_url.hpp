@@ -9,7 +9,7 @@ namespace hk {
 enum class repository_type {
     none,
     git,
-    zip
+    zip,
 };
 
 class repository_url {

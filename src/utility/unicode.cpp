@@ -30,7 +30,7 @@ namespace hk {
     if (first_cu < 128) [[likely]] {
         return first_cu;
     }
-    first_cu <<= 1;
+    first_cu <<= 1u;
 
     if (first_cu < 128) [[unlikely]] {
         return std::to_underlying(unicode_error::continuation_byte);
@@ -40,18 +40,18 @@ namespace hk {
     uint64_t cp = 0;
     #pragma clang loop unroll(disable)
     do {
-        first_cu <<= 1;
+        first_cu <<= 1u;
         ++i;
 
         if (ptr == end) [[unlikely]] {
             return std::to_underlying(unicode_error::buffer_overrun);
         }
 
-        uint8_t cu = static_cast<uint8_t>(*ptr++) ^ 0x80;
-        cp <<= 6;
+        uint8_t cu = static_cast<uint8_t>(*ptr++) ^ 0x80u;
+        cp <<= 6u;
         cp |= cu;
 
-        if (cu >> 6 != 0) [[unlikely]] {
+        if (cu >> 6u != 0) [[unlikely]] {
             return std::to_underlying(unicode_error::missing_continuation_byte);
         }
 
@@ -59,7 +59,7 @@ namespace hk {
 
     // Prefix the code-point with the first code-unit.
     // The first code-unit is already stripped from leading bits, but must be shifted back.
-    cp |= first_cu << (i * 5 + 4);
+    cp |= static_cast<uint64_t>(first_cu) << (static_cast<uint32_t>(i) * 5u + 4u);
 
     // The loop can be executed maximum 7 times, before first_cu is guaranteed zero.
     //            v
@@ -71,7 +71,7 @@ namespace hk {
     // 5:  11111110      : invalid 7 byte sequence
     // 6: 11111111       : invalid 8 byte sequence
     constexpr auto minimum_cp_shift = uint64_t{0x00'38'38'38'38'09'04'00};
-    auto const minimum_cp = uint64_t{0x80} << static_cast<uint8_t>(minimum_cp_shift >> (i * 8));
+    auto const minimum_cp = uint64_t{0x80} << static_cast<uint8_t>(minimum_cp_shift >> (static_cast<uint32_t>(i) * 8u));
     if (cp < minimum_cp) [[unlikely]] {
         return std::to_underlying(unicode_error::overlong_encoding);
     }
@@ -94,24 +94,24 @@ namespace hk {
 
     } else if (cp < 0x800) {
         return utf8_sequence{
-            static_cast<char>(0xc0 | (cp >> 6)),
-            static_cast<char>(0x80 | (cp & 0x3f))
+            static_cast<char>(0xc0u | (cp >> 6u)),
+            static_cast<char>(0x80u | (cp & 0x3fu))
         };
     } else if (cp < 0x10000) {
         if (cp >= 0xd800 and cp <= 0xdfff) [[unlikely]] {
             return utf8_sequence{utf8_sequence::state_type::surrogate};
         }
         return utf8_sequence{
-            static_cast<char>(0xe0 | (cp >> 12)),
-            static_cast<char>(0x80 | ((cp >> 6) & 0x3f)),
-            static_cast<char>(0x80 | (cp & 0x3f))
+            static_cast<char>(0xe0u | (cp >> 12u)),
+            static_cast<char>(0x80u | ((cp >> 6u) & 0x3fu)),
+            static_cast<char>(0x80u | (cp & 0x3fu))
         };
     } else if (cp <= 0x10ffff) {
         return utf8_sequence{
-            static_cast<char>(0xf0 | (cp >> 18)),
-            static_cast<char>(0x80 | ((cp >> 12) & 0x3f)),
-            static_cast<char>(0x80 | ((cp >> 6) & 0x3f)),
-            static_cast<char>(0x80 | (cp & 0x3f))
+            static_cast<char>(0xf0u | (cp >> 18u)),
+            static_cast<char>(0x80u | ((cp >> 12u) & 0x3fu)),
+            static_cast<char>(0x80u | ((cp >> 6u) & 0x3fu)),
+            static_cast<char>(0x80u | (cp & 0x3fu))
         };
     } else {
         return utf8_sequence{utf8_sequence::state_type::out_of_range};
@@ -183,8 +183,10 @@ struct spoof_checker_type {
         }
         assert(checker != nullptr);
 
-        auto const checks = USPOOF_ALL_CHECKS & ~(USPOOF_CHAR_LIMIT | USPOOF_SINGLE_SCRIPT | USPOOF_ANY_CASE);
-        uspoof_setChecks(checker, checks, &error);
+        auto const checks = static_cast<uint32_t>(USPOOF_ALL_CHECKS) &
+            ~(static_cast<uint32_t>(USPOOF_CHAR_LIMIT) | static_cast<uint32_t>(USPOOF_SINGLE_SCRIPT) |
+                static_cast<uint32_t>(USPOOF_ANY_CASE));
+        uspoof_setChecks(checker, static_cast<int32_t>(checks), &error);
         if (U_FAILURE(error)) {
             throw std::runtime_error{"Failed to set checks on the USpoofChecker instance."};
         }
@@ -221,18 +223,19 @@ static auto spoof_checker = spoof_checker_type{};
         return std::unexpected{utf8_security_error::invalid_utf8_sequence};
     }
 
-    if ((check_value & USPOOF_ALL_CHECKS) != 0) {
+    auto const checks = static_cast<uint32_t>(check_value);
+    if ((checks & static_cast<uint32_t>(USPOOF_ALL_CHECKS)) != 0) {
         // If any of the checks failed, we return an error.
-        if (check_value & USPOOF_RESTRICTION_LEVEL) {
+        if (checks & static_cast<uint32_t>(USPOOF_RESTRICTION_LEVEL)) {
             return std::unexpected{utf8_security_error::restriction_level};
         }
-        if (check_value & USPOOF_INVISIBLE) {
+        if (checks & static_cast<uint32_t>(USPOOF_INVISIBLE)) {
             return std::unexpected{utf8_security_error::invisible};
         }
-        if (check_value & USPOOF_MIXED_NUMBERS) {
+        if (checks & static_cast<uint32_t>(USPOOF_MIXED_NUMBERS)) {
             return std::unexpected{utf8_security_error::mixed_numbers};
         }
-        if (check_value & USPOOF_HIDDEN_OVERLAY) {
+        if (checks & static_cast<uint32_t>(USPOOF_HIDDEN_OVERLAY)) {
             return std::unexpected{utf8_security_error::hidden_overlay};
         }
 

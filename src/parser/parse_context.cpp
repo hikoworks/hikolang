@@ -10,7 +10,7 @@ bool parse_context::check_statement_tokens(token_iterator it)
 {
     for (; *it != '\0' and *it != ';'; ++it) {
         using enum hk::token::kind_type;
-        auto const message = [&]() -> std::string_view {
+        auto const message = [&] -> std::string_view {
             switch (it->kind()) {
             case unexpected_character_error: return "unexpected character";
             case eof_in_utf8_sequence_error: return "incomplete UTF-8 sequence";
@@ -107,6 +107,7 @@ parse_result<long long> parse_context::integer_value(hk::token const& t)
         case 'o': case 'O': base = 8; break; // NOLINT(readability-magic-numbers)
         case 'd': case 'D': base = 10; break; // NOLINT(readability-magic-numbers)
         case 'x': case 'X': base = 16; break; // NOLINT(readability-magic-numbers)
+        default: break;
         }
         if (s[1] == 'b' or s[1] == 'B' or s[1] == 'o' or s[1] == 'O' or
             s[1] == 'd' or s[1] == 'D' or s[1] == 'x' or s[1] == 'X') {

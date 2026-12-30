@@ -30,7 +30,7 @@ public:
             return generator{handle_type::from_promise(*this)};
         }
 
-        value_type const& value() const noexcept
+        [[nodiscard]] value_type const& value() const noexcept
         {
             assert(_value);
             return *_value;
@@ -189,28 +189,28 @@ public:
 
     /** Start the generator-function and return an iterator.
      */
-    const_iterator begin() const
+    [[nodiscard]] const_iterator begin() const
     {
         return const_iterator{_coroutine};
     }
 
     /** Start the generator-function and return an iterator.
      */
-    const_iterator cbegin() const
+    [[nodiscard]] const_iterator cbegin() const
     {
         return const_iterator{_coroutine};
     }
 
     /** Return a sentinel for the iterator.
      */
-    std::default_sentinel_t end() const
+    [[nodiscard]] std::default_sentinel_t end() const
     {
         return {};
     }
 
     /** Return a sentinel for the iterator.
      */
-    std::default_sentinel_t cend() const
+    [[nodiscard]] std::default_sentinel_t cend() const
     {
         return {};
     }

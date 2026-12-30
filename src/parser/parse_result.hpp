@@ -52,17 +52,17 @@ public:
     parse_result(parse_failure_t)
         : _v(parse_failure_t{}) {}
 
-    constexpr bool has_value() const noexcept
+    [[nodiscard]] constexpr bool has_value() const noexcept
     {
         return std::holds_alternative<T>(_v);
     }
 
-    constexpr bool has_failure() const noexcept
+    [[nodiscard]] constexpr bool has_failure() const noexcept
     {
         return std::holds_alternative<parse_failure_t>(_v);
     }
 
-    constexpr bool empty() const noexcept
+    [[nodiscard]] constexpr bool empty() const noexcept
     {
         return std::holds_alternative<std::monostate>(_v);
     }
@@ -106,25 +106,25 @@ public:
         return std::get<T>(std::move(_v));
     }
 
-    constexpr T& value() &
+    [[nodiscard]] constexpr T& value() &
     {
         assert(std::holds_alternative<T>(_v));
         return std::get<T>(_v);
     }
 
-    constexpr T const& value() const&
+    [[nodiscard]] constexpr T const& value() const&
     {
         assert(std::holds_alternative<T>(_v));
         return std::get<T>(_v);
     }
 
-    constexpr T&& value() &&
+    [[nodiscard]] constexpr T&& value() &&
     {
         assert(std::holds_alternative<T>(_v));
         return std::get<T>(std::move(_v));
     }
 
-    constexpr T const&& value() const&&
+    [[nodiscard]] constexpr T const&& value() const&&
     {
         assert(std::holds_alternative<T>(_v));
         return std::get<T>(std::move(_v));
