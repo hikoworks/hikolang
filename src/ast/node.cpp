@@ -7,12 +7,12 @@
 namespace hk::ast {
 
 
-std::unexpected<diagnostic_failure> node::error(std::string message, std::string explanation, std::string debug_information) const
+std::nullopt_t node::error(std::string message, std::string explanation, std::string debug_information) const
 {
     auto ctx = parse_context{source().text(), source().path(), source().lines(), source().errors(), source().repository().warnings};
     ctx.print_diagnostics = source().repository().print_diagnostics;
     ctx.error(first, last, std::move(message), std::move(explanation), std::move(debug_information));
-    return std::unexpected{diagnostic_failure{}};
+    return std::nullopt;
 }
 
 bool node::warning(std::string warning_keyword, std::string message, std::string explanation, std::string debug_information) const
@@ -22,7 +22,7 @@ bool node::warning(std::string warning_keyword, std::string message, std::string
     return ctx.warning(first, last, std::move(warning_keyword), std::move(message), std::move(explanation), std::move(debug_information));
 }
 
-diagnostic_result<void> node::evaluate_build_guard(datum_namespace const& ctx)
+bool node::evaluate_build_guard(datum_namespace const& ctx)
 {
     auto failed = false;
 
@@ -33,11 +33,7 @@ diagnostic_result<void> node::evaluate_build_guard(datum_namespace const& ctx)
         }
     }
 
-    if (failed) {
-        return std::unexpected{diagnostic_failure{}};
-    }
-
-    return {};
+    return not failed;
 }
 
 }

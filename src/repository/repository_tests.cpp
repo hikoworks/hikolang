@@ -56,7 +56,7 @@ TEST_CASE(source_reports_build_guard_errors_without_codes)
     auto repository = hk::repository{directory};
     auto source = hk::source{repository, std::filesystem::canonical(path)};
     REQUIRE(source.parse_prologue().has_value());
-    REQUIRE(not source.evaluate_build_guard(hk::datum_namespace{}).has_value());
+    REQUIRE(not source.evaluate_build_guard(hk::datum_namespace{}));
     REQUIRE(source.errors().size() == 1);
     REQUIRE(source.errors()[0].warning_keyword().empty());
     REQUIRE(source.errors()[0].message() == "Unknown build-guard constant `.missing`.");
@@ -75,7 +75,7 @@ TEST_CASE(source_reports_incompatible_build_guard_operands)
     auto repository = hk::repository{directory};
     auto source = hk::source{repository, std::filesystem::canonical(path)};
     REQUIRE(source.parse_prologue().has_value());
-    REQUIRE(not source.evaluate_build_guard(hk::datum_namespace{}).has_value());
+    REQUIRE(not source.evaluate_build_guard(hk::datum_namespace{}));
     REQUIRE(source.errors().size() == 1);
     REQUIRE(source.errors()[0].message() == "Invalid operand types in build guard.");
     REQUIRE(not source.errors()[0].debug_information().empty());

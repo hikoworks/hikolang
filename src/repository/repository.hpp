@@ -114,7 +114,7 @@ private:
 
     /** Evaluate the build guards.
      */
-    diagnostic_result<void> evaluate_build_guard(datum_namespace const& ctx);
+    bool evaluate_build_guard(datum_namespace const& ctx);
 
     /** Parse all the modules in a repository.
      * 

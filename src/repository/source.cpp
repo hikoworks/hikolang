@@ -117,7 +117,7 @@ std::expected<bool, std::error_code> source::parse_prologue()
     return true;
 }
 
-diagnostic_result<void> source::evaluate_build_guard(datum_namespace const& ctx)
+bool source::evaluate_build_guard(datum_namespace const& ctx)
 {
     auto failed = false;
 
@@ -133,11 +133,7 @@ diagnostic_result<void> source::evaluate_build_guard(datum_namespace const& ctx)
         }
     }
     
-    if (failed) {
-        return std::unexpected{diagnostic_failure{}};
-    }
-
-    return {};
+    return not failed;
 }
 
 [[nodiscard]] generator<ast::import_repository_declaration_node *> source::remote_repositories() const

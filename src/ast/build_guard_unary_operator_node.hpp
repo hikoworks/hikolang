@@ -19,11 +19,11 @@ public:
     {
     }
 
-    [[nodiscard]] diagnostic_result<datum> evaluate_expression(datum_namespace const& ctx) const override
+    [[nodiscard]] std::optional<datum> evaluate_expression(datum_namespace const& ctx) const override
     {
         auto const rhs_ = rhs->evaluate_expression(ctx);
         if (not rhs_) {
-            return std::unexpected{rhs_.error()};
+            return std::nullopt;
         }
 
         try {

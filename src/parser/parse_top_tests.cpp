@@ -473,7 +473,9 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(declaration.build_guard != nullptr);
         auto value = declaration.build_guard->evaluate_expression(hk::datum_namespace{});
         REQUIRE(value.has_value());
-        REQUIRE(static_cast<bool>(*value));
+        if (value.has_value()) {
+            REQUIRE(static_cast<bool>(*value));
+        }
         REQUIRE((*result)->module_imports.size() == 1);
         REQUIRE((*result)->module_imports[0]->name.string() == "...sibling.child");
         REQUIRE((*result)->module_imports[0]->as.string() == "alias");
@@ -500,7 +502,9 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(declaration.build_guard != nullptr);
         auto value = declaration.build_guard->evaluate_expression(hk::datum_namespace{});
         REQUIRE(value.has_value());
-        REQUIRE(static_cast<bool>(*value));
+        if (value.has_value()) {
+            REQUIRE(static_cast<bool>(*value));
+        }
         REQUIRE(errors.empty());
     }
 
@@ -621,7 +625,9 @@ TEST_SUITE(parse_top_suite)
         environment.set(hk::fqname{".compiler.enabled"}, hk::datum{true});
         auto value = (*result)->declaration().build_guard->evaluate_expression(environment);
         REQUIRE(value.has_value());
-        REQUIRE(static_cast<bool>(*value));
+        if (value.has_value()) {
+            REQUIRE(static_cast<bool>(*value));
+        }
         REQUIRE(errors.empty());
     }
 
@@ -637,7 +643,9 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(result.has_value());
         auto value = (*result)->declaration().build_guard->evaluate_expression(hk::datum_namespace{});
         REQUIRE(value.has_value());
-        REQUIRE(static_cast<bool>(*value));
+        if (value.has_value()) {
+            REQUIRE(static_cast<bool>(*value));
+        }
         REQUIRE(errors.empty());
     }
 
