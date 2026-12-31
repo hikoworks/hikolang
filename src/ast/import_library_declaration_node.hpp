@@ -2,6 +2,7 @@
 #pragma once
 
 #include "node.hpp"
+#include "build_guard_expression_node.hpp"
 #include "utility/logic.hpp"
 #include <filesystem>
 #include <utility>
@@ -18,6 +19,8 @@ public:
         node(first), path(std::move(path))
     {
     }
+
+    [[nodiscard]] std::string repr_header() const override;
 
     bool evaluate_build_guard(datum_namespace const& ctx) override
     {
@@ -39,8 +42,9 @@ public:
             co_yield ptr;
         }
 
-        assert(build_guard != nullptr);
-        co_yield build_guard.get();
+        if (build_guard) {
+            co_yield build_guard.get();
+        }
     }
 
     /** Is this top node enabled.

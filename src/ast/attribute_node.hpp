@@ -12,6 +12,8 @@ public:
     {
     }
 
+    [[nodiscard]] std::string repr_header() const override;
+
 private:
     std::string _name;
     std::unique_ptr<node> _content;

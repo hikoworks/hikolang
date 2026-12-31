@@ -18,6 +18,8 @@ public:
     import_module_declaration_node(char const* first) : node(first) {}
 
 
+    [[nodiscard]] std::string repr_header() const override;
+
     bool evaluate_build_guard(datum_namespace const& ctx) override
     {
         if (build_guard == nullptr) {

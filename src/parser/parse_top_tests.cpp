@@ -5,13 +5,6 @@
 #include "parse_return_statement.hpp"
 #include "parse_syntax_operator.hpp"
 #include "ast/build_guard_literal_node.hpp"
-#include "ast/call_expression_node.hpp"
-#include "ast/function_definition_node.hpp"
-#include "ast/identifier_expression_node.hpp"
-#include "ast/operator_expression_node.hpp"
-#include "ast/return_statement_node.hpp"
-#include "ast/module_declaration_node.hpp"
-#include "ast/program_declaration_node.hpp"
 #include "test_utilities/paths.hpp"
 #include "tokenizer/tokenizer.hpp"
 #include "utility/read_file.hpp"
@@ -48,45 +41,22 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(result.has_value());
         REQUIRE(errors.empty());
         REQUIRE(*it == '\0');
-        REQUIRE((*result)->body.size() == 2);
-        auto const* implementation = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
-        REQUIRE(implementation != nullptr);
-        REQUIRE(implementation->parameters.size() == 2);
-        REQUIRE(implementation->parameters[0].name == "a");
-        REQUIRE(implementation->parameters[0].type.string() == "__i32");
-        REQUIRE(implementation->return_type.has_value());
-        REQUIRE((implementation->return_type && implementation->return_type->string() == "__i32"));
-        auto const* implementation_return = dynamic_cast<hk::ast::return_statement_node const*>(implementation->body->statements[0].get());
-        REQUIRE(implementation_return != nullptr);
-        auto const* call = dynamic_cast<hk::ast::call_expression_node const*>(implementation_return->expression.get());
-        REQUIRE(call != nullptr);
-        REQUIRE(call->arguments.size() == 2);
-        auto const* callee = dynamic_cast<hk::ast::identifier_expression_node const*>(call->callee.get());
-        REQUIRE(callee != nullptr);
-        REQUIRE(callee->name == "__builtin_mod_add__");
-        auto const* function = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[1].get());
-        REQUIRE(function != nullptr);
-        REQUIRE(function->name.string() == ".main");
-        REQUIRE(function->body != nullptr);
-        REQUIRE(function->body->statements.size() == 1);
-        auto const* statement = dynamic_cast<hk::ast::return_statement_node const*>(function->body->statements[0].get());
-        REQUIRE(statement != nullptr);
-        REQUIRE(statement->expression != nullptr);
-        auto const* op = dynamic_cast<hk::ast::operator_expression_node const*>(statement->expression.get());
-        REQUIRE(op != nullptr);
-        REQUIRE(op->symbol == "&+");
-        REQUIRE(op->function == "__mod_add__");
-        REQUIRE(op->operands.size() == 2);
-        auto const* identifier = dynamic_cast<hk::ast::identifier_expression_node const*>(op->operands[0].get());
-        REQUIRE(identifier != nullptr);
-        REQUIRE(identifier->name == "__i32_40");
-        REQUIRE(std::string_view(identifier->first, identifier->last) == "__i32_40");
-        (*result)->fixup(nullptr);
-        REQUIRE(&function->body->parent() == function);
-        REQUIRE(&statement->parent() == function->body.get());
-        REQUIRE(&statement->expression->parent() == statement);
-        REQUIRE(&identifier->parent() == op);
-        REQUIRE(&call->arguments[0]->parent() == call);
+        REQUIRE((*result)->repr() == R"(program
+  program_declaration "return42"
+  function_definition .__mod_add__(a: __i32, b: __i32) -> __i32
+    code_block
+      return_statement
+        call_expression ()
+          identifier_expression __builtin_mod_add__
+          identifier_expression a
+          identifier_expression b
+  function_definition .main()
+    code_block
+      return_statement
+        operator_expression "&+" __mod_add__
+          identifier_expression __i32_40
+          identifier_expression __i32_2
+)");
     }
 
     TEST_CASE(operator_precedence_associativity_and_calls) {
@@ -103,34 +73,28 @@ TEST_SUITE(parse_top_suite)
 
         REQUIRE(result.has_value());
         REQUIRE(errors.empty());
-        auto const* fn = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
-        auto const* ret = dynamic_cast<hk::ast::return_statement_node const*>(fn->body->statements[0].get());
-        auto const* power = dynamic_cast<hk::ast::operator_expression_node const*>(ret->expression.get());
-        REQUIRE(power != nullptr);
-        REQUIRE(power->function == "power");
-        auto const* add = dynamic_cast<hk::ast::operator_expression_node const*>(power->operands[0].get());
-        REQUIRE(add != nullptr);
-        REQUIRE(add->function == "add");
-        auto const* neg = dynamic_cast<hk::ast::operator_expression_node const*>(add->operands[0].get());
-        REQUIRE(neg != nullptr);
-        REQUIRE(neg->function == "neg");
-        auto const* mul = dynamic_cast<hk::ast::operator_expression_node const*>(add->operands[1].get());
-        REQUIRE(mul != nullptr);
-        REQUIRE(mul->function == "mul");
-        auto const* right_power = dynamic_cast<hk::ast::operator_expression_node const*>(power->operands[1].get());
-        REQUIRE(right_power != nullptr);
-        REQUIRE(right_power->function == "power");
-        auto const* post = dynamic_cast<hk::ast::operator_expression_node const*>(right_power->operands[0].get());
-        REQUIRE(post != nullptr);
-        REQUIRE(post->function == "post");
-        auto const* index = dynamic_cast<hk::ast::call_expression_node const*>(post->operands[0].get());
-        REQUIRE(index != nullptr);
-        REQUIRE(index->index);
-        REQUIRE(index->arguments.size() == 1);
-        auto const* call = dynamic_cast<hk::ast::call_expression_node const*>(index->callee.get());
-        REQUIRE(call != nullptr);
-        REQUIRE(not call->index);
-        REQUIRE(call->arguments.size() == 2);
+        REQUIRE((*result)->repr() == R"(program
+  program_declaration "main"
+  function_definition .main()
+    code_block
+      return_statement
+        operator_expression "^" power
+          operator_expression "+" add
+            operator_expression "~" neg
+              identifier_expression a
+            operator_expression "*" mul
+              identifier_expression b
+              identifier_expression c
+          operator_expression "^" power
+            operator_expression "!" post
+              call_expression []
+                call_expression ()
+                  identifier_expression f
+                  identifier_expression x
+                  identifier_expression y
+                identifier_expression z
+            identifier_expression d
+)");
     }
 
     TEST_CASE(operator_directives_only_affect_following_expressions) {
@@ -158,24 +122,22 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, false);
         REQUIRE(result.has_value());
         REQUIRE(errors.empty());
-        auto const* fn = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
-        REQUIRE(fn != nullptr);
-        auto const* ret = dynamic_cast<hk::ast::return_statement_node const*>(fn->body->statements[0].get());
-        REQUIRE(ret != nullptr);
-        auto const* index = dynamic_cast<hk::ast::call_expression_node const*>(ret->expression.get());
-        REQUIRE(index != nullptr);
-        REQUIRE(index->index);
-        auto const* call = dynamic_cast<hk::ast::call_expression_node const*>(index->callee.get());
-        REQUIRE(call != nullptr);
-        auto const* outer = dynamic_cast<hk::ast::operator_expression_node const*>(call->callee.get());
-        REQUIRE(outer != nullptr);
-        REQUIRE(outer->function == "add");
-        auto const* inner = dynamic_cast<hk::ast::operator_expression_node const*>(outer->operands[0].get());
-        REQUIRE(inner != nullptr);
-        REQUIRE(inner->function == "add");
-        auto const* prefix = dynamic_cast<hk::ast::operator_expression_node const*>(inner->operands[0].get());
-        REQUIRE(prefix != nullptr);
-        REQUIRE(prefix->function == "positive");
+        REQUIRE((*result)->repr() == R"(program
+  program_declaration "main"
+  function_definition .f()
+    code_block
+      return_statement
+        call_expression []
+          call_expression ()
+            operator_expression "plus" add
+              operator_expression "plus" add
+                operator_expression "plus" positive
+                  identifier_expression a
+                identifier_expression b
+              identifier_expression c
+            identifier_expression x
+          identifier_expression y
+)");
     }
 
     TEST_CASE(rejects_duplicate_operators) {
@@ -235,14 +197,15 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, false);
         REQUIRE(result.has_value());
         REQUIRE(errors.empty());
-        auto const* fn = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
-        REQUIRE(fn != nullptr);
-        auto const* ret = dynamic_cast<hk::ast::return_statement_node const*>(fn->body->statements[0].get());
-        REQUIRE(ret != nullptr);
-        auto const* op = dynamic_cast<hk::ast::operator_expression_node const*>(ret->expression.get());
-        REQUIRE(op != nullptr);
-        REQUIRE(op->function == "binary");
-        REQUIRE(op->operands.size() == 2);
+        REQUIRE((*result)->repr() == R"(program
+  program_declaration "main"
+  function_definition .f()
+    code_block
+      return_statement
+        operator_expression "!" binary
+          identifier_expression a
+          identifier_expression b
+)");
     }
 
     TEST_CASE(chooses_tighter_suffix_over_binary) {
@@ -256,16 +219,16 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, false);
         REQUIRE(result.has_value());
         REQUIRE(errors.empty());
-        auto const* fn = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
-        REQUIRE(fn != nullptr);
-        auto const* ret = dynamic_cast<hk::ast::return_statement_node const*>(fn->body->statements[0].get());
-        REQUIRE(ret != nullptr);
-        auto const* call = dynamic_cast<hk::ast::call_expression_node const*>(ret->expression.get());
-        REQUIRE(call != nullptr);
-        auto const* op = dynamic_cast<hk::ast::operator_expression_node const*>(call->callee.get());
-        REQUIRE(op != nullptr);
-        REQUIRE(op->function == "post");
-        REQUIRE(op->operands.size() == 1);
+        REQUIRE((*result)->repr() == R"(program
+  program_declaration "main"
+  function_definition .f()
+    code_block
+      return_statement
+        call_expression ()
+          operator_expression "!" post
+            identifier_expression a
+          identifier_expression b
+)");
     }
 
     TEST_CASE(rejects_equal_precedence_suffix_binary_ambiguity) {
@@ -293,14 +256,14 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, false);
         REQUIRE(result.has_value());
         REQUIRE(errors.empty());
-        auto const* fn = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
-        REQUIRE(fn != nullptr);
-        auto const* ret = dynamic_cast<hk::ast::return_statement_node const*>(fn->body->statements[0].get());
-        REQUIRE(ret != nullptr);
-        auto const* op = dynamic_cast<hk::ast::operator_expression_node const*>(ret->expression.get());
-        REQUIRE(op != nullptr);
-        REQUIRE(op->function == "post");
-        REQUIRE(op->operands.size() == 1);
+        REQUIRE((*result)->repr() == R"(program
+  program_declaration "main"
+  function_definition .f()
+    code_block
+      return_statement
+        operator_expression "!" post
+          identifier_expression a
+)");
     }
 
     TEST_CASE(invalid_operator_declaration_does_not_change_table) {
@@ -338,19 +301,16 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(result.has_value());
         REQUIRE(errors.empty());
         REQUIRE(*it == '\0');
-        REQUIRE((*result)->body.size() == 2);
-        auto const* first = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[0].get());
-        auto const* second = dynamic_cast<hk::ast::function_definition_node const*>((*result)->body[1].get());
-        REQUIRE(first != nullptr);
-        REQUIRE(second != nullptr);
-        auto const* first_return = dynamic_cast<hk::ast::return_statement_node const*>(first->body->statements[0].get());
-        auto const* second_return = dynamic_cast<hk::ast::return_statement_node const*>(second->body->statements[0].get());
-        REQUIRE(first_return != nullptr);
-        REQUIRE(second_return != nullptr);
-        REQUIRE(first_return->expression == nullptr);
-        auto const* identifier = dynamic_cast<hk::ast::identifier_expression_node const*>(second_return->expression.get());
-        REQUIRE(identifier != nullptr);
-        REQUIRE(identifier->name == "value");
+        REQUIRE((*result)->repr() == R"(program
+  program_declaration "main"
+  function_definition .first()
+    code_block
+      return_statement
+  function_definition .second()
+    code_block
+      return_statement
+        identifier_expression value
+)");
     }
 
     TEST_CASE(full_parse_rejects_missing_return_semicolon) {
@@ -402,7 +362,9 @@ TEST_SUITE(parse_top_suite)
 
         REQUIRE(result.has_value());
         REQUIRE(errors.empty());
-        REQUIRE((*result)->body.empty());
+        REQUIRE((*result)->repr() == R"(program
+  program_declaration "main"
+)");
         REQUIRE(ctx.matches(*it, "fn"));
     }
 
@@ -447,6 +409,7 @@ TEST_SUITE(parse_top_suite)
             std::make_unique<hk::ast::build_guard_literal_node>(text.data(), text.data(), true), 1000);
 
         REQUIRE(result.has_value());
+        REQUIRE((*result)->repr() == "build_guard_literal true\n");
         REQUIRE(it == start);
         REQUIRE(errors.empty());
     }
@@ -465,23 +428,36 @@ TEST_SUITE(parse_top_suite)
 
         REQUIRE(result.has_value());
         REQUIRE(errors.empty());
-        auto const& declaration = dynamic_cast<hk::ast::module_declaration_node const&>((*result)->declaration());
-        REQUIRE(declaration.name.string() == ".example.main");
-        REQUIRE(declaration.version.major == 12);
-        REQUIRE(declaration.version.minor == 34);
-        REQUIRE(declaration.version.patch == 56);
-        REQUIRE(declaration.build_guard != nullptr);
-        auto value = declaration.build_guard->evaluate_expression(hk::datum_namespace{});
-        REQUIRE(value.has_value());
-        if (value.has_value()) {
-            REQUIRE(static_cast<bool>(*value));
-        }
-        REQUIRE((*result)->module_imports.size() == 1);
-        REQUIRE((*result)->module_imports[0]->name.string() == "...sibling.child");
-        REQUIRE((*result)->module_imports[0]->as.string() == "alias");
-        REQUIRE((*result)->remote_repositories.size() == 1);
-        REQUIRE((*result)->remote_repositories[0]->url.url() == "https://example.com/repo");
-        REQUIRE((*result)->remote_repositories[0]->url.rev() == "main");
+        REQUIRE((*result)->repr() == R"(module
+  module_declaration .example.main 12.34.56
+    build_guard_literal true
+  import_repository_declaration git "https://example.com/repo" "main"
+  import_module_declaration ...sibling.child as alias
+)");
+    }
+
+    TEST_CASE(parses_library_with_negated_guard_and_zip_import) {
+        auto const text = std::string{
+            "library \"util\" if not false\n"
+            "import zip \"archive.zip\" if 1 != 2\n"};
+        auto const path = std::filesystem::path{"main.hkm"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, path, lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, true);
+
+        REQUIRE(result.has_value());
+        REQUIRE(errors.empty());
+        REQUIRE((*result)->repr() == R"(library
+  library_declaration "util"
+    build_guard_unary_operator not
+      build_guard_literal false
+  import_repository_declaration zip "archive.zip"
+    build_guard_binary_operator !=
+      build_guard_literal 1
+      build_guard_literal 2
+)");
     }
 
     TEST_CASE(parses_literal_values_and_eof_semicolon) {
@@ -494,13 +470,13 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(result.has_value());
-        auto const& declaration = dynamic_cast<hk::ast::program_declaration_node const&>((*result)->declaration());
-        REQUIRE(declaration.filename_stem == "a\"b");
-        REQUIRE(declaration.version.major == 1);
-        REQUIRE(declaration.version.minor == 2);
-        REQUIRE(declaration.version.patch_is_wildcard());
-        REQUIRE(declaration.build_guard != nullptr);
-        auto value = declaration.build_guard->evaluate_expression(hk::datum_namespace{});
+        REQUIRE((*result)->repr() == R"(program
+  program_declaration "a\"b" 1.2.*
+    build_guard_binary_operator ==
+      build_guard_literal 16
+      build_guard_literal 16
+)");
+        auto value = (*result)->declaration().build_guard->evaluate_expression(hk::datum_namespace{});
         REQUIRE(value.has_value());
         if (value.has_value()) {
             REQUIRE(static_cast<bool>(*value));
@@ -621,6 +597,10 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(result.has_value());
+        REQUIRE((*result)->repr() == R"(program
+  program_declaration "main"
+    build_guard_variable .compiler.enabled
+)");
         auto environment = hk::datum_namespace{};
         environment.set(hk::fqname{".compiler.enabled"}, hk::datum{true});
         auto value = (*result)->declaration().build_guard->evaluate_expression(environment);
@@ -641,6 +621,12 @@ TEST_SUITE(parse_top_suite)
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(result.has_value());
+        REQUIRE((*result)->repr() == R"(program
+  program_declaration "main"
+    build_guard_binary_operator ==
+      build_guard_literal 1.*.*
+      build_guard_literal 1.2.3
+)");
         auto value = (*result)->declaration().build_guard->evaluate_expression(hk::datum_namespace{});
         REQUIRE(value.has_value());
         if (value.has_value()) {

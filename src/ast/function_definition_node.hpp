@@ -20,6 +20,7 @@ public:
 
     function_definition_node(char const* first, fqname name);
 
+    [[nodiscard]] std::string repr_header() const override;
     [[nodiscard]] generator<node *> children() const override;
 };
 

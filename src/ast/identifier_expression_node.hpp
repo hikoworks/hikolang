@@ -10,6 +10,7 @@ public:
     std::string name;
 
     identifier_expression_node(char const* first, char const* last, std::string name);
+    [[nodiscard]] std::string repr_header() const override;
 };
 
 } // namespace hk::ast

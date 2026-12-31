@@ -10,6 +10,8 @@ class program_node : public top_node {
 public:
     program_node(char const* first, std::unique_ptr<program_declaration_node> declaration) : top_node(first), _declaration(std::move(declaration)) {}
 
+    [[nodiscard]] std::string repr_header() const override;
+
     [[nodiscard]] top_declaration_node &declaration() const override
     {
         return *_declaration;

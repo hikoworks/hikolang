@@ -24,6 +24,8 @@ public:
     semantic_version version = {};
 
     library_declaration_node(char const* first) : top_declaration_node(first) {}
+
+    [[nodiscard]] std::string repr_header() const override;
 };
 
 using library_declaration_node_ptr = std::unique_ptr<library_declaration_node>;

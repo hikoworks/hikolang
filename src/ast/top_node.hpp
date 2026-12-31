@@ -49,6 +49,10 @@ public:
         }
     }
 
+    /** Shows the declaration first, instead of the order of children().
+     */
+    [[nodiscard]] generator<node *> repr_children() const override;
+
     void fixup_top(hk::source *source)
     {
         assert(source != nullptr); 

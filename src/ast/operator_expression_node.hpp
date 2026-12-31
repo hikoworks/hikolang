@@ -12,6 +12,7 @@ public:
     std::vector<std::unique_ptr<expression_node>> operands;
 
     operator_expression_node(char const* first, char const* last, std::string symbol, std::string function);
+    [[nodiscard]] std::string repr_header() const override;
     [[nodiscard]] generator<node *> children() const override;
 };
 
