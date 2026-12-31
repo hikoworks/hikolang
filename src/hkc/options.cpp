@@ -25,6 +25,13 @@ options::options()
         return std::format("Compile directory '{}' does not exist.", compile_directory.string());
     }
 
+    if (not output_directory.empty()) {
+        output_directory = std::filesystem::absolute(output_directory, error);
+        if (error) {
+            return std::format("Invalid output directory '{}': {}", output_directory.string(), error.message());
+        }
+    }
+
     return std::string{};
 }
 
@@ -75,6 +82,22 @@ options::options()
 
     parser.add("--distribute", "Package the compiled programs into a distributable format.", [this](std::string_view) {
         command |= command_type::distribute;
+        return std::string{};
+    });
+
+    parser.add("--source-dir=", "Specify the directory to compile.", [this](std::string_view value) {
+        if (value.empty()) {
+            return std::string{"Source directory is required."};
+        }
+        compile_directory = std::filesystem::path{value};
+        return std::string{};
+    });
+
+    parser.add("--output-dir=", "Compile the program and write it into this directory.", [this](std::string_view value) {
+        if (value.empty()) {
+            return std::string{"Output directory is required."};
+        }
+        output_directory = std::filesystem::path{value};
         return std::string{};
     });
 
