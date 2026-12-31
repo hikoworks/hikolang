@@ -68,6 +68,12 @@ public:
         return _child_repositories;
     }
 
+    /** Get the sources discovered in this repository. */
+    [[nodiscard]] std::vector<std::unique_ptr<source>> const& sources() const noexcept
+    {
+        return _sources_by_path;
+    }
+
     /** Get all the anchors declared in this repository.
      * 
      * @note Only sources that pass conditional compilation are returned.

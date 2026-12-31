@@ -324,6 +324,11 @@ if(BUILD_TESTING)
         "-DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/test_output/$<CONFIG>/return42"
         "-DEXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/CMake/RunHkcReturn42Test.cmake")
+    add_test(NAME hkc_repository COMMAND "${CMAKE_COMMAND}"
+        "-DHKC=$<TARGET_FILE:hkc>"
+        "-DTEST_DIR=${CMAKE_CURRENT_BINARY_DIR}/test_output/$<CONFIG>/repository"
+        "-DEXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/CMake/RunHkcRepositoryTest.cmake")
     add_test(NAME parser_quiet_diagnostics COMMAND hktests
         "--gtest_filter=parse_top.emits_string_diagnostics_without_error_numbers:parse_top.warning_policy_filters_and_promotes_by_keyword:repository.source_reports_parse_errors_at_directive_location:repository.ast_warnings_follow_repository_policy:repository.source_reports_build_guard_errors_without_codes")
     set_tests_properties(parser_quiet_diagnostics PROPERTIES

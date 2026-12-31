@@ -176,8 +176,7 @@ void repository::recursive_scan_prologues(datum_namespace const& guard_namespace
     auto const hkdeps_path = path / ".hkdeps";
     auto ec = std::error_code{};
     if (not std::filesystem::create_directory(hkdeps_path, ec) and ec) {
-        std::println(stderr, "Error: could not create directory '{}': {}.", hkdeps_path.string(), ec.message());
-        std::terminate();
+        throw std::filesystem::filesystem_error{"Could not create dependency directory", hkdeps_path, ec};
     }
 
     // The mark will be used to see if a child repository was already processed.

@@ -100,6 +100,10 @@ Executables in cloned repositories are stored in the
 `.hkdeps/<name>-<hash>/bin/` of the host repository. Excutables from the host
 repository are stored in the `bin/` directory of the host repository.
 
+Currently, `hkc --output-dir=<directory>` emits one executable for each enabled
+program in the host repository. Code generation is not yet implemented, so
+each executable returns 5 instead of executing the program's body.
+
 Executables in cloned repositories which are executed during the `download`,
 `generate`, and `test` steps are executed with the current working directory set
 to `.hkdeps/<name>-<hash>/` of the host repository.
