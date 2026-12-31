@@ -28,6 +28,7 @@ fi
 # ---------------------------------------------------------------------------
 
 INPUT_DIR="doc/language/syntax"
+TEMPLATE_FILE="doc/language/syntax.md.in"
 OUTPUT_FILE="doc/language/syntax.md"
 SCRIPT="scripts/extract_ebnf.py"
 
@@ -45,8 +46,13 @@ if [[ ! -f "$SCRIPT" ]]; then
     exit 1
 fi
 
+if [[ ! -f "$TEMPLATE_FILE" ]]; then
+    echo "Error: template file does not exist: $TEMPLATE_FILE" >&2
+    exit 1
+fi
+
 # ---------------------------------------------------------------------------
 # Generate the combined EBNF.
 # ---------------------------------------------------------------------------
 
-python3 "$SCRIPT" "$INPUT_DIR" --output "$OUTPUT_FILE"
+python3 "$SCRIPT" "$INPUT_DIR" --template "$TEMPLATE_FILE" --output "$OUTPUT_FILE"

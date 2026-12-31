@@ -1,5 +1,11 @@
 # Combined EBNF
 
+This document combines the syntax sections from the individual language syntax
+documents into a single grammar reference. Follow the links in the productions
+to the source documents for further details, including semantics and examples.
+
+## Syntax
+
 _alternate-clauses_ := _alternate-clauses-1_ __|__ _alternate-clauses-2_
 
 _alternate-clauses-1_ :=\

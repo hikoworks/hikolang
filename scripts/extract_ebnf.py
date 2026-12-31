@@ -2,8 +2,8 @@
 
 """Combine the Markdown syntax sections and their link definitions.
 
-Run without arguments to read doc/language/syntax and write combined-ebnf.md,
-or pass a directory and --output to choose other paths.
+Run without arguments to read doc/language/syntax and its template and write
+combined-ebnf.md, or pass a directory, --template, and --output to choose paths.
 """
 
 from __future__ import annotations
@@ -19,6 +19,8 @@ from urllib.parse import urlsplit, urlunsplit
 
 
 DEFAULT_DIRECTORY = Path(__file__).resolve().parents[1] / "doc/language/syntax"
+DEFAULT_TEMPLATE = DEFAULT_DIRECTORY.with_suffix(".md.in")
+PLACEHOLDER = "@EBNF@"
 HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 REFERENCE = re.compile(
@@ -110,7 +112,7 @@ def rewrite_links(text: str, aliases: dict[str, str], source: Path, output: Path
     return "".join(chunks)
 
 
-def process_directory(input_directory: Path, output_file: Path) -> None:
+def process_directory(input_directory: Path, output_file: Path, template: str) -> None:
     files = sorted(
         path for path in input_directory.rglob("*")
         if path.is_file()
@@ -156,13 +158,13 @@ def process_directory(input_directory: Path, output_file: Path) -> None:
             aliases[key] = choices[value]
         snippets.extend(rewrite_links(section, aliases, path, output_file) for section in sections)
 
-    output = ["# Combined EBNF", *snippets]
+    output = list(snippets)
     if definitions:
         output.append("\n".join(
             f"[{label}]: {destination}" + (f" {title}" if title else "")
             for label, (destination, title) in sorted(definitions.items(), key=lambda item: normalize_label(item[0]))
         ))
-    output_file.write_text("\n\n".join(output) + "\n", encoding="utf-8")
+    output_file.write_text(template.replace(PLACEHOLDER, "\n\n".join(output)), encoding="utf-8")
     print(f"Processed {len(files)} Markdown files; extracted {len(snippets)} syntax sections and {len(definitions)} link definitions.")
     print(f"Wrote: {output_file}")
 
@@ -173,10 +175,17 @@ def main() -> None:
                         help="Directory containing Markdown files (default: doc/language/syntax)")
     parser.add_argument("-o", "--output", type=Path, default=Path("combined-ebnf.md"),
                         help="Output file (default: combined-ebnf.md)")
+    parser.add_argument("--template", type=Path, default=DEFAULT_TEMPLATE,
+                        help="Markdown template containing @EBNF@ (default: doc/language/syntax.md.in)")
     args = parser.parse_args()
     if not args.directory.is_dir():
         parser.error(f"Not a directory: {args.directory}")
-    process_directory(args.directory, args.output)
+    if not args.template.is_file():
+        parser.error(f"Not a template file: {args.template}")
+    template = args.template.read_text(encoding="utf-8")
+    if template.count(PLACEHOLDER) != 1:
+        parser.error(f"Template must contain {PLACEHOLDER} exactly once: {args.template}")
+    process_directory(args.directory, args.output, template)
 
 
 if __name__ == "__main__":

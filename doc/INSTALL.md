@@ -62,6 +62,8 @@ The project does not currently define CMake install rules.
 
 The CMake build requires Python 3.9 or newer and regenerates
 `doc/language/syntax.md` on each build. To regenerate it manually, run
-`python3 scripts/extract_ebnf.py doc/language/syntax -o doc/language/syntax.md`
-from the repository root. The script collects Markdown syntax sections and
-their reference links, adjusting relative links for the output location.
+`python3 scripts/extract_ebnf.py doc/language/syntax --template doc/language/syntax.md.in -o doc/language/syntax.md`
+from the repository root. The script inserts Markdown syntax sections and their
+reference links at the template's `@EBNF@` placeholder, adjusting relative
+links for the output location. Edit the template to change the surrounding
+prose.

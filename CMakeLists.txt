@@ -43,6 +43,7 @@ find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 add_custom_target(generate_ebnf ALL
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/extract_ebnf.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/doc/language/syntax"
+            --template "${CMAKE_CURRENT_SOURCE_DIR}/doc/language/syntax.md.in"
             --output "${CMAKE_CURRENT_SOURCE_DIR}/doc/language/syntax.md"
     COMMENT "Generating combined syntax documentation"
     VERBATIM

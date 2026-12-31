@@ -17,6 +17,8 @@ class ExtractEbnfTests(unittest.TestCase):
             nested = source / "nested"
             nested.mkdir()
             output = root / "combined.md"
+            template = root / "template.md.in"
+            template.write_text("# Grammar\n\nIntroduction.\n\n@EBNF@\n\nConclusion.\n", encoding="utf-8")
             (source / "a.md").write_text(
                 '# A\n[thing]: target.md "title"\n\n## Syntax\n\n'
                 'first := [thing] [inline](target.md#part) `[_code_]`\n'
@@ -36,11 +38,14 @@ class ExtractEbnfTests(unittest.TestCase):
             )
 
             subprocess.run(
-                [sys.executable, str(SCRIPT), str(source), "-o", str(output)],
+                [sys.executable, str(SCRIPT), str(source), "--template", str(template), "-o", str(output)],
                 check=True, capture_output=True, text=True,
             )
             result = output.read_text(encoding="utf-8")
 
+            self.assertTrue(result.startswith("# Grammar\n\nIntroduction.\n\nfirst :="))
+            self.assertTrue(result.endswith("\n\nConclusion.\n"))
+            self.assertNotIn("@EBNF@", result)
             self.assertIn('first := [thing] [inline](syntax/target.md#part) `[_code_]`', result)
             self.assertIn("### Details\nMore syntax.", result)
             self.assertNotIn("Not syntax.", result)
@@ -65,6 +70,25 @@ class ExtractEbnfTests(unittest.TestCase):
 
             self.assertEqual(first, output.read_text(encoding="utf-8"))
             self.assertIn("rule := [x](x)", first)
+
+    def test_template_requires_exactly_one_placeholder(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            template = root / "template.md.in"
+            output = root / "combined.md"
+            output.write_text("unchanged", encoding="utf-8")
+            for content in ("No placeholder\n", "@EBNF@\n@EBNF@\n"):
+                with self.subTest(content=content):
+                    template.write_text(content, encoding="utf-8")
+
+                    result = subprocess.run(
+                        [sys.executable, str(SCRIPT), str(root), "--template", str(template), "-o", str(output)],
+                        capture_output=True, text=True,
+                    )
+
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Template must contain @EBNF@ exactly once", result.stderr)
+                    self.assertEqual(output.read_text(encoding="utf-8"), "unchanged")
 
 
 if __name__ == "__main__":
