@@ -150,10 +150,10 @@ public:
      * This function will optionally load a fresh copy of source-code from
      * disk, then read the prologue.
      *
-     * @param context The context carried between source file compilations.
-     * @return If prologue of the source file was modified, or an error.
+     * @param operators The operator table shared between parsed files.
+     * @return An error if parsing failed.
      */
-    std::expected<bool, std::error_code> parse(parse_context& context);
+    std::expected<void, std::error_code> parse(operator_table& operators);
 
 
     [[nodiscard]] error_list& errors() noexcept

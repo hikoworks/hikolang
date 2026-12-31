@@ -16,3 +16,10 @@ execute_process(
 if(NOT result STREQUAL "5")
     message(FATAL_ERROR "Expected return42 to exit with 5, got: ${result}")
 endif()
+
+execute_process(
+    COMMAND "${OUTPUT_DIR}/return11${EXECUTABLE_SUFFIX}"
+    RESULT_VARIABLE result)
+if(NOT result STREQUAL "5")
+    message(FATAL_ERROR "Expected return11 to exit with 5, got: ${result}")
+endif()

@@ -35,6 +35,9 @@ void repository::scan_prologues(datum_namespace const& guard_namespace, module_l
     parse_prologues();
     _sources_by_name = sort_by_name(_sources_by_path);
     evaluate_build_guard(guard_namespace);
+    for (auto& source : _sources_by_path) {
+        modules.add(*source);
+    }
 }
 
 bool repository::gather_modules()

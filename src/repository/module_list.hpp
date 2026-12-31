@@ -47,6 +47,13 @@ public:
      */
     void mark_used(std::vector<source *> todo);
 
+    /** Determine dependency order for the selected root sources.
+     * @param roots Programs and libraries to compile.
+     * @param order Receives dependencies before their importers.
+     * @return False when imports are missing or cyclic.
+     */
+    [[nodiscard]] bool compilation_order(std::vector<source*> const& roots, std::vector<source*>& order);
+
 private:
     std::vector<source *> _sources;
 

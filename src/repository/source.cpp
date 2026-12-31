@@ -5,6 +5,9 @@
 #include "parser/parse_top.hpp"
 #include "parser/parse_context.hpp"
 #include "tokenizer/tokenizer.hpp"
+#include "ast/module_declaration_node.hpp"
+#include "ast/program_declaration_node.hpp"
+#include "ast/library_declaration_node.hpp"
 #include <cassert>
 
 namespace hk {
@@ -98,6 +101,8 @@ std::expected<bool, std::error_code> source::parse_prologue()
     }
 
     _prologue_ast = nullptr;
+    _name = std::monostate{};
+    _version = {};
 
     auto [tokens, lines] = hk::tokenizer(_source_code);
     _lines = std::move(lines);
@@ -107,6 +112,15 @@ std::expected<bool, std::error_code> source::parse_prologue()
     if (auto optional_ast = parse_top(it, ctx, true)) {
         _prologue_ast = std::move(optional_ast).value();
         _prologue_ast->fixup_top(this);
+        auto& declaration = _prologue_ast->declaration();
+        if (auto const* module = dynamic_cast<ast::module_declaration_node const*>(&declaration)) {
+            _name.emplace<1>(module->name);
+            _version = module->version;
+        } else if (auto const* program = dynamic_cast<ast::program_declaration_node const*>(&declaration)) {
+            _name.emplace<2>(program->filename_stem);
+        } else if (auto const* library = dynamic_cast<ast::library_declaration_node const*>(&declaration)) {
+            _name.emplace<3>(library->filename_stem);
+        }
     } else if (optional_ast.has_failure()) {
         return std::unexpected{std::make_error_code(std::errc::invalid_argument)};
     } else {
@@ -115,6 +129,23 @@ std::expected<bool, std::error_code> source::parse_prologue()
 
     _ast = nullptr;
     return true;
+}
+
+std::expected<void, std::error_code> source::parse(operator_table& operators)
+{
+    auto [tokens, lines] = hk::tokenizer(_source_code);
+    auto ctx = parse_context{_source_code, path(), lines, _errors, _parent->warnings};
+    ctx.print_diagnostics = _parent->print_diagnostics;
+    ctx.operators = operators;
+    auto it = tokens.cbegin();
+    auto result = parse_top(it, ctx, false);
+    if (not result or ctx.has_errors()) {
+        return std::unexpected{std::make_error_code(std::errc::invalid_argument)};
+    }
+    operators = std::move(ctx.operators);
+    _ast = std::move(result).value();
+    _ast->fixup_top(this);
+    return {};
 }
 
 bool source::evaluate_build_guard(datum_namespace const& ctx)
@@ -152,7 +183,13 @@ bool source::evaluate_build_guard(datum_namespace const& ctx)
 
 [[nodiscard]] generator<ast::import_module_declaration_node*> source::imported_modules() const
 {
-    std::terminate();
+    if (_prologue_ast != nullptr) {
+        for (auto& node : _prologue_ast->module_imports) {
+            if (to_bool(node->enabled())) {
+                co_yield node.get();
+            }
+        }
+    }
 }
 
 [[nodiscard]] std::strong_ordering cmp_sources(source const& lhs, source const& rhs) noexcept

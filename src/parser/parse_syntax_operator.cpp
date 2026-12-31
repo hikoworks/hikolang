@@ -73,7 +73,7 @@ parse_result<bool> parse_syntax_operator(token_iterator& it, parse_context& ctx)
     ++it;
     if (not ctx.operators.add(symbol, static_cast<size_t>(*precedence), kind, associativity, std::move(*function))) {
         return ctx.error(first, last, "Duplicate operator declaration.",
-            "Declare each operator at most once in the same position.");
+            "Use identical definitions for an operator declared in the same position.");
     }
     return true;
 }

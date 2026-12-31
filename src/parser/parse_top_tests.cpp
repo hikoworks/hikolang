@@ -35,6 +35,8 @@ TEST_SUITE(parse_top_suite)
         auto [tokens, lines] = hk::tokenizer(*text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{*text, path, lines, errors};
+        REQUIRE(ctx.operators.add("&+", 5000, hk::operator_table::kind_type::binary,
+            hk::operator_table::associativity_type::left, "__mod_add__"));
         auto it = tokens.cbegin();
         auto result = hk::parse_top(it, ctx, false);
 
@@ -43,6 +45,7 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(*it == '\0');
         REQUIRE((*result)->repr() == R"(program
   program_declaration "return42"
+  import_module_declaration r42
   function_definition .main()
     code_block
       return_statement
@@ -144,6 +147,39 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(result.has_failure());
         REQUIRE(errors.size() == 1);
         REQUIRE(errors[0].message() == "Duplicate operator declaration.");
+    }
+
+    TEST_CASE(accepts_redundant_operator_declarations) {
+        auto const text = std::string{
+            "program \"main\"; syntax operator left 5000 + add; syntax operator left 5000 + add; "
+            "fn main() { return a + b; }"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+        auto result = hk::parse_top(it, ctx, false);
+
+        REQUIRE(result.has_value());
+        REQUIRE(errors.empty());
+    }
+
+    TEST_CASE(shared_operator_declarations_reject_conflicts) {
+        auto const first = std::string{"module p.first; syntax operator left 5000 + add;"};
+        auto [first_tokens, first_lines] = hk::tokenizer(first);
+        auto first_errors = hk::error_list{};
+        auto first_ctx = hk::parse_context{first, "first.hkm", first_lines, first_errors};
+        auto first_it = first_tokens.cbegin();
+        REQUIRE(hk::parse_top(first_it, first_ctx, false).has_value());
+
+        auto const second = std::string{"module p.second; syntax operator right 5000 + add;"};
+        auto [second_tokens, second_lines] = hk::tokenizer(second);
+        auto second_errors = hk::error_list{};
+        auto second_ctx = hk::parse_context{second, "second.hkm", second_lines, second_errors};
+        second_ctx.operators = first_ctx.operators;
+        auto second_it = second_tokens.cbegin();
+        REQUIRE(hk::parse_top(second_it, second_ctx, false).has_failure());
+        REQUIRE(second_errors.size() == 1);
+        REQUIRE(second_errors[0].message() == "Duplicate operator declaration.");
     }
 
     TEST_CASE(operator_declarations_store_distinct_kinds_and_associativity) {
