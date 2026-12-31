@@ -29,4 +29,17 @@ std::optional<operator_table::find_result> operator_table::find(std::string_view
     return std::nullopt;
 }
 
+operator_table make_prologue_operator_table()
+{
+    using kind = operator_table::kind_type;
+    using associativity = operator_table::associativity_type;
+    auto operators = operator_table{};
+    operators.add("and", 14, kind::binary, associativity::left, "and");
+    operators.add("or", 15, kind::binary, associativity::left, "or");
+    operators.add("not", 3, kind::prefix, associativity::right, "not");
+    operators.add("==", 10, kind::binary, associativity::left, "==");
+    operators.add("!=", 10, kind::binary, associativity::left, "!=");
+    return operators;
+}
+
 } // namespace hk

@@ -3,13 +3,15 @@
 #include "ast/identifier_expression_node.hpp"
 #include "ast/literal_expression_node.hpp"
 #include "ast/operator_expression_node.hpp"
+#include "parse_fqname.hpp"
 #include <limits>
 
 namespace hk {
 
 namespace {
 
-std::optional<operator_table::find_result> find_operator(token const& t, parse_context& ctx, operator_table::kind_type kind)
+std::optional<operator_table::find_result> find_operator(
+    token const& t, parse_context& ctx, operator_table::kind_type kind)
 {
     if (t == token::kind_type::identifier) {
         auto value = ctx.identifier_value(t);
@@ -45,18 +47,53 @@ parse_result_ptr<ast::expression_node> parse_expression_impl(
         auto result = std::make_unique<ast::operator_expression_node>(first, (*operand)->last, std::move(symbol), prefix->function);
         result->operands.push_back(std::move(operand).value());
         lhs = std::move(result);
-    } else if (*it == token::kind_type::identifier) {
-        auto value = ctx.identifier_value(*it);
-        if (not value) {
-            return ctx.error(first, ctx.end(*it), std::format("Insecure identifier `{}`.", ctx.spelling(*it)),
-                "Use permitted Unicode characters and avoid mixing scripts.", std::format("{}", value.error()));
-        }
-        lhs = std::make_unique<ast::identifier_expression_node>(first, ctx.end(*it), std::move(*value));
-        ++it;
     } else if (*it == token::kind_type::integer or *it == token::kind_type::floating_point or
-        *it == token::kind_type::double_quoted_string or *it == token::kind_type::single_quoted_string) {
-        lhs = std::make_unique<ast::literal_expression_node>(first, ctx.end(*it), std::string{ctx.spelling(*it)});
+        *it == token::kind_type::version) {
+        auto version = ctx.parse_version(it);
+        if (version) {
+            auto const last = ctx.end(it[-1]);
+            lhs = std::make_unique<ast::literal_expression_node>(first, last,
+                std::string{first, last}, datum{*version});
+        } else if (version.has_failure()) {
+            return parse_failure;
+        } else if (*it == token::kind_type::integer) {
+            auto value = ctx.integer_value(*it);
+            if (not value) {
+                return parse_failure;
+            }
+            auto const last = ctx.end(*it);
+            ++it;
+            lhs = std::make_unique<ast::literal_expression_node>(first, last,
+                std::string{first, last}, datum{*value});
+        } else {
+            auto const last = ctx.end(*it);
+            lhs = std::make_unique<ast::literal_expression_node>(first, last, std::string{first, last});
+            ++it;
+        }
+    } else if (ctx.matches(*it, "true") or ctx.matches(*it, "false")) {
+        auto const value = ctx.matches(*it, "true");
+        auto const last = ctx.end(*it);
         ++it;
+        lhs = std::make_unique<ast::literal_expression_node>(first, last,
+            std::string{first, last}, datum{value});
+    } else if (*it == token::kind_type::identifier) {
+        auto name = parse_relative_fqname(it, ctx);
+        if (name.has_failure()) {
+            return parse_failure;
+        }
+        if (not name) {
+            return {};
+        }
+        lhs = std::make_unique<ast::identifier_expression_node>(first, ctx.begin(*it), name->string());
+    } else if (*it == token::kind_type::double_quoted_string or *it == token::kind_type::single_quoted_string) {
+        auto value = ctx.string_value(*it);
+        if (not value) {
+            return parse_failure;
+        }
+        auto const last = ctx.end(*it);
+        ++it;
+        lhs = std::make_unique<ast::literal_expression_node>(first, last,
+            std::string{first, last}, datum{std::move(*value)});
     } else if (*it == '(') {
         ++it;
         auto inner = parse_expression_impl(it, ctx, std::numeric_limits<size_t>::max(), true);
