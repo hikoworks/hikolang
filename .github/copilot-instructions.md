@@ -1,5 +1,17 @@
 # Copilot instructions
 
+## Documentation
+
+The documentation of the language is located in:
+ - `doc/language/syntax.md` - A summary of the language syntax as a large
+   EBNF-style overview.
+ - `doc/language/syntax/*.md` - Individual files covering specific aspects of
+   the language syntax (linked from syntax.md).
+ - `doc/language/compilation_order.md` - Describes the compilation order and
+   elaboration process of the language.
+ - `doc/language/*.md` - Other documentation files related to the language.
+
+
 ## C++ Validation
 
 For C++ changes, run the platform's lint preset to run clang-tidy, in addition
