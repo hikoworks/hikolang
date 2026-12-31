@@ -107,6 +107,7 @@ std::expected<bool, std::error_code> source::parse_prologue()
     auto [tokens, lines] = hk::tokenizer(_source_code);
     _lines = std::move(lines);
     auto ctx = parse_context(_source_code, path(), this->lines(), _errors, _parent->warnings);
+    ctx.operators = make_prologue_operator_table();
     ctx.print_diagnostics = _parent->print_diagnostics;
     auto it = tokens.cbegin();
     if (auto optional_ast = parse_top(it, ctx, true)) {

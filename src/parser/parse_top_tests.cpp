@@ -1,10 +1,10 @@
 #include "parse_top.hpp"
 #include "parse_module_declaration.hpp"
-#include "parse_build_guard_expression.hpp"
+#include "parse_build_guard.hpp"
 #include "parse_function_definition.hpp"
 #include "parse_return_statement.hpp"
 #include "parse_syntax_operator.hpp"
-#include "ast/build_guard_literal_node.hpp"
+#include "ast/literal_expression_node.hpp"
 #include "test_utilities/paths.hpp"
 #include "tokenizer/tokenizer.hpp"
 #include "utility/read_file.hpp"
@@ -426,21 +426,38 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(errors[0].message() == "Missing module name.");
     }
 
-    TEST_CASE(expression_preserves_lower_precedence_lookahead) {
-        auto const text = std::string{"or true"};
+    TEST_CASE(build_guard_uses_prologue_operators_from_context) {
+        auto const text = std::string{"if true and false"};
         auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        ctx.operators = hk::make_prologue_operator_table();
+        using kind = hk::operator_table::kind_type;
         auto it = tokens.cbegin();
-        auto const start = it;
 
-        auto result = hk::parse_build_guard_expression(it, ctx,
-            std::make_unique<hk::ast::build_guard_literal_node>(text.data(), text.data(), true), 1000);
+        auto result = hk::parse_build_guard(it, ctx);
 
         REQUIRE(result.has_value());
-        REQUIRE((*result)->repr() == "build_guard_literal true\n");
-        REQUIRE(it == start);
+        REQUIRE((*result)->repr() ==
+            "operator_expression \"and\" and\n"
+            "  literal_expression true\n"
+            "  literal_expression false\n");
+        REQUIRE(ctx.operators.find("and", kind::binary).has_value());
         REQUIRE(errors.empty());
+    }
+
+    TEST_CASE(build_guard_rejects_operators_outside_the_prologue_set) {
+        auto const text = std::string{"program \"main\" if 1 + 2"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        ctx.operators = hk::make_prologue_operator_table();
+        auto it = tokens.cbegin();
+
+        auto result = hk::parse_top(it, ctx, true);
+
+        REQUIRE(result.has_failure());
+        REQUIRE(errors.size() == 1);
     }
 
     TEST_CASE(parses_versions_imports_and_guards_from_new_tokens) {
@@ -452,6 +469,7 @@ TEST_SUITE(parse_top_suite)
         auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
+        ctx.operators = hk::make_prologue_operator_table();
         auto it = tokens.cbegin();
         auto result = hk::parse_top(it, ctx, true);
 
@@ -459,7 +477,7 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(errors.empty());
         REQUIRE((*result)->repr() == R"(module
   module_declaration .example.main 12.34.56
-    build_guard_literal true
+    literal_expression true
   import_repository_declaration git "https://example.com/repo" "main"
   import_module_declaration ...sibling.child as alias
 )");
@@ -473,6 +491,7 @@ TEST_SUITE(parse_top_suite)
         auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
+        ctx.operators = hk::make_prologue_operator_table();
         auto it = tokens.cbegin();
         auto result = hk::parse_top(it, ctx, true);
 
@@ -480,12 +499,12 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(errors.empty());
         REQUIRE((*result)->repr() == R"(library
   library_declaration "util"
-    build_guard_unary_operator not
-      build_guard_literal false
+    operator_expression "not" not
+      literal_expression false
   import_repository_declaration zip "archive.zip"
-    build_guard_binary_operator !=
-      build_guard_literal 1
-      build_guard_literal 2
+    operator_expression "!=" !=
+      literal_expression 1
+      literal_expression 2
 )");
     }
 
@@ -495,15 +514,16 @@ TEST_SUITE(parse_top_suite)
         auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
+        ctx.operators = hk::make_prologue_operator_table();
         auto it = tokens.cbegin();
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(result.has_value());
         REQUIRE((*result)->repr() == R"(program
   program_declaration "a\"b" 1.2.*
-    build_guard_binary_operator ==
-      build_guard_literal 16
-      build_guard_literal 16
+    operator_expression "==" ==
+      literal_expression 0x10
+      literal_expression 16
 )");
         auto value = (*result)->declaration().build_guard->evaluate_expression(hk::datum_namespace{});
         REQUIRE(value.has_value());
@@ -628,7 +648,7 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(result.has_value());
         REQUIRE((*result)->repr() == R"(program
   program_declaration "main"
-    build_guard_variable .compiler.enabled
+    identifier_expression compiler.enabled
 )");
         auto environment = hk::datum_namespace{};
         environment.set(hk::fqname{".compiler.enabled"}, hk::datum{true});
@@ -646,15 +666,16 @@ TEST_SUITE(parse_top_suite)
         auto [tokens, lines] = hk::tokenizer(text);
         auto errors = hk::error_list{};
         auto ctx = hk::parse_context{text, path, lines, errors};
+        ctx.operators = hk::make_prologue_operator_table();
         auto it = tokens.cbegin();
         auto result = hk::parse_top(it, ctx, true);
 
         REQUIRE(result.has_value());
         REQUIRE((*result)->repr() == R"(program
   program_declaration "main"
-    build_guard_binary_operator ==
-      build_guard_literal 1.*.*
-      build_guard_literal 1.2.3
+    operator_expression "==" ==
+      literal_expression 1.*.*
+      literal_expression 1.2.3
 )");
         auto value = (*result)->declaration().build_guard->evaluate_expression(hk::datum_namespace{});
         REQUIRE(value.has_value());

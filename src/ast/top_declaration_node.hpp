@@ -1,7 +1,7 @@
 #pragma once
 
 #include "node.hpp"
-#include "build_guard_expression_node.hpp"
+#include "expression_node.hpp"
 #include "utility/logic.hpp"
 #include <string>
 
@@ -15,7 +15,7 @@ public:
      *
      * Must be true for the program to be compiled.
      */
-    build_guard_expression_node_ptr build_guard = nullptr;
+    expression_node_ptr build_guard = nullptr;
 
 
     [[nodiscard]] generator<node *> children() const override

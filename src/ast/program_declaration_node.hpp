@@ -2,7 +2,7 @@
 #pragma once
 
 #include "top_declaration_node.hpp"
-#include "build_guard_expression_node.hpp"
+#include "expression_node.hpp"
 #include "utility/semantic_version.hpp"
 #include <string>
 

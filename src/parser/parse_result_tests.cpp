@@ -1,5 +1,5 @@
 #include "parse_result.hpp"
-#include "ast/build_guard_literal_node.hpp"
+#include "ast/literal_expression_node.hpp"
 #include <hikotest/hikotest.hpp>
 #include <string>
 
@@ -55,12 +55,12 @@ TEST_SUITE(parse_result_suite)
 
     TEST_CASE(converts_derived_ast_pointer_to_base_result) {
         auto const text = std::string{"true"};
-        auto result = hk::parse_result_ptr<hk::ast::build_guard_expression_node>{
-            std::make_unique<hk::ast::build_guard_literal_node>(text.data(), text.data() + text.size(), true)};
+        auto result = hk::parse_result_ptr<hk::ast::expression_node>{
+            std::make_unique<hk::ast::literal_expression_node>(text.data(), text.data() + text.size(), text, hk::datum{true})};
 
         REQUIRE(result.has_value());
         REQUIRE(*result != nullptr);
-        REQUIRE(dynamic_cast<hk::ast::build_guard_literal_node*>((*result).get()) != nullptr);
+        REQUIRE(dynamic_cast<hk::ast::literal_expression_node*>((*result).get()) != nullptr);
     }
 
     TEST_CASE(assigns_between_result_states) {

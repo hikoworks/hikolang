@@ -2,7 +2,7 @@
 #pragma once
 
 #include "node.hpp"
-#include "build_guard_expression_node.hpp"
+#include "expression_node.hpp"
 #include "utility/logic.hpp"
 #include "utility/repository_url.hpp"
 
@@ -12,7 +12,7 @@ class import_repository_declaration_node : public node {
 public:
     repository_url url;
 
-    std::unique_ptr<build_guard_expression_node> build_guard;
+    std::unique_ptr<expression_node> build_guard;
 
     import_repository_declaration_node(char const* first) : node(first) {}
 

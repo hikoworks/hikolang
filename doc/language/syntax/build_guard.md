@@ -18,6 +18,8 @@ A guard is used to conditionally compile:
 Since the [_expression_] must be evaluated before any file gets compiled,
 this expression can only query information supplied by the compiler in the
 `std.env` namespace; the `std.env` namespace is opened by default.
+During prologue scanning, the supported operators are `not`, `and`, `or`,
+`==`, and `!=`.
 
 When the _guard_ is used on a `program`, `library`, `package`, or `module` declaration,
 there may be multiple files with the same identifier. In this case only one

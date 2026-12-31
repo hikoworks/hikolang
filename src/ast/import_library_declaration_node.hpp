@@ -2,7 +2,7 @@
 #pragma once
 
 #include "node.hpp"
-#include "build_guard_expression_node.hpp"
+#include "expression_node.hpp"
 #include "utility/logic.hpp"
 #include <filesystem>
 #include <utility>
@@ -13,7 +13,7 @@ class import_library_declaration_node : public node {
 public:
     std::filesystem::path path;
 
-    std::unique_ptr<build_guard_expression_node> build_guard;
+    std::unique_ptr<expression_node> build_guard;
 
     import_library_declaration_node(char const* first, std::filesystem::path path) :
         node(first), path(std::move(path))

@@ -47,6 +47,6 @@ private:
     std::vector<entry_type> _v;
 };
 
+[[nodiscard]] operator_table make_prologue_operator_table();
 
-
-}
+} // namespace hk
