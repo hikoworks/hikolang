@@ -5,7 +5,7 @@
 
 ## Syntax
 
-_argument_declaration_list := [_argument-declaration_] __(__ `,` [_argument-declaration_] __)*__ `,`__?__
+_argument-declaration-list_ := [_argument-declaration_] __(__ `,` [_argument-declaration_] __)*__ `,`__?__
 `)`
 
 

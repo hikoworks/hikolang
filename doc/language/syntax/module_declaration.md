@@ -2,7 +2,6 @@
 
 [_build-guard_]: build_guard.md
 [_fqname_]: fqname.md
-[_build-guard-expression_]: build_guard.md
 [_version-literal_]: version_literal.md
 
 ## Syntax
@@ -21,8 +20,8 @@ package.
 
 ### Build guard (optional)
 
-The optional [_build-guard-expression_] is evaluated during the
+The optional [_build-guard_] is evaluated during the
 prologue-scan phase of compilation, this checks if the file should be compiled.
-If no [_build-guard-expression_] is specified then the file
-is compiled when all other [_build-guard-expression_] fail.
+If no [_build-guard_] is specified then the file
+is compiled when all other [_build-guard_] fail.
 

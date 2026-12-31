@@ -1,8 +1,10 @@
 # type-list
 
+[_expression_]: expression.md
+
 ## Syntax
 
-[_type-expression_](type_expression.md) __(__ `,` [_type_expression_](type_expression.md) __)*__ `,`__?__
+_type-list_ := [_expression_] __(__ `,` [_expression_] __)*__ `,`__?__
 
 
 ## Semantics

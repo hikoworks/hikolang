@@ -7,7 +7,7 @@
 
 ## Syntax
 
-_break_statement_ :=\
+_break-statement_ :=\
       `break` [_label_]**?** `;`\
     __|__ `break` [_label_]**?**  `with` [_expression_]__?__ `;`\
     __|__ `break` [_label_]**?**  `throw` `fatal`__?__ [_id_] `;`

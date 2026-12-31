@@ -40,7 +40,7 @@ Different from mainstream programming languages; both the `do` and `while`
 code-blocks may exist at the same time, or not exist at all. The idea for an
 `else` code-block on a loop comes from the Python programming language.
 
-If the [_init_expression_] or [_condition-expression_] throws an error, result
+If the [_init-expression_] or [_condition-expression_] throws an error, result
 in _empty_ or evaluate as _false_, then the matching [_alternate-clauses_]
 are executed.
 

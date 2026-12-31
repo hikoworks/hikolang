@@ -1,18 +1,19 @@
 # Expression
 
 [_attribute_]: attribute.md
-[_binding-operator_]: binding_operator.md
+[_binding-expression_]: binding_expression.md
+[_binding-type-selector-expression_]: binding_type_selector_expression.md
 [_code-block_]: code_block.md
+[_conversion-expression_]: conversion_expression.md
 [_id_]: id.md
 [_float-literal_]: float_literal.md
 [_integer-literal_]: integer_literal.md
 [_string-literal_]: string_literal.md
 [_tuple-literal_]: tuple_literal.md
-[_type-expression_]: type_expression.md
 [_unit-expression_]: unit_expression.md
 [_if-control-expression_]: if_control_expression.md
 [_while-control-expression_]: while_control_expression.md
-[_iterative-for-control-expression_]: iterative_for_control_expression.md
+[_iterator-for-control-expression_]: iterator_for_control_expression.md
 [_ranged-for-control-expression_]: ranged_for_control_expression.md
 [_switch-control-expression_]: switch_control_expression.md
 [_await-operator_]: await_operator.md
@@ -25,27 +26,72 @@
 [_namespace-traversal-operator_]: namespace_traversal_operator.md
 [_type-operator_]: type_operator.md
 [_shortcut-operator_]: shortcut_operator.md
-[_try-operator_]: try_operator.md
+[_try-expression_]: try_expression.md
+[_try-control-expression_]: try_control_expression.md
+[_function-definition_]: function_definition.md
 [_type-member-access_]: type_member_access.md
 [_variable-definition_]: variable_definition.md
+[_operator_]: operator.md
+[_superscript-integer-literal_]: superscript_integer_literal.md
+[_logical-operator_]: logical_operator.md
+
+## Syntax
+
+_expression_ :=\
+      [_primary-expression_]\
+    __|__ [_prefix-expression_]\
+    __|__ [_suffix-expression_]\
+    __|__ [_binary-expression_]
+
+_primary-expression_ :=\
+      `(` _expression_ `)`\
+    __|__ [_code-block_]\
+    __|__ [_integer-literal_]\
+    __|__ [_float-literal_]\
+    __|__ [_string-literal_]\
+    __|__ [_tuple-literal_]\
+    __|__ [_id_]\
+    __|__ [_function-definition_]\
+    __|__ [_try-control-expression_]\
+    __|__ [_if-control-expression_]\
+    __|__ [_iterator-for-control-expression_]\
+    __|__ [_ranged-for-control-expression_]\
+    __|__ [_while-control-expression_]\
+    __|__ [_switch-control-expression_]
+
+_prefix-expression_ :=\
+      [_operator_] [_expression_]\
+   __|__ [_binding-expression_]\
+   __|__ [_binding-type-selector-expression_]\
+   __|__ [_logical-operator_]\
+   __|__ [_try-expression_]\
+   __|__ [_await-operator_]\
 
 
-## Primary Expression
+_suffix-expression_ :=\
+      [_expression_] [_operator_]\
+    __|__ [_call-operator_]\
+    __|__ [_index-operator_]\
+    __|__ [_member-access_]\
+    __|__ [_type-member-access_]\
+    __|__ [_namespace-traversal-operator_]\
+    
 
- | Example                   | Description
- |------------------         |:---------------------
- | `(a + b)`                 | Sub expression
- | `{ ++a; a + b }`          | [_code-block_]
- | `1`                       | [_integer-literal_]
- | `1.1`                     | [_float-literal_]
- | `"foo"`                   | [_string-literal_]
- | `(a, b)`, `(a,)`, `(,)`   | [_tuple-literal_]
- | `foo`, `$self`, `$1`      | Variable name [_id_].
- | `if (a < b) {a} else {b}` | [_if-control-expression_]
- |                           | [_iterative-for-control-expression_]
- |                           | [_ranged-for-control-expression_]
- |                           | [_while-control-expression_]
- |                           | [_switch-control-expression_]
+_binary-expression_ :=\
+      [_expression_] [_operator_] [_expression_]\
+    __|__ [_variable-definition_]\
+    __|__ [_logical-operator_]\
+    __|__ [_catch-operator_]\
+    __|__ [_conversion-expression_]\
+
+
+
+## Semantics
+
+These productions describe expression structure only. Operator precedence and
+associativity are configured separately through syntax directives and do not
+belong in these productions.
+
 
 
 ## Standard Operators
@@ -54,7 +100,7 @@
  * `b`: Right hand side value.
  * `r`: Right hand side reference
  * `s`: [_superscript-integer-literal_]
- * `T`: [_type-expression_]
+ * `T`: type [_expression_]
  * `E`: [_error-list_]
  * `U`: [_unit-expression_]
  * `@A`: [_attribute_]
@@ -78,14 +124,14 @@
   `+b`           |  2000 R    | `__pos__(a)`                   |
   `-b`           |  2000 R    | `__neg__(a)`                   |
   `~b`           |  2000 R    | `__inv__(a)`                   |
-  `not b`        |  2000 R    | `__not__(a)`                   |
+  `not b`        |  2000 R    | `__not__(a)`                   | [_logical-operator_]
   `await b`      |  2000 R    |                                | [_await-operator_]
-  `try b`        |  2000 R    |                                | [_try-operator_]
-  `&b`           |  2000 R    |                                | [_binding-operator_]
-  `&&b`          |  2000 R    |                                | [_binding-operator_]
-  `*b`           |  2000 R    |                                | [_binding-operator_]
-  `const r`      |  2000 R    |                                | [_binding-operator_]
-  `move  r`      |  2000 R    |                                | [_binding-operator_]
+  `try b`        |  2000 R    |                                | [_try-expression_]
+  `&b`           |  2000 R    |                                | [_binding-expression_]
+  `&move b`      |  2000 R    |                                | [_binding-expression_]
+  `&const b`     |  2000 R    |                                | [_binding-expression_]
+  `&&b`          |  2000 R    |                                | [_binding-expression_]
+  `*b`           |  2000 R    |                                | [_binding-expression_]
   `a #U`         |  3000 L    |                                | [_unit-expression_]
   `T #U`         |  3000 L    |                                | [_unit-expression_]
   `a #~U`        |  3000 L    |                                | [_unit-expression_]
@@ -118,11 +164,9 @@
   `a & b`        | 11000 L    | `__bit_and__(a, b)`            |
   `a ^ b`        | 12000 L    | `__bit_xor__(a, b)`            |
   `a \| b`       | 13000 L    | `__bit_or__(a, b)`             |
-  `a and b`      | 14000 L    |                                | [_shortcut-operator_]
-  `a or b`       | 15000 L    |                                | [_shortcut-operator_]
+  `a and b`      | 14000 L    |                                | [_logical-operator_]
+  `a or b`       | 15000 L    |                                | [_logical-operator_]
   `a catch b`    | 16000 R    |                                | [_catch-operator_]
-  `a catch(E) b` | 16000 R    |                                | [_catch-operator_]
-  `a empty b`    | 16000 R    |                                | [_empty-operator_]
   `a :~+ T`      | 17000 L    | `__convert_widen__(a, T)`      | [_type-operator_]
   `a :~! T`      | 17000 L    | `__convert_truncate__(a, T)`   | [_type-operator_]
   `a :~? T`      | 17000 L    | `__convert_narrow__(a, T)`     | [_type-operator_]

@@ -3,10 +3,10 @@
 
 ## Syntax
 
-_id_ := _id_start_ *id_continue*__*__
+_id_ := _id-start_ __(__ _id-continue_ __)*__
 
-_id_start_ := Unicode ID_Start characters plus `$`, `_`, `°`
-_id_continue_ := Unicode ID_Continue characters plus `$`, `_`, `°`
+_id-start_ := Unicode ID_Start characters plus `$`, `_`, `°`
+_id-continue_ := Unicode ID_Continue characters plus `$`, `_`, `°`
 
 
 ## Semantics

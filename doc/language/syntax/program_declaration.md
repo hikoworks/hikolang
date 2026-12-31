@@ -12,7 +12,7 @@ _program-declaration_:= `program` [_string-literal_] [_version-literal_]__?__ [_
 ## Semantics
 
 The `program` declaration tells the compiler to create an executable file. The
-name of the executable is based on the _string_literal_, the compiler will
+name of the executable is based on the _string-literal_, the compiler will
 automatically append the correct extension needed for the program for the
 target platform.
 
@@ -31,9 +31,9 @@ The version has no meaning within the compilation process.
 
 ### Build guard (optional)
 
-The optional [_guard_expression_](build_guard.md) is evaluated during the
+The optional [_build-guard_](build_guard.md) is evaluated during the
 prologue-scan phase of compilation, this checks if the file should be compiled.
-If no [_guard_expression_](build_guard.md) is specified then the file
-is compiled when all other [_guard_expression_](build_guard.md) fail.
+If no [_build-guard_](build_guard.md) is specified then the file
+is compiled when all other [_build-guard_](build_guard.md) fail.
 
 

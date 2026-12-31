@@ -2,8 +2,8 @@
 
 ## Syntax
 
-_try-controld_expression :=
-   `try` `{` [_statement-list_](statement_list.md) `}` [_catch_clauses_](catch_clauses.md)__?__
+_try-control-expression_ :=
+   `try` `{` [_statement-list_](statement_list.md) `}` [_catch-clauses_](catch_clauses.md)__?__
 
 
 ## Semantics

@@ -1,5 +1,10 @@
 # type-operator
 
+## Syntax
+
+_type-operator_ := `:~+` | `:~!` | `:~?` | `:+` | `:!` | `:?` | `:`
+
+## Semantics
  
  Operator | Description
  :------- | :-----------
@@ -20,7 +25,9 @@ include a binding selector:
  - `T`: Preserve the binding of the value
  - `*T`: Select/Prioritize the value representation
  - `&T`: Select/Prioritize the reference representation
- - `&&T`: Select/Prioritize the move-reference representation.
+ - `&const T`: Select/Prioritize the const reference representation
+ - `&move T`: Select/Prioritize the move reference representation
+ - `&&T`: Select/Prioritize forwards representation.
 
 The type may include a `const`.
 

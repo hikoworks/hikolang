@@ -14,7 +14,7 @@
 
 ## Syntax
 
-_prologue_ := *prologue-directive*__*__ _prologue-final_
+_prologue_ := __(__ _prologue-directive_ __)*__ _prologue-final_
 
 _prologue-directive_ :=\
       [_documentation_]\

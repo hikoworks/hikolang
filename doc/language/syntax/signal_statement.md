@@ -5,7 +5,7 @@
 
 ## Syntax
 
-signal-statement_ := `signal` [_id_]__?__ `;`
+_signal-statement_ := `signal` [_id_]__?__ `;`
 
 
 ## Semantics

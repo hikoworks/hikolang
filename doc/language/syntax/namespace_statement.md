@@ -4,7 +4,7 @@
 
 ## Syntax
 
-namespace-statement :=\
+_namespace-statement_ :=\
       `namespace` [_fqname_] `;`\
     __|__ `namespace` `;`
 

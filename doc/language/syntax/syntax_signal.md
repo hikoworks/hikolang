@@ -5,7 +5,7 @@
 
 ## Syntax
 
-syntax-signal :=
+_syntax-signal_ :=
       `syntax` `signal` [_id_] `;`\
     __|__ `syntax` `signal` [_id_] `error` `;`\
     __|__ `syntax` `signal` [_id_] `critical` `;`\

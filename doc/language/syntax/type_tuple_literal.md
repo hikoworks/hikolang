@@ -1,14 +1,13 @@
 # type-tuple-literal
 
-[_type-expression_]: type_expression.md
+[_expression_]: expression.md
 
 
 ## Syntax
 
-_type-tuple_literal_ :=\
-      `(` `,` `)`\
-    __|__ `(` [_type-expression_] `,` `)`\
-    __|__ `(` [_type-expression_] __(__ `,` [_type-expression_] __)+__ `,`__?__ `)`
+_type-tuple-literal_ :=\
+      `(` `:` [_expression_] `,` `)`\
+    __|__ `(` `:` [_expression_] __(__ `,` `:` [_expression_] __)+__ `,`__?__ `)`
 
 
 ## Semantics

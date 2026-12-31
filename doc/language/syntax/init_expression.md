@@ -2,7 +2,7 @@
 
 ## Syntax
 
-_init_expression_ := [_variable_definition_] `;`
+_init-expression_ := [_variable-definition_] `;`
 
 
 ## Semantics
