@@ -6,14 +6,11 @@
 
 ## Syntax
 
-_type_definition_ :=\
-      _meta_type_ [_fqname_]__?__ __(__ `:` [_underlying_] __)?__ [_code-block_]\
-    __|__ _meta_type_ `[` [_argument_declaration_list_](argument_declaration_list.md) `]` __(__ `:` [_underlying_] __)?__ [_code-block_]
+_type-definition_ :=\
+      [_meta-type_] [_fqname_]__?__ __(__ `:` [_underlying_] __)?__ [_code-block_]\
+    __|__ [_meta-type_] `[` [_argument-declaration-list_](argument_declaration_list.md) `]` __(__ `:` [_underlying_] __)?__ [_code-block_]
 
-_meta_type_ := [_fqname_](fqname.md)
-
-_underlying_ := [_fqname_] __|__ `(` [_type-list_] `)`
-
+_meta-type_ := [_fqname_](fqname.md)
 
 ## Semantics
 

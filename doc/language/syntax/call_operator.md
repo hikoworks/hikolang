@@ -11,10 +11,6 @@ _call-operator_ :=\
       [_expression_] `(` [_argument-list_] `)` [_code-block_]__?__\
     __|__ [_expression_] `.` [_id_] `(` [_argument-list_] `)` [_code-block_]__?__
 
-_index-operator_ :=\
-      [_expression_] `[` [_argument-list_] `]` [_code-block_]__?__\
-    __|__ [_expression_] `.` [_id_] `[` [_argument-list_] `]` [_code-block_]__?__
-
 
 
 ## Semantics

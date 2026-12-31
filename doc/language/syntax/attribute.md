@@ -3,9 +3,9 @@
 [_argument-list_]: argument_list.md
 [_code-block_]: code_block.md
 [_call-operator_]: call_operator.md
-[_function_definition_]: function_definition.md
+[_function-definition_]: function_definition.md
 [_fqname_]: fqname.md
-[_type_definition_]: type_definition.md
+[_type-definition_]: type_definition.md
 
 ## Syntax
 
@@ -55,7 +55,7 @@ _attribute_ := `@` [_fqname_] __(__ `(` [_argument-list_] `)` __)?__
 
 ## @abi(x)
 
-On: [_function_definition_], [_type_definition_]
+On: [_function-definition_], [_type-definition_]
 
 On a type this will change how the memory layout is for an object.
  
@@ -90,7 +90,7 @@ Explicitly emit a `call`-like instruction and do not inline.
 
 ## @datastack(size)
 
-On: [_function_definition_](function_definition.md)
+On: [_function-definition_](function_definition.md)
 
 When this modifier is applied to a function definition, the function executes
 using a separate data stack alongside the native call stack. The annotation
@@ -128,14 +128,14 @@ where the variable is used, including the `message` passed in the attribute.
 
 ## @discardable
 
-On: [_function_definition_]
+On: [_function-definition_]
 
 The function's return value may be discarded.
 
 
 ## @effect([_effect-list_])
 
-On: [_function_definition_], [_code_block_]
+On: [_function-definition_], [_code-block_]
 
 Add, remove or assert the existance or non-existance of effects.
 
@@ -245,7 +245,7 @@ added to the overload-set as a type template.
 
 ## @no_return
 
-On: [_function_definition_]
+On: [_function-definition_]
 
 This function will not return, used for functions like `std.terminate()`.
 Meaning code after this function call will never execute.

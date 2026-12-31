@@ -2,13 +2,13 @@
 
 [_string-literal_]: string_literal.md
 [_version-literal_]: version_literal.md
-[_build-quard_]: build_guard.md
+[_build-guard_]: build_guard.md
 
 ## Syntax
 
-_import-lib_ := `import` `library` _lib-name_ [_version-literal_]__?__ [_build-quard_]__?__ `;`
+_import-lib_ := `import` `library` [_lib-name_] [_version-literal_]__?__ [_build-guard_]__?__ `;`
 
-lib-name := [_string-literal_]
+_lib-name_ := [_string-literal_]
 
 
 ## Semantics
@@ -26,12 +26,12 @@ the actual library.
 
 ### Version number (optional)
 
-An optional [_version_literal_](version_literal.md) is used to select a specific
+An optional [_version-literal_](version_literal.md) is used to select a specific
 version of a library.
 
 
 ### Build guard (optional)
 
-The optional [_guard_expression_](build_guard.md) is evaluated during the
+The optional [_build-guard_](build_guard.md) is evaluated during the
 prologue-scan phase of compilation, this checks if the `import` statment
 should be processed or ignored.

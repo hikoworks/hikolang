@@ -15,7 +15,7 @@
 _function-definition_ :=\
     `fn` [_fqname_]__?__ __(__ `(` [_argument-declaration-list_]__?__ `)` __)?__
       [_function-return-type_]__?__\
-    *constraint*__*__\
+    __(__ _constraint_ __)*__\
     _specifier_
 
 _constraint_ :=\
@@ -89,7 +89,7 @@ Post-condition is checked after calling the function, inside the caller.
 
 available:
   * The arguments by name from the argument list
-  * The arguments by index using the `$` [_integer_literal_]
+  * The arguments by index using the `$` [_integer-literal_]
   * The return variable using `$?`.
 
 When the post-condition is evaluated as `false` at run-time it will throw
@@ -101,7 +101,7 @@ Pre-condition is checked before calling the function, inside the caller.
 
 available:
   * The arguments by name from the argument list
-  * The arguments by index using the `$` [_integer_literal_]
+  * The arguments by index using the `$` [_integer-literal_]
 
 When the pre-condition is evaluated as `false` at run-time it will throw
 the `std.error_code.pre_condition_failure` error or abort if uncaught.

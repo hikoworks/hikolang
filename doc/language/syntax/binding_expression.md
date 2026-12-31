@@ -5,8 +5,10 @@
 
 ## Syntax
 
-_binding-operator_ :=\
-      `&` __(__ `move` __|__ `const` __)?__ [_expression_]\
+_binding-expression_ :=\
+      `&` [_expression_]\
+    __|__ `&` `move` [_expression_]\
+    __|__ `&` `const` [_expression_]\
     __|__ `&&` [_expression_]\
     __|__ `*` [_expression_]
 

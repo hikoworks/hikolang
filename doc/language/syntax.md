@@ -6,11 +6,11 @@ _alternate-clauses-1_ :=\
     [_catch-clauses_]\
     __(__ `elif` `(` [_condition-expression_] `)` [_attribute_]__*__ [_code-block_] [_catch-clauses_] __)*__\
     __(__ `else` [_attribute_]__*__ [_code-block_] __)?__\
-    __(__ [_flow_name_] [_attribute_]__*__ [_code-block_] __)*__
+    __(__ [_flow-name_] [_attribute_]__*__ [_code-block_] __)*__
 
 _alternate-clauses-2_ :=\
     __(__ `else` [_attribute_]__*__ [_code-block_] __)?__\
-    __(__ [_flow_name_] [_attribute_]__*__ [_code-block_] __)*__\
+    __(__ [_flow-name_] [_attribute_]__*__ [_code-block_] __)*__\
     [_catch-clauses_]
 
 _argument-declaration_ :=\
@@ -18,10 +18,10 @@ _argument-declaration_ :=\
     __|__ [_id_] `...` [_type-specifier_]__?__\
     __|__ `(` [_expression_] `)` [_type-specifier_]__?__
 
-_argument_declaration_list := [_argument-declaration_] __(__ `,` [_argument-declaration_] __)*__ `,`__?__
+_argument-declaration-list_ := [_argument-declaration_] __(__ `,` [_argument-declaration_] __)*__ `,`__?__
 `)`
 
-_argument-list := _argument_ __(__ `,` _argument_ __)*__
+_argument-list_ := _argument_ __(__ `,` _argument_ __)*__
 
 _argument_ :=\
       [_expression_]\
@@ -31,18 +31,21 @@ _attribute_ := `@` [_fqname_] __(__ `(` [_argument-list_] `)` __)?__
 
 _await-operator_ := `await` [_expression_]
 
-_binding-operator_ :=\
-      `&` __(__ `move` __|__ `const` __)?__ [_expression_]\
+_binding-expression_ :=\
+      `&` [_expression_]\
+    __|__ `&` `move` [_expression_]\
+    __|__ `&` `const` [_expression_]\
     __|__ `&&` [_expression_]\
     __|__ `*` [_expression_]
 
-_binding-selector_ :=
-  `T`
-  __|__ `*` [_type-expression_]
-  __|__ `&` [_type-expression_]
-  __|__ `&&` [_type-expression_]
+_binding-type-selector-expression_ :=\
+      `*` [_expression_]\
+    __|__ `&` [_expression_]\
+    __|__ `&` `const` [_expression_]\
+    __|__ `&` `move` [_expression_]\
+    __|__ `&&` [_expression_]
 
-_break_statement_ :=\
+_break-statement_ :=\
       `break` [_label_]**?** `;`\
     __|__ `break` [_label_]**?**  `with` [_expression_]__?__ `;`\
     __|__ `break` [_label_]**?**  `throw` `fatal`__?__ [_id_] `;`
@@ -52,10 +55,6 @@ _build-guard_ := `if` [_expression_]
 _call-operator_ :=\
       [_expression_] `(` [_argument-list_] `)` [_code-block_]__?__\
     __|__ [_expression_] `.` [_id_] `(` [_argument-list_] `)` [_code-block_]__?__
-
-_index-operator_ :=\
-      [_expression_] `[` [_argument-list_] `]` [_code-block_]__?__\
-    __|__ [_expression_] `.` [_id_] `[` [_argument-list_] `]` [_code-block_]__?__
 
 _catch-clauses_ :=\
     __(__ `catch` `(` [_error-list_] `)` [_attribute_]__*__ [_code-block_] __)*__\
@@ -73,7 +72,7 @@ _continue-statement_ := `continue` [_label_]__?__ `;`
 
 _conversion-expression_ :=\
       [_expression_] [_type-operator_] __(__ `&` __|__ `&&` __|__ `*` __)__\
-    __|__ [_expression_] [_type-operator_] [_type-expression_]\
+    __|__ [_expression_] [_type-operator_] [_expression_]\
 
 _decimal-literal_ := [0-9]+
 
@@ -83,22 +82,71 @@ _documentation_ := `/**` text `*/`
 
 _effect-list_ := _effect_ __(__ `,` _effect_ __)*__
 
-_effect := __(__ `+` __|__ `-`  __|__ `!` __|__ `=` __)__ [_id_]
+_effect_ := __(__ `+` __|__ `-`  __|__ `!` __|__ `=` __)__ [_id_]
 
 _empty-operator_ := [_expression_] `empty` [_expression_]
 
 _error-list_ := [_fqname_] __(__ `,` [_fqname_] __)*__ `,`__?__
 
+_expression_ :=\
+      [_primary-expression_]\
+    __|__ [_prefix-expression_]\
+    __|__ [_suffix-expression_]\
+    __|__ [_binary-expression_]
+
+_primary-expression_ :=\
+      `(` _expression_ `)`\
+    __|__ [_code-block_]\
+    __|__ [_integer-literal_]\
+    __|__ [_float-literal_]\
+    __|__ [_string-literal_]\
+    __|__ [_tuple-literal_]\
+    __|__ [_id_]\
+    __|__ [_function-definition_]\
+    __|__ [_try-control-expression_]\
+    __|__ [_if-control-expression_]\
+    __|__ [_iterator-for-control-expression_]\
+    __|__ [_ranged-for-control-expression_]\
+    __|__ [_while-control-expression_]\
+    __|__ [_switch-control-expression_]
+
+_prefix-expression_ :=\
+      [_operator_] [_expression_]\
+   __|__ [_binding-expression_]\
+   __|__ [_binding-type-selector-expression_]\
+   __|__ [_logical-operator_]\
+   __|__ [_try-expression_]\
+   __|__ [_await-operator_]\
+
+
+_suffix-expression_ :=\
+      [_expression_] [_operator_]\
+    __|__ [_call-operator_]\
+    __|__ [_index-operator_]\
+    __|__ [_member-access_]\
+    __|__ [_type-member-access_]\
+    __|__ [_namespace-traversal-operator_]\
+    
+
+_binary-expression_ :=\
+      [_expression_] [_operator_] [_expression_]\
+    __|__ [_variable-definition_]\
+    __|__ [_logical-operator_]\
+    __|__ [_catch-operator_]\
+    __|__ [_conversion-expression_]\
+
 _file_ := [_prologue_] [_file-statement-list_]
 
 _float-literal_ := decimal or hexadecimal floating-point literal
+
+_flow-name_ := [_id_]
 
 _fqname_ := `.`__*__ [_id_] __(__ `.` [_id_] __)*__
 
 _function-definition_ :=\
     `fn` [_fqname_]__?__ __(__ `(` [_argument-declaration-list_]__?__ `)` __)?__
       [_function-return-type_]__?__\
-    *constraint*__*__\
+    __(__ _constraint_ __)*__\
     _specifier_
 
 _constraint_ :=\
@@ -117,35 +165,35 @@ _specifier_ :=\
     __|__ `=` `builtin` `;`
 
 _function-return-type_ :=\
-      `->` __(__ `yield` __|__ `await` __)*__ `(` [_type-expression_] `)`\
+      `->` __(__ `yield` __|__ `await` __)*__ `(` [_expression_] `)`\
       `->` __(__ `yield` __|__ `await` __)*__ [_type-tuple-literal_]\
       `->` __(__ `yield` __|__ `await` __)*__ [_fqname_]
 
 _goto-statement_ := `goto` [_label_] `;`
 
-_id_ := _id_start_ *id_continue*__*__
+_id_ := _id-start_ __(__ _id-continue_ __)*__
 
-_id_start_ := Unicode ID_Start characters plus `$`, `_`, `°`
-_id_continue_ := Unicode ID_Continue characters plus `$`, `_`, `°`
+_id-start_ := Unicode ID_Start characters plus `$`, `_`, `°`
+_id-continue_ := Unicode ID_Continue characters plus `$`, `_`, `°`
 
 _if-control-expression_ :=\
     [_do-clause_]__?__\
-    `if` `(` [_init_expression_]__?__ [_condition-expression_] `)` [_attribute_]__*__ [_code-block_]\
+    `if` `(` [_init-expression_]__?__ [_condition-expression_] `)` [_attribute_]__*__ [_code-block_]\
     [_alternate-clauses_]
 
-_import-git_ := `import` `git` _git-url_ *git-rev*__?__ [_build-quard_]__?__ `;`
+_import-git_ := `import` `git` _git-url_ __(__ _git-rev_ __)?__ [_build-guard_]__?__ `;`
 
 _git-url_ := [_string-literal_]
 
 _git-rev_ := [_string-literal_]
 
-_import-lib_ := `import` `library` _lib-name_ [_version-literal_]__?__ [_build-quard_]__?__ `;`
+_import-lib_ := `import` `library` [_lib-name_] [_version-literal_]__?__ [_build-guard_]__?__ `;`
 
-lib-name := [_string-literal_]
+_lib-name_ := [_string-literal_]
 
-_import-module_ := `import` [_relative-fqname_] [_build-quard_]__?__ `;`
+_import-module_ := `import` [_relative-fqname_] [_build-guard_]__?__ `;`
 
-_import-zip_ := `import` `zip` _zip-url_ [_build-quard_]__?__ `;`
+_import-zip_ := `import` `zip` _zip-url_ [_build-guard_]__?__ `;`
 
 _zip-url_ := [_string-literal_]
 
@@ -153,7 +201,7 @@ _index-operator_ :=
   [_expression_] `[` [_argument-list_] `]` [_code-block_]__?__
   __|__ [_expression_] `.` [_id_] `[` [_argument-list_] `]` [_code-block_]__?__
 
-_init_expression_ := [_variable_definition_] `;`
+_init-expression_ := [_variable-definition_] `;`
 
 _integer-literal_ :=\
       \[+-\]__?__ \[0-9\]__+__\
@@ -162,17 +210,9 @@ _integer-literal_ :=\
     __|__ \[+-\]__?__ `0` \[dD\] \[0-9\]__+__\
     __|__ \[+-\]__?__ `0` \[xX\] \[0-9a-fA-F\]__+__
 
-_iterative-for-control-expression_ :=
-  [_do-clause_]__?__
-  `for` `(` [_variable-definition_]__?__ `;`
-  [_condition-expression_]__?__ `;`
-  [_expression_]__?__ `)`
-  [_code-block_]__?__
-  [_alternate-clauses_]
-
-_iterator-for-loop-control-expression_ :=\
+_iterator-for-control-expression_ :=\
     [_do-clause_]__?__\
-    `for` `(` [_variable_definition_]__?__ `;`  [_condition_expression_]__?__ `;` [_expression_]__?__ `)`\
+    `for` `(` [_variable-definition_]__?__ `;`  [_condition-expression_]__?__ `;` [_expression_]__?__ `)`\
         __(__ [_attribute_]__*__ [_code-block_] __)?__\
     [_alternate-clauses_]
 
@@ -184,24 +224,16 @@ _library-declaration_ := `library` [_string-literal_] [_version-literal_] [_buil
 
 `#` `line` [_decimal-literal_](syntax/decimal_literal.md) __(__ [_string-literal_](syntax/string_literal.md) __)__
 
-logical-operators :=\
+_logical-operator_ :=\
       [_expression_] `and` [_expression_]
     __|__ [_expression_] `or` [_expression_]
     __|__ `not` [_expression_]
-
-_make-optional-operator_ := `?` [_expression_]
 
 _member-access_ := [_expression_] `.` [_id_]
 
 _module-declaration_ := `module` [_fqname_] [_version-literal_]__?__ [_build-guard_]__?__ `;`
 
-_name-member_ := [_id_] _index_**?** _associated-type_**?**
-
-_index_ := `@` [_integer-literal_]
-
-_associated-type_ := `=` [_type-expression_]
-
-namespace-statement :=\
+_namespace-statement_ :=\
       `namespace` [_fqname_] `;`\
     __|__ `namespace` `;`
 
@@ -219,7 +251,7 @@ _positional-argument_ := `$` [_integer-literal_]
 
 _program-declaration_:= `program` [_string-literal_] [_version-literal_]__?__ [_build-guard_]__?__ `;`
 
-_prologue_ := *prologue-directive*__*__ _prologue-final_
+_prologue_ := __(__ _prologue-directive_ __)*__ _prologue-final_
 
 _prologue-directive_ :=\
       [_documentation_]\
@@ -235,7 +267,7 @@ _prologue-final_ :=\
     __|__ [_program-declaration_]\
     __|__ [_library-declaration_]
 
-_ranged-for-loop-control-expression_ :=\
+_ranged-for-control-expression_ :=\
     [_do-clause_]__?__\
     `for` `(` [_left-expression_] `in` [_expression_] `)`\
         __(__ [_attribute_]__*__ [_code-block_] __)?__ \
@@ -247,11 +279,12 @@ _return-statement_ := `return` [_expression_]__?__ ';'
 
 _shortcut-operator_ := [_expression_] (`and` __|__ `or`) [_expression_]
 
-signal-statement_ := `signal` [_id_]__?__ `;`
+_signal-statement_ := `signal` [_id_]__?__ `;`
 
 _statement_ :=\
       [_expression_](syntax/expression.md) `;`\
     __|__ [_return-statement_]\
+    __|__ [_signal-statement_]\
     __|__ [_yield-statement_]\
     __|__ [_break-statement_] \
     __|__ [_continue-statement_]\
@@ -295,7 +328,7 @@ _syntax-directive_ :=\
     __|__ [_syntax-signal_]\
     __|__ [_syntax-unit_]
 
-syntax-effect := `syntax` `effect` [_id_] __(__ `implies` `(` [_effect-list_] `)` __)?__ `;`
+_syntax-effect_ := `syntax` `effect` [_id_] __(__ `implies` `(` [_effect-list_] `)` __)?__ `;`
 
 _syntax-operator_ :=\
       `syntax` `operator` _associativity_ _precedence_ [_operator_] [_id_] `;`\
@@ -303,16 +336,16 @@ _syntax-operator_ :=\
 
 _associativity_ := `left` __|__ `right` __|__ `prefix` __|__ `suffix`
 
-precedence := [_integer_literal_]
+_precedence_ := [_integer-literal_]
 
 _keyword_ := [_id_]
 
-syntax-signal :=
+_syntax-signal_ :=
       `syntax` `signal` [_id_] `;`\
     __|__ `syntax` `signal` [_id_] `error` `;`\
     __|__ `syntax` `signal` [_id_] `critical` `;`\
 
-syntax-base :=
+_syntax-unit_ :=
       `syntax` `unit` `space` _unit-domain_ `;`\
     __|__ `syntax` `unit` `base` [_prefix-name_]__?__ _unit-name_ _unit-domain_ `;`\
     __|__ `syntax` `unit` `derived` _unit-name_ [_unit-expression_] *unit-domain*__?__ `;`\
@@ -325,69 +358,66 @@ _unit-name_ := [_id_]
 
 _prefix-name_ := [_id_]
 
-_prefix-value_ := [_integer-literal_] [_superscript-literal_]__?__
+_prefix-value_ := [_integer-literal_] [_superscript-integer-literal_]__?__
 
 _throw-statement_ := `throw` [_id_]__?__ `;`
 
-_try-controld_expression :=
-   `try` `{` [_statement-list_](syntax/statement_list.md) `}` [_catch_clauses_](syntax/catch_clauses.md)__?__
+_try-control-expression_ :=
+   `try` `{` [_statement-list_](syntax/statement_list.md) `}` [_catch-clauses_](syntax/catch_clauses.md)__?__
 
-`try` [_expression_](syntax/expression.md)
+_try-expression_ := `try` [_expression_](syntax/expression.md)
 
 _tuple-literal_ :=\
       `(` `,` `)`\
     __|__ `(` [_expression_] `,` `)`\
     __|__ `(` [_expression_] __(__ `,` [_expression_] __)+__ `,`__?__ `)`
 
-_type_definition_ :=\
-      _meta_type_ [_fqname_]__?__ __(__ `:` [_underlying_] __)?__ [_code-block_]\
-    __|__ _meta_type_ `[` [_argument_declaration_list_](syntax/argument_declaration_list.md) `]` __(__ `:` [_underlying_] __)?__ [_code-block_]
+_type-definition_ :=\
+      [_meta-type_] [_fqname_]__?__ __(__ `:` [_underlying_] __)?__ [_code-block_]\
+    __|__ [_meta-type_] `[` [_argument-declaration-list_](syntax/argument_declaration_list.md) `]` __(__ `:` [_underlying_] __)?__ [_code-block_]
 
-_meta_type_ := [_fqname_](syntax/fqname.md)
+_meta-type_ := [_fqname_](syntax/fqname.md)
 
-_underlying_ := [_fqname_] __|__ `(` [_type-list_] `)`
+_type-list_ := [_expression_] __(__ `,` [_expression_] __)*__ `,`__?__
 
-_type-expression_ := _expression_**?**
+_type-member-access_ := [_expression_] `::` [_id_]
 
-[_type-expression_](syntax/type_expression.md) __(__ `,` [_type_expression_](syntax/type_expression.md) __)*__ `,`__?__
+_type-operator_ := `:~+` | `:~!` | `:~?` | `:+` | `:!` | `:?` | `:`
 
-_type-member-access_ := [_type-expression_] `::` [_id_]
+_type-specifier_ := [_type-operator_] [_expression_]
 
-_type-specifier_ := [_type-operator_] [_type-expression_]
-
-_type-tuple_literal_ :=\
-      `(` `,` `)`\
-    __|__ `(` [_type-expression_] `,` `)`\
-    __|__ `(` [_type-expression_] __(__ `,` [_type-expression_] __)+__ `,`__?__ `)`
+_type-tuple-literal_ :=\
+      `(` `:` [_expression_] `,` `)`\
+    __|__ `(` `:` [_expression_] __(__ `,` `:` [_expression_] __)+__ `,`__?__ `)`
 
 _underlying_ := [_fqname_] __|__ `(` [_type-list_] `)`
 
 _unit-expression_ :=\
       `(` _complex-unit-expression_ `)`\
     __|__ [_id_]\
-    __|__ [_id_] [_superscript_integer_literal_]
+    __|__ [_id_] [_superscript-integer-literal_]
 
 _complex-unit-expression_ :=\
       `(` _complex-unit-expression_ `)`\
     __|__ [_id_]\
-    __|__ _complex-unit-expression_ [_superscript_integer_literal_]\
-    __|__ _complex-unit-expression_ `**` [_integer_literal_]\
+    __|__ _complex-unit-expression_ [_superscript-integer-literal_]\
+    __|__ _complex-unit-expression_ `**` [_integer-literal_]\
     __|__ _complex-unit-expression_ `/` _complex-unit-expression_\
     __|__ _complex-unit-expression_ `*`__?__ _complex-unit-expression_\
-    __|__ [_float_literal_] [_superscript_integer_literal_]__?__ `*`__?__ _complex-unit-expression_
+    __|__ [_float-literal_] [_superscript-integer-literal_]__?__ `*`__?__ _complex-unit-expression_
 
 _variable-definition_ :=\
       [_fqname_] [_type-specifier_]__?__ `=` _initializer_\
     __|__ [_fqname_] [_type-specifier_]__?__ `<-` _initializer_\
-    __|__ [_fqname_] [_type-specifier_]__?__ `=` `global` `(` [_argument_declaration_list_](syntax/argument_declaration_list.md) `)` _initializer_\
-    __|__ [_fqname_] [_type-specifier_]__?__ `<-` `global` `(` [_argument_declaration_list_](syntax/argument_declaration_list.md) `)` _initializer_\
-    __|__ [_fqname_] [_type-specifier_]__?__ `=` [_type-expression_] __(__ `,` _index-expression_ __)?__\
-    __|__ [_fqname_] [_type-specifier_]__?__ `<-` [_type-expression_] __(__ `,` _index-expression_ __)?__
+    __|__ [_fqname_] [_type-specifier_]__?__ `=` `global` `(` [_argument-declaration-list_](syntax/argument_declaration_list.md) `)` _initializer_\
+    __|__ [_fqname_] [_type-specifier_]__?__ `<-` `global` `(` [_argument-declaration-list_](syntax/argument_declaration_list.md) `)` _initializer_\
+    __|__ [_fqname_] [_type-specifier_]__?__ `=` [_expression_] __(__ `,` _index-expression_ __)?__\
+    __|__ [_fqname_] [_type-specifier_]__?__ `<-` [_expression_] __(__ `,` _index-expression_ __)?__
 
 
 _initializer_ :=\
       [_expression_]\
-    __|__ `unintialized`\
+    __|__ `uninitialized`\
     __|__ `extern`\
     __|__ `default`
 
@@ -412,36 +442,31 @@ _yield-statement_ := `yield` [_expression_]__?__ `;`
 [_argument-list_]: syntax/argument_list.md
 [_attribute_]: syntax/attribute.md
 [_await-operator_]: syntax/await_operator.md
-[_binding-operator_]: syntax/binding_operator.md
+[_binding-expression_]: syntax/binding_expression.md
+[_binding-type-selector-expression_]: syntax/binding_type_selector_expression.md
 [_break-statement_]: syntax/break_statement.md
-[_break_]: syntax/break_statement.md
-[_build-guard-expression_]: syntax/build_guard.md
 [_build-guard_]: syntax/build_guard.md
-[_build-quard_]: syntax/build_guard.md
 [_call-operator_]: syntax/call_operator.md
 [_catch-clauses_]: syntax/catch_clauses.md
 [_catch-operator_]: syntax/catch_operator.md
 [_code-block_]: syntax/code_block.md
 [_condition-expression_]: syntax/condition_expression.md
-[_condition_expression_]: syntax/condition_expression.md
 [_continue-statement_]: syntax/continue_statement.md
-[_continue_]: syntax/continue_statement.md
+[_conversion-expression_]: syntax/conversion_expression.md
 [_do-clause_]: syntax/do_clause.md
 [_documentation_]: syntax/documentation.md
 [_effect-list_]: syntax/effect_list.md
 [_empty-operator_]: syntax/empty_operator.md
-[_enum_]: enum.md
 [_error-list_]: syntax/error_list.md
 [_expression_]: syntax/expression.md
 [_file-statement-list_]: syntax/statement_list.md
 [_file_]: syntax/file.md
 [_float-literal_]: syntax/float_literal.md
-[_flow_name_]: syntax/id.md
+[_flow-name_]: syntax/flow_name.md
 [_fqname_]: syntax/fqname.md
+[_function-definition_]: syntax/function_definition.md
 [_function-return-type_]: syntax/function_return_type.md
-[_function_definition_]: syntax/function_definition.md
 [_goto-statement_]: syntax/goto_statement.md
-[_goto_]: syntax/goto_statement.md
 [_id_]: syntax/id.md
 [_if-control-expression_]: syntax/if_control_expression.md
 [_import-git_]: syntax/import_git.md
@@ -450,13 +475,12 @@ _yield-statement_ := `yield` [_expression_]__?__ `;`
 [_import-zip_]: syntax/import_zip.md
 [_index-operator_]: syntax/index_operator.md
 [_init-expression_]: syntax/init_expression.md
-[_init_expression_]: syntax/init_expression.md
 [_integer-literal_]: syntax/integer_literal.md
-[_integer_literal_]: syntax/integer_literal.md
-[_iterative-for-control-expression_]: syntax/iterative_for_control_expression.md
+[_iterator-for-control-expression_]: syntax/iterator_for_control_expression.md
 [_label_]: syntax/label.md
 [_left-expression_]: syntax/left_expression.md
 [_library-declaration_]: syntax/library_declaration.md
+[_logical-operator_]: syntax/logical_operator.md
 [_member-access_]: syntax/member_access.md
 [_module-declaration_]: syntax/module_declaration.md
 [_namespace-statement_]: syntax/namespace_statement.md
@@ -470,28 +494,26 @@ _yield-statement_ := `yield` [_expression_]__?__ `;`
 [_relative-fqname_]: syntax/relative_fqname.md
 [_return-statement_]: syntax/return_statement.md
 [_shortcut-operator_]: syntax/shortcut_operator.md
+[_signal-statement_]: syntax/signal_statement.md
 [_statement-list_]: syntax/statement_list.md
 [_statement_]: syntax/statement.md
 [_string-literal_]: syntax/string_literal.md
-[_superscript-literal_]: syntax/superscript_integer_literal.md
-[_superscript_integer_literal_]: syntax/superscript_integer_literal.md
+[_superscript-integer-literal_]: syntax/superscript_integer_literal.md
 [_switch-control-expression_]: syntax/switch_control_expression.md
 [_syntax-directive_]: syntax/syntax_directive.md
 [_throw-statement_]: syntax/throw_statement.md
-[_try-operator_]: syntax/try_operator.md
+[_try-control-expression_]: syntax/try_control_expression.md
+[_try-expression_]: syntax/try_expression.md
 [_tuple-literal_]: syntax/tuple_literal.md
 [_type-definition_]: syntax/type_definition.md
-[_type-expression_]: syntax/type_expression.md
 [_type-list_]: syntax/type_list.md
 [_type-member-access_]: syntax/type_member_access.md
 [_type-operator_]: syntax/type_operator.md
 [_type-specifier_]: syntax/type_specifier.md
 [_type-tuple-literal_]: syntax/type_tuple_literal.md
-[_type_definition_]: syntax/type_definition.md
 [_underlying_]: syntax/underlying.md
 [_unit-expression_]: syntax/unit_expression.md
 [_variable-definition_]: syntax/variable_definition.md
-[_variable_definition_]: syntax/variable_definition.md
 [_version-literal_]: syntax/version_literal.md
 [_while-control-expression_]: syntax/while_control_expression.md
 [_yield-statement_]: syntax/yield_statement.md

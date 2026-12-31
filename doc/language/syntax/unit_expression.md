@@ -1,9 +1,8 @@
 # unit-expression
 
-[_enum_]: ../enum.md
 [_id_]: id.md
-[_superscript_integer_literal_]: superscript_integer_literal.md
-[_integer_literal_]: integer_literal.md
+[_superscript-integer-literal_]: superscript_integer_literal.md
+[_integer-literal_]: integer_literal.md
 [Units and Tags]: ../units_and_tags.md
 
 
@@ -12,16 +11,16 @@
 _unit-expression_ :=\
       `(` _complex-unit-expression_ `)`\
     __|__ [_id_]\
-    __|__ [_id_] [_superscript_integer_literal_]
+    __|__ [_id_] [_superscript-integer-literal_]
 
 _complex-unit-expression_ :=\
       `(` _complex-unit-expression_ `)`\
     __|__ [_id_]\
-    __|__ _complex-unit-expression_ [_superscript_integer_literal_]\
-    __|__ _complex-unit-expression_ `**` [_integer_literal_]\
+    __|__ _complex-unit-expression_ [_superscript-integer-literal_]\
+    __|__ _complex-unit-expression_ `**` [_integer-literal_]\
     __|__ _complex-unit-expression_ `/` _complex-unit-expression_\
     __|__ _complex-unit-expression_ `*`__?__ _complex-unit-expression_\
-    __|__ [_float_literal_] [_superscript_integer_literal_]__?__ `*`__?__ _complex-unit-expression_
+    __|__ [_float-literal_] [_superscript-integer-literal_]__?__ `*`__?__ _complex-unit-expression_
 
 
 ## Semantic
@@ -29,8 +28,7 @@ _complex-unit-expression_ :=\
 For an explanation of the concetps see [Units and Tags].
 
 In the example below you see how a _unit-expression_ can be used together with
-values. The [_id_]s in a _unit-expression_ are from the built-in
-`std.unit` [_enum_].
+values.
 
 The operators `#` and `#~` can be used on values, to add dimensions.
  - `a #U`   : multiply the value `a` with the unit `U`
@@ -72,33 +70,27 @@ Here are some examples how a _unit-expression_ is converted into a list of
 domain-exponent-tuples and the internal scalar value.
 
 ```
-.std.unit = enum u32 {
-    SI
-    @domain(SI, 0) s
-    @domain(SI, 1) m
-    @domain(SI, 2) kg
-    @domain(SI, 3) A
-    @domain(SI, 4) K
-    @domain(SI, 5) mol
-    @domain(SI, 6) cd
-    @unit(0.001 kg) g 
-    @unit(0.001 m) mm
-    @unit(1000.0 m) km
-    @unit(24.5 mm) inch 
-    @unit(3600 s) h
-    @unit(s⁻¹) Hz
-    @unit(kg m s⁻²) N 
-}
+syntax unit prefix k 10³ si;
+syntax unit prefix m 10⁻³ si;
 
-.std.unit = enum {
-    screen
-    @domain(screen, 0) px
-}
+syntax unit base s si;
+syntax unit base m si;
+syntax unit base k g si;
+syntax unit base A si;
+syntax unit base K si;
+syntax unit base mol si;
+syntax unit base cd si;
 
-.std.unit = enum {
-    // A tag is a unit, that is its own domain, with a single exponent.
-    @tag my_tag
-}
+syntax unit derived mm (0.001 m);
+syntax unit derived km (1000 m);
+syntax unit derived inch (25.4 mm);
+syntax unit derived h (3600 s);
+syntax unit derived Hz (s⁻¹);
+syntax unit derived N (kg m s⁻²);
+
+syntax unit base px screen;
+
+syntax unit tag my_tag;
 
 distance = 1.0 #mm             // 0.001 SI(0,1,0,0,0,0,0)
 speed = 55 #(km/h)             // 15.2778 SI(-1,1,0,0,0,0,0)

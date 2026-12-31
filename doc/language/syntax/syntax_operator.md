@@ -1,7 +1,7 @@
 # syntax-operator
 
 [_id_]: id.md
-[_integer_literal_]: integer_literal.md
+[_integer-literal_]: integer_literal.md
 [_operator_]: operator.md
 
 
@@ -13,7 +13,7 @@ _syntax-operator_ :=\
 
 _associativity_ := `left` __|__ `right` __|__ `prefix` __|__ `suffix`
 
-precedence := [_integer_literal_]
+_precedence_ := [_integer-literal_]
 
 _keyword_ := [_id_]
 

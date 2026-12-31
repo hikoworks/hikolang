@@ -3,11 +3,11 @@
 [_id_]: id.md
 [_integer-literal_]: integer_literal.md
 [_unit-expression_]: unit_expression.md
-[_superscript-literal_]: superscript_integer_literal.md
+[_superscript-integer-literal_]: superscript_integer_literal.md
 
 ## Syntax
 
-syntax-base :=
+_syntax-unit_ :=
       `syntax` `unit` `space` _unit-domain_ `;`\
     __|__ `syntax` `unit` `base` [_prefix-name_]__?__ _unit-name_ _unit-domain_ `;`\
     __|__ `syntax` `unit` `derived` _unit-name_ [_unit-expression_] *unit-domain*__?__ `;`\
@@ -20,7 +20,7 @@ _unit-name_ := [_id_]
 
 _prefix-name_ := [_id_]
 
-_prefix-value_ := [_integer-literal_] [_superscript-literal_]__?__
+_prefix-value_ := [_integer-literal_] [_superscript-integer-literal_]__?__
 
 
 ## Semantics

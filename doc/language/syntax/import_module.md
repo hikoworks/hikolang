@@ -1,12 +1,12 @@
 # import-module
 
-[_build-quard_]: build_guard.md
+[_build-guard_]: build_guard.md
 [_relative-fqname_]: relative_fqname.md
 
 
 ## Syntax
 
-_import-module_ := `import` [_relative-fqname_] [_build-quard_]__?__ `;`
+_import-module_ := `import` [_relative-fqname_] [_build-guard_]__?__ `;`
 
 
 ## Semantics
@@ -27,6 +27,6 @@ current repository.
 
 ### Build guard (optional)
 
-The optional [_guard_expression_](build_guard.md) is evaluated during the
+The optional [_build-guard_](build_guard.md) is evaluated during the
 prologue-scan phase of compilation, this checks if the `import` statment
 should be processed or ignored.

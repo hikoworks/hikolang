@@ -5,7 +5,7 @@
 
 ## Syntax
 
-syntax-effect := `syntax` `effect` [_id_] __(__ `implies` `(` [_effect-list_] `)` __)?__ `;`
+_syntax-effect_ := `syntax` `effect` [_id_] __(__ `implies` `(` [_effect-list_] `)` __)?__ `;`
 
 ## Semantics
 

@@ -5,14 +5,14 @@
 [_code-block_]: code_block.md
 [_condition-expression_]: condition_expression.md
 [_do-clause_]: do_clause.md
-[_init_expression_]: init_expression.md
+[_init-expression_]: init_expression.md
 
 
 ## Syntax
 
 _if-control-expression_ :=\
     [_do-clause_]__?__\
-    `if` `(` [_init_expression_]__?__ [_condition-expression_] `)` [_attribute_]__*__ [_code-block_]\
+    `if` `(` [_init-expression_]__?__ [_condition-expression_] `)` [_attribute_]__*__ [_code-block_]\
     [_alternate-clauses_]
 
 

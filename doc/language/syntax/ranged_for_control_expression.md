@@ -9,7 +9,7 @@
 
 ## Syntax
 
-_ranged-for-loop-control-expression_ :=\
+_ranged-for-control-expression_ :=\
     [_do-clause_]__?__\
     `for` `(` [_left-expression_] `in` [_expression_] `)`\
         __(__ [_attribute_]__*__ [_code-block_] __)?__ \

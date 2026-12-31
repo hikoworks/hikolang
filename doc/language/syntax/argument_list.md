@@ -5,7 +5,7 @@
 
 ## Syntax
 
-_argument-list := _argument_ __(__ `,` _argument_ __)*__
+_argument-list_ := _argument_ __(__ `,` _argument_ __)*__
 
 _argument_ :=\
       [_expression_]\

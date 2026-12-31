@@ -1,8 +1,8 @@
-# try-operator
+# try-expression
 
 ## Syntax
 
-`try` [_expression_](expression.md)
+_try-expression_ := `try` [_expression_](expression.md)
 
 
 ## Semantics

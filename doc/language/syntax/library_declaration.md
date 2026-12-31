@@ -12,8 +12,8 @@ _library-declaration_ := `library` [_string-literal_] [_version-literal_] [_buil
 ## Semantics
 
 The `library` declaration tells the compiler to create an library file. The
-name of the library is based on the [_string_literal_](string_literal.md)
-and [_version_literal_](version_literal.md), the compiler will
+name of the library is based on the [_string-literal_](string_literal.md)
+and [_version-literal_](version_literal.md), the compiler will
 automatically format the filename with the version number and the correct
 extension needed for a library on the target platform.
 
@@ -26,7 +26,7 @@ The compiler will automatically create:
  - A header file for C/C++ that matches the ABI of the exposed functions and
    variables.
 
-The optional [_guard_expression_](build_guard.md) is evaluated during the
+The optional [_build-guard_](build_guard.md) is evaluated during the
 prologue-scan phase of compilation, this checks if the file should be compiled.
-If no [_guard_expression_](build_guard.md) is specified then the file
-is compiled when all other [_guard_expression_](build_guard.md) fail.
+If no [_build-guard_](build_guard.md) is specified then the file
+is compiled when all other [_build-guard_](build_guard.md) fail.

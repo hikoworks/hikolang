@@ -7,6 +7,7 @@
 [_goto-statement_]: goto_statement.md
 [_namespace-statement_]: namespace_statement.md
 [_throw-statement_]: throw_statement.md
+[_signal-statement_]: signal_statement.md
 
 
 ## Syntax
@@ -14,6 +15,7 @@
 _statement_ :=\
       [_expression_](expression.md) `;`\
     __|__ [_return-statement_]\
+    __|__ [_signal-statement_]\
     __|__ [_yield-statement_]\
     __|__ [_break-statement_] \
     __|__ [_continue-statement_]\

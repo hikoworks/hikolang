@@ -1,11 +1,11 @@
 # import-git
 
 [_string-literal_]: string_literal.md
-[_build-quard_]: build_guard.md
+[_build-guard_]: build_guard.md
 
 ## Syntax
 
-_import-git_ := `import` `git` _git-url_ *git-rev*__?__ [_build-quard_]__?__ `;`
+_import-git_ := `import` `git` _git-url_ __(__ _git-rev_ __)?__ [_build-guard_]__?__ `;`
 
 _git-url_ := [_string-literal_]
 
@@ -18,8 +18,8 @@ Clone a git repository into `.hkdeps/<name>-<hash>/` of the host-repository.
 Modules located in the git repository can then be imported into any module
 in the current repository.
 
-The first _string_literal_ is the URL of the git repository, and the second
-_string_literal_ is the [git-rev](https://git-scm.com/docs/git-rev-parse.html)
+The first _string-literal_ is the URL of the git repository, and the second
+_string-literal_ is the [git-rev](https://git-scm.com/docs/git-rev-parse.html)
 to checkout.
 
 When the `.hkdeps/<name>-<hash>/` directory for a repository does not yet
@@ -52,7 +52,7 @@ clean these files even if the repository has not been updated.
 
 ### Build guard (optional)
 
-The optional [_guard_expression_](build_guard.md) is evaluated during the
+The optional [_build-guard_](build_guard.md) is evaluated during the
 prologue-scan phase of compilation, this checks if the `import` statment
 should be processed or ignored.
 

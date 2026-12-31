@@ -1,8 +1,12 @@
 # type-member-access
 
+[_expression_]: expression.md
+[_id_]: id.md
+
+
 ## Syntax
 
-_type-member-access_ := [_type-expression_] `::` [_id_]
+_type-member-access_ := [_expression_] `::` [_id_]
 
-[_type-expression_]: type_expression.md
-[_id_]: id.md
+## Semantics
+

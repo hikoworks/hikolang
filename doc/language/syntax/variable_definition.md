@@ -8,7 +8,7 @@
 [_code-block_]: code_block.md
 [_condition-expression_]: condition_expression.md
 [_type-specifier_]: type_specifier.md
-[_type-expression_]: type_expression.md
+[_expression_]: expression.md
 [_type-definition_]: type_definition.md
 
 ## Syntax
@@ -16,15 +16,15 @@
 _variable-definition_ :=\
       [_fqname_] [_type-specifier_]__?__ `=` _initializer_\
     __|__ [_fqname_] [_type-specifier_]__?__ `<-` _initializer_\
-    __|__ [_fqname_] [_type-specifier_]__?__ `=` `global` `(` [_argument_declaration_list_](argument_declaration_list.md) `)` _initializer_\
-    __|__ [_fqname_] [_type-specifier_]__?__ `<-` `global` `(` [_argument_declaration_list_](argument_declaration_list.md) `)` _initializer_\
-    __|__ [_fqname_] [_type-specifier_]__?__ `=` [_type-expression_] __(__ `,` _index-expression_ __)?__\
-    __|__ [_fqname_] [_type-specifier_]__?__ `<-` [_type-expression_] __(__ `,` _index-expression_ __)?__
+    __|__ [_fqname_] [_type-specifier_]__?__ `=` `global` `(` [_argument-declaration-list_](argument_declaration_list.md) `)` _initializer_\
+    __|__ [_fqname_] [_type-specifier_]__?__ `<-` `global` `(` [_argument-declaration-list_](argument_declaration_list.md) `)` _initializer_\
+    __|__ [_fqname_] [_type-specifier_]__?__ `=` [_expression_] __(__ `,` _index-expression_ __)?__\
+    __|__ [_fqname_] [_type-specifier_]__?__ `<-` [_expression_] __(__ `,` _index-expression_ __)?__
 
 
 _initializer_ :=\
       [_expression_]\
-    __|__ `unintialized`\
+    __|__ `uninitialized`\
     __|__ `extern`\
     __|__ `default`
 
