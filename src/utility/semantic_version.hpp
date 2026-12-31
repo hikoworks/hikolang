@@ -153,7 +153,7 @@ struct std::formatter<hk::semantic_version, CharT> : std::formatter<std::basic_s
     {
         auto minor_str = std::string{"*"};
         if (v.minor != std::numeric_limits<std::size_t>::max()) {
-            minor_str = std::format("{}.", v.minor);
+            minor_str = std::format("{}", v.minor);
         }
 
         auto patch_str = std::string{"*"};

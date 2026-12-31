@@ -11,6 +11,7 @@ public:
 
     code_block_node(char const* first);
 
+    [[nodiscard]] std::string repr_header() const override;
     [[nodiscard]] generator<node *> children() const override;
 };
 

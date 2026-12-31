@@ -29,6 +29,8 @@ public:
     {
     }
 
+    [[nodiscard]] std::string repr_header() const override;
+
     [[nodiscard]] std::optional<datum> evaluate_expression(datum_namespace const& ctx) const override
     {
         assert(lhs != nullptr);

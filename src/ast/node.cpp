@@ -22,6 +22,25 @@ bool node::warning(std::string warning_keyword, std::string message, std::string
     return ctx.warning(first, last, std::move(warning_keyword), std::move(message), std::move(explanation), std::move(debug_information));
 }
 
+std::string node::repr() const
+{
+    auto r = std::string{};
+    append_repr(r, 0);
+    return r;
+}
+
+void node::append_repr(std::string& out, std::size_t depth) const
+{
+    out.append(depth * 2, ' ');
+    out += repr_header();
+    out += '\n';
+
+    for (auto const *child : repr_children()) {
+        assert(child != nullptr);
+        child->append_repr(out, depth + 1);
+    }
+}
+
 bool node::evaluate_build_guard(datum_namespace const& ctx)
 {
     auto failed = false;

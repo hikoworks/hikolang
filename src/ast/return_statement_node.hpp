@@ -10,6 +10,7 @@ public:
 
     return_statement_node(char const* first, char const* last);
 
+    [[nodiscard]] std::string repr_header() const override;
     [[nodiscard]] generator<node *> children() const override;
 };
 

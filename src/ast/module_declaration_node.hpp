@@ -27,6 +27,8 @@ public:
 
     module_declaration_node(char const* first) : top_declaration_node(first) {}
 
+    [[nodiscard]] std::string repr_header() const override;
+
 };
 
 using module_declaration_node_ptr = std::unique_ptr<module_declaration_node>;
