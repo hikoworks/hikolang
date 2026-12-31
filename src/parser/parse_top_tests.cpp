@@ -43,13 +43,6 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(*it == '\0');
         REQUIRE((*result)->repr() == R"(program
   program_declaration "return42"
-  function_definition .__mod_add__(a: __i32, b: __i32) -> __i32
-    code_block
-      return_statement
-        call_expression ()
-          identifier_expression __builtin_mod_add__
-          identifier_expression a
-          identifier_expression b
   function_definition .main()
     code_block
       return_statement

@@ -1,16 +1,23 @@
 
+// The program declaration will cause the compiler to create an executable.
+//  - `return42.exe` on Windows,
+//  - `return42` on macOS and Linux with the executable bits set.
 program "return42";
 
+// The following line defines a custom operator for modular addition. For the
+// building __i32 llvm-integer operands the compiler will create a builtin
+// function for modular addition with the specified name with the signature
+// `(__i32, __i32) -> __i32`.
 syntax operator left 5000 &+ __mod_add__;
 
-fn __mod_add__(a : __i32, b : __i32) -> __i32
-{
-    return __builtin_mod_add__(a, b);
-}
-
+// The main function return type is inferred from the return statement.
+// In this case, the return type will be inferred as __i32, which is
+// compatible with a C language's `main()` function. This function will be
+// compiled into the executable specified by the program declaration.
 fn main()
 {
-    // Return a i32 llvm-integer with the value 42.
-    // See native_numbers.md
+    // Modular addition of two __i32 llvm-integers.
+    // These are special __i32 llvm-integer literals, which the compiler will
+    // create the corresponding __i32 llvm-integer values.
     return __i32_40 &+ __i32_2;
 }
