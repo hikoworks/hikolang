@@ -31,7 +31,8 @@ find_package(LLVM CONFIG REQUIRED)
 message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
 message(STATUS "Using LLVMConfig.cmake in: ${LLVM_DIR}")
 # Optionally, for LLVM dynamic libraries
-llvm_map_components_to_libnames(llvm_libs core support)
+llvm_map_components_to_libnames(llvm_libs core support target targetparser mc nativecodegen)
+separate_arguments(llvm_definitions NATIVE_COMMAND "${LLVM_DEFINITIONS}")
 
 
 find_package(ICU REQUIRED COMPONENTS i18n uc data)
@@ -226,7 +227,11 @@ add_executable(hkc)
 add_dependencies(hkc generate_ebnf)
 target_sources(hkc PRIVATE
     $<TARGET_OBJECTS:hk_objects>
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/build_program.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/build_program.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/command.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/generate_executable.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/generate_executable.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/hkc.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/options.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/hkc/options.hpp"
@@ -237,8 +242,11 @@ if (${CMAKE_CXX_COMPILER_ID} MATCHES Clang)
 endif()
 
 target_include_directories(hkc PRIVATE "${CMAKE_SOURCE_DIR}/src")
-#target_compile_definitions(hkc PRIVATE ${LLVM_DEFINITIONS})
-#target_link_libraries(hkc PRIVATE ${llvm_libs})
+target_include_directories(hkc SYSTEM PRIVATE ${LLVM_INCLUDE_DIRS})
+target_compile_definitions(hkc PRIVATE ${llvm_definitions})
+# hkc uses the C compiler to link the programs that it generates.
+target_compile_definitions(hkc PRIVATE "HK_LINKER=\"${CMAKE_C_COMPILER}\"")
+target_link_libraries(hkc PRIVATE ${llvm_libs})
 target_link_libraries(hkc PRIVATE Microsoft.GSL::GSL)
 target_link_libraries(hkc PRIVATE ICU::i18n)
 target_link_libraries(hkc PRIVATE ICU::uc)
@@ -310,6 +318,12 @@ if(BUILD_TESTING)
     endif()
 
     add_test(NAME hktests COMMAND hktests)
+    add_test(NAME hkc_return42 COMMAND "${CMAKE_COMMAND}"
+        "-DHKC=$<TARGET_FILE:hkc>"
+        "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/test_data/return42"
+        "-DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/test_output/$<CONFIG>/return42"
+        "-DEXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/CMake/RunHkcReturn42Test.cmake")
     add_test(NAME parser_quiet_diagnostics COMMAND hktests
         "--gtest_filter=parse_top.emits_string_diagnostics_without_error_numbers:parse_top.warning_policy_filters_and_promotes_by_keyword:repository.source_reports_parse_errors_at_directive_location:repository.ast_warnings_follow_repository_policy:repository.source_reports_build_guard_errors_without_codes")
     set_tests_properties(parser_quiet_diagnostics PROPERTIES

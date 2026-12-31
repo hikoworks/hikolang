@@ -110,6 +110,12 @@ struct options {
      */
     std::filesystem::path compile_directory = {};
 
+    /** The directory where compiled programs are written.
+     *
+     * Empty when no output directory was specified.
+     */
+    std::filesystem::path output_directory = {};
+
     options();
 
     /** Parse command line options for the Hikolang compiler.
