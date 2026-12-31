@@ -106,6 +106,9 @@ Checks:
   # Sometimes nested if statements are more readable
   - '-readability-redundant-nested-if'
 
+  # Yes this happens.
+  - '-performance-no-automatic-move'
+
   # Suppress false positives in MSVC's standard library.
   - '-clang-analyzer-optin.core.EnumCastOutOfRange'
 
