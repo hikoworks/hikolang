@@ -9,7 +9,8 @@ namespace hk {
 {
     auto const first = ctx.begin(it[0]);
 
-    if (not ctx.matches(*it, "module")) {
+    auto const is_package = ctx.matches(*it, "package");
+    if (not is_package and not ctx.matches(*it, "module")) {
         return {};
     }
     ++it;
@@ -29,6 +30,8 @@ namespace hk {
         r->version = *version;
     } else if (version.has_failure()) {
         return parse_failure;
+    } else if (is_package) {
+        return ctx.error(first, ctx.end(*it), "Missing package version.", "Add a version to the package declaration.");
     }
 
     if (auto optional_build_guard = parse_build_guard(it, ctx)) {

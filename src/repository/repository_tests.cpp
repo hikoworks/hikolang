@@ -127,16 +127,126 @@ TEST_CASE(recursive_repository_scan)
     //REQUIRE(repository.anchors().size() == 2);
 }
 
-//TEST_CASE(parse_repository)
-//{
-//    auto source_path = std::filesystem::canonical(test::test_data_path() / "return42");
-//    auto repository_path = hk::scoped_temporary_directory("parse_repository");
-//    std::filesystem::copy(source_path, repository_path);
-//
-//    auto repository = hk::repository{repository_path};
-//    repository.recursive_scan_prologues(hk::repository_flags{});
-//    repository.parse_files();
-//
-//}
+TEST_CASE(parse_repository_in_dependency_order)
+{
+    auto source_path = std::filesystem::canonical(test::test_data_path() / "return42");
+    auto repository_path = hk::scoped_temporary_directory("parse_repository");
+    std::filesystem::copy(source_path, repository_path);
+    auto repository = hk::repository{repository_path};
+    auto modules = hk::module_list{};
+    repository.scan_prologues(hk::datum_namespace{}, modules);
+    modules.deduplicate();
+    auto roots = std::vector<hk::source*>{};
+    for (auto const& source : repository.sources()) {
+        if (source->kind() == hk::source::kind_type::program) {
+            roots.push_back(source.get());
+        }
+    }
+
+    auto order = std::vector<hk::source*>{};
+    REQUIRE(modules.compilation_order(roots, order));
+    REQUIRE(order.size() == 4);
+    REQUIRE(order[0]->module_name() == hk::fqname{".r42.operators"});
+    REQUIRE(order[1]->module_name() == hk::fqname{".r42"});
+    auto operators = hk::operator_table{};
+    for (auto* source : order) {
+        REQUIRE(source->parse(operators).has_value());
+        REQUIRE(source->errors().empty());
+    }
+    REQUIRE(order[2]->top().repr().find("operator_expression \"&+\" __mod_add__") != std::string::npos);
+    REQUIRE(order[3]->top().repr().find("operator_expression \"&+\" __mod_add__") != std::string::npos);
+}
+
+TEST_CASE(compilation_order_reports_missing_and_cyclic_imports)
+{
+    auto directory = hk::scoped_temporary_directory("dependency_errors");
+    {
+        auto file = std::ofstream{directory.path() / "package.hkm"};
+        file << "import p.child; package p 1.0.0;\n";
+    }
+    {
+        auto file = std::ofstream{directory.path() / "child.hkm"};
+        file << "import p; import missing; module p.child;\n";
+    }
+    {
+        auto file = std::ofstream{directory.path() / "main.hkm"};
+        file << "import p; program \"main\";\n";
+    }
+    auto repository = hk::repository{directory};
+    auto modules = hk::module_list{};
+    repository.scan_prologues(hk::datum_namespace{}, modules);
+    modules.deduplicate();
+    auto roots = std::vector<hk::source*>{};
+    for (auto const& source : repository.sources()) {
+        if (source->kind() == hk::source::kind_type::program) {
+            roots.push_back(source.get());
+        }
+    }
+
+    auto order = std::vector<hk::source*>{};
+    REQUIRE(not modules.compilation_order(roots, order));
+    auto* child = modules.find(hk::fqname{".p.child"});
+    REQUIRE(child != nullptr);
+    REQUIRE(child->errors().size() == 2);
+}
+
+TEST_CASE(compilation_order_selects_package_version_and_alphabetical_ready_modules)
+{
+    auto directory = hk::scoped_temporary_directory("dependency_order");
+    auto first_path = directory.path() / "first";
+    auto second_path = directory.path() / "second";
+    std::filesystem::create_directories(first_path);
+    std::filesystem::create_directories(second_path);
+    {
+        auto file = std::ofstream{first_path / "package.hkm"};
+        file << "package p 1.0.0;\n";
+    }
+    {
+        auto file = std::ofstream{first_path / "old.hkm"};
+        file << "module p.old;\n";
+    }
+    {
+        auto file = std::ofstream{first_path / "main.hkm"};
+        file << "import p; program \"main\";\n";
+    }
+    {
+        auto file = std::ofstream{second_path / "package.hkm"};
+        file << "package p 2.0.0;\n";
+    }
+    {
+        auto file = std::ofstream{second_path / "a.hkm"};
+        file << "import p.z; module p.a;\n";
+    }
+    {
+        auto file = std::ofstream{second_path / "b.hkm"};
+        file << "module p.b;\n";
+    }
+    {
+        auto file = std::ofstream{second_path / "z.hkm"};
+        file << "module p.z;\n";
+    }
+    auto first = hk::repository{first_path};
+    auto second = hk::repository{second_path};
+    auto modules = hk::module_list{};
+    first.scan_prologues(hk::datum_namespace{}, modules);
+    second.scan_prologues(hk::datum_namespace{}, modules);
+    modules.deduplicate();
+    auto roots = std::vector<hk::source*>{};
+    for (auto const& source : first.sources()) {
+        if (source->kind() == hk::source::kind_type::program) {
+            roots.push_back(source.get());
+        }
+    }
+
+    auto order = std::vector<hk::source*>{};
+    REQUIRE(modules.compilation_order(roots, order));
+    REQUIRE(order.size() == 5);
+    REQUIRE(order[0]->module_name() == hk::fqname{".p"});
+    REQUIRE(order[1]->module_name() == hk::fqname{".p.b"});
+    REQUIRE(order[2]->module_name() == hk::fqname{".p.z"});
+    REQUIRE(order[3]->module_name() == hk::fqname{".p.a"});
+    REQUIRE(&order[0]->repository() == &second);
+    REQUIRE(modules.find(hk::fqname{".p.old"}) == nullptr);
+}
 
 };

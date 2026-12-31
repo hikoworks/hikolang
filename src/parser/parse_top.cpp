@@ -20,6 +20,33 @@ namespace hk {
         return parse_failure;
     }
     auto const first = ctx.begin(*it);
+    auto remote_repositories = std::vector<ast::import_repository_declaration_node_ptr>{};
+    auto module_imports = std::vector<ast::import_module_declaration_node_ptr>{};
+    auto parse_imports = [&]() -> bool {
+        while (ctx.matches(*it, "import")) {
+            if (not ctx.check_statement_tokens(it)) {
+                return false;
+            }
+            auto const import_first = ctx.begin(*it);
+            if (auto remote = parse_import_repository_declaration(it, ctx)) {
+                remote_repositories.push_back(std::move(remote).value());
+            } else if (remote.has_failure()) {
+                return false;
+            } else if (auto module = parse_import_module_declaration(it, ctx)) {
+                module_imports.push_back(std::move(module).value());
+            } else if (module.has_failure()) {
+                return false;
+            } else {
+                ctx.error(import_first, ctx.end(*it), "Invalid prologue statement.", "Check the syntax of the import declaration.");
+                return false;
+            }
+        }
+        return true;
+    };
+    if (not parse_imports()) {
+        return parse_failure;
+    }
+
     auto r = std::unique_ptr<ast::top_node>{};
     if (auto module_node = parse_module_declaration(it, ctx)) {
         auto r_ = std::make_unique<ast::module_node>(first, std::move(module_node).value());
@@ -47,32 +74,11 @@ namespace hk {
             "Start the file with a module, program, or library declaration.");
     }
 
-    while (ctx.matches(*it, "import")) {
-        if (not ctx.check_statement_tokens(it)) {
-            return parse_failure;
-        }
-        auto const first = ctx.begin(*it);
-
-        // parse_import_repository_declaration() must be executed before
-        // parse_import_module_declaration() so that it can handle modules
-        // that start with `zip` or `git`.
-        if (auto remote_repository = parse_import_repository_declaration(it, ctx)) {
-            r->remote_repositories.push_back(std::move(remote_repository).value());
-
-        } else if (remote_repository.has_failure()) {
-            return parse_failure;
-
-        } else if (auto import_module = parse_import_module_declaration(it, ctx)) {
-            r->module_imports.push_back(std::move(import_module).value());
-
-        } else if (import_module.has_failure()) {
-            return parse_failure;
-
-        } else {
-            return ctx.error(first, ctx.end(*it), "Invalid prologue statement.",
-                "Check the syntax of the import declaration.");
-        }
+    if (not parse_imports()) {
+        return parse_failure;
     }
+    r->remote_repositories = std::move(remote_repositories);
+    r->module_imports = std::move(module_imports);
 
     if (ctx.has_errors()) {
         return parse_failure;

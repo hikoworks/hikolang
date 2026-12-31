@@ -1,0 +1,8 @@
+
+module r42.operators;
+
+// The following line defines a custom operator for modular addition. For the
+// building __i32 llvm-integer operands the compiler will create a builtin
+// function for modular addition with the specified name with the signature
+// `(__i32, __i32) -> __i32`.
+syntax operator left 5000 &+ __mod_add__;

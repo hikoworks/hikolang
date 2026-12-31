@@ -10,8 +10,8 @@ operator_table::operator_table() = default;
 
 bool operator_table::add(std::string_view symbol, size_t precedence, kind_type kind, associativity_type associativity, std::string function)
 {
-    if (find(symbol, kind)) {
-        return false;
+    if (auto existing = find(symbol, kind)) {
+        return existing->precedence == precedence and existing->associativity == associativity and existing->function == function;
     }
     _v.push_back({std::string(symbol), precedence, kind, associativity, std::move(function)});
     return true;

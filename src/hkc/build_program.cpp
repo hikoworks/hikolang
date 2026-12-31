@@ -3,10 +3,7 @@
 #include "generate_executable.hpp"
 #include "ast/program_declaration_node.hpp"
 #include "ast/top_node.hpp"
-#include "parser/parse_context.hpp"
-#include "parser/parse_top.hpp"
 #include "repository/repository.hpp"
-#include "tokenizer/tokenizer.hpp"
 #include <algorithm>
 #include <print>
 #include <set>
@@ -38,25 +35,47 @@
         check_errors(*child);
     }
 
-    for (auto const& source : repository.sources()) {
-        if (not hk::to_bool(source->enabled())) {
-            continue;
-        }
+    if (failed) {
+        return 1;
+    }
 
+    auto modules = hk::module_list{};
+    auto roots = std::vector<hk::source*>{};
+    for (auto const& source : repository.sources()) {
+        modules.add(*source);
+        if (hk::to_bool(source->enabled()) and
+            (source->kind() == hk::source::kind_type::program or source->kind() == hk::source::kind_type::library)) {
+            roots.push_back(source.get());
+        }
+    }
+    for (auto const& child : repository.child_repositories()) {
+        for (auto const& source : child->sources()) {
+            modules.add(*source);
+        }
+    }
+    modules.deduplicate();
+    auto order = std::vector<hk::source*>{};
+    if (not modules.compilation_order(roots, order)) {
+        failed = true;
+    }
+    check_errors(repository);
+    for (auto const& child : repository.child_repositories()) {
+        check_errors(*child);
+    }
+    if (failed) {
+        return 1;
+    }
+
+    auto operators = hk::operator_table{};
+    for (auto* source : order) {
+        if (not source->parse(operators)) {
+            failed = true;
+            break;
+        }
         auto const* program = dynamic_cast<hk::ast::program_declaration_node const*>(&source->file_declaration());
         if (program == nullptr) {
             continue;
         }
-
-        auto [tokens, lines] = hk::tokenizer(source->text());
-        auto ctx = hk::parse_context{source->text(), source->path(), lines, source->errors(), o.warnings};
-        ctx.print_diagnostics = true;
-        auto it = tokens.cbegin();
-        if (not hk::parse_top(it, ctx, false) or ctx.has_errors()) {
-            failed = true;
-            continue;
-        }
-
         // The name must not be able to place the executable outside of the output directory.
         auto name = std::filesystem::path{std::u8string{program->filename_stem.begin(), program->filename_stem.end()}};
         if (name.empty() or name != name.filename() or name == "." or name == "..") {
