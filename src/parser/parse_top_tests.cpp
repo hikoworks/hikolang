@@ -28,6 +28,22 @@ TEST_SUITE(parse_top_suite)
         REQUIRE(errors.empty());
     }
 
+    TEST_CASE(recovers_after_invalid_prologue_imports) {
+        auto const text = std::string{R"(import git "one"; import git "two"; module test;)"};
+        auto [tokens, lines] = hk::tokenizer(text);
+        auto errors = hk::error_list{};
+        auto ctx = hk::parse_context{text, "main.hkm", lines, errors};
+        auto it = tokens.cbegin();
+
+        auto result = hk::parse_top(it, ctx, false);
+
+        REQUIRE(result.has_failure());
+        REQUIRE(errors.size() == 2);
+        REQUIRE(errors[0].message() == "Missing Git revision.");
+        REQUIRE(errors[1].message() == "Missing Git revision.");
+        REQUIRE(*it == '\0');
+    }
+
     TEST_CASE(parses_return42_function_into_ast) {
         auto const path = test::test_data_path() / "return42" / "main.hkm";
         auto text = hk::read_file(path);
