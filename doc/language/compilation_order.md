@@ -17,6 +17,7 @@
    does not already exist. Even if there are no dependencies pulled in by the
    project.
 
+
 ## Prologue Scan
 
  - Search all `.hkm` (HiKo module) source files in the current repository.
@@ -101,6 +102,9 @@
    signatures during compilation; added bonus is constant folding of
    expressions. This triggers secondary-elaboration of any dependent functions
    and types.
+ - Short-circuit evaluation is applied where possible, for example in logical
+   AND and OR expressions, but also type conversions which results in a known
+   type. This allows all types to be inferred during compilation.
  - If during the constant evaluation of an expression, it results in the
    `phase_variant` effect, and the expression does not carry the `@fold`
    attribute the compiler will revert the evaluation and treat it as a run-time

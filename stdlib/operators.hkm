@@ -1,0 +1,88 @@
+
+module std.operator
+
+syntax operator prefix 0 . __builtin_namespace_up__;
+
+syntax operator suffix 1000 ++ __post_increment__;
+syntax operator suffix 1000 -- __post_decrement__;
+syntax operator suffix 1000 () __builtin_call__;
+syntax operator suffix 1000 [] __builtin_index__;
+syntax operator left 1000 . __builtin_member_access__;
+syntax operator left 1000 :: __builtin_type_member_access__;
+
+syntax operator prefix 2000 @ __builtin_add_modifier__;
+syntax operator prefix 2000 [[ __builtin_add_attribute__;
+syntax operator prefix 2000 ++ __increment__;
+syntax operator prefix 2000 -- __decrement__;
+syntax operator prefix 2000 + __pos__;
+syntax operator prefix 2000 - __neg__;
+syntax operator prefix 2000 ~ __inv__;
+syntax operator prefix 2000 not __not__;
+syntax operator prefix 2000 await __builtin_await__;
+syntax operator prefix 2000 try __builtin_try__;
+syntax operator prefix 2000 & __builtin_ref_bind_op__;
+syntax operator prefix 2000 && __builtin_forward_bind_op__;
+syntax operator prefix 2000 * __builtin_value_bind_op__;
+
+syntax operator left 3000 # __builtin_unit__;
+syntax operator left 3000 #- __builtin_remove_unit__;
+
+syntax operator left 4000 * __mul__;
+syntax operator left 4000 / __div__;
+syntax operator left 4000 % __mod__;
+syntax operator left 4000 &* __mod_mul__;
+syntax operator left 4000 &/ __mod_div__;
+
+syntax operator left 5000 + __add__;
+syntax operator left 5000 - __sub__;
+syntax operator left 5000 &+ __mod_add__;
+syntax operator left 5000 &- __mod_sub__;
+
+syntax operator left 6000 << __sal__;
+syntax operator left 6000 >> __sar__;
+syntax operator left 6000 &>> __slr__;
+
+syntax operator left 7000 ... __closed_interval__;
+syntax operator left 7000 ..< __half_open_interval__;
+
+syntax operator left 8000 <=> __cmp__;
+
+syntax operator left 9000 < __lt__;
+syntax operator left 9000 > __gt__;
+syntax operator left 9000 <= __le__;
+syntax operator left 9000 >= __ge__;
+
+syntax operator left 10000 == __eq__;
+syntax operator left 10000 != __ne__;
+syntax operator left 10000 in __in__;
+
+syntax operator left 11000 & __bit_and__;
+syntax operator left 12000 ^ __bit_xor__;
+syntax operator left 13000 | __bit_or__;
+syntax operator left 14000 and __builtin_and__;
+syntax operator left 15000 or __builtin_or__;
+
+syntax operator right 16000 catch __builtin_catch__;
+syntax operator right 16000 empty __builtin_catch__;
+
+syntax operator left 17000 :~+ __convert_wide__;
+syntax operator left 17000 :~! __convert_truncate__;
+syntax operator left 17000 :~? __convert_narrow__;
+syntax operator left 17000 :+ __builtin_check_wide__;
+syntax operator left 17000 :! __builtin_check_truncate__;
+syntax operator left 17000 :? __builtin_check_narrow__;
+syntax operator left 17000 : __builtin_check__;
+
+syntax operator right 18000 = __builtin_merge__;
+syntax operator right 18000 <- __builtin_assign__;
+syntax operator right 18000 += __inplace_add__;
+syntax operator right 18000 -= __inplace_sub__;
+syntax operator right 18000 *= __inplace_mul__;
+syntax operator right 18000 /= __inplace_div__;
+syntax operator right 18000 %= __inplace_mod__;
+syntax operator right 18000 <<= __inplace_sll__;
+syntax operator right 18000 >>= __inplace_sar__;
+syntax operator right 18000 &>>= __inplace_slr__;
+syntax operator right 18000 &= __inplace_bit_and__;
+syntax operator right 18000 ^= __inplace_bit_xor__;
+syntax operator right 18000 |= __inplace_bit_or__;
