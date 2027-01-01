@@ -46,21 +46,6 @@ and predictable behavior matter: programs that require explicit failure modes,
 efficient representations, and strong compile-time reasoning, without giving
 up the ability to express higher-level abstractions.
 
-Features:
-
- * Fast errors
- * Safe integers
- * Unit system
- * Hidden context arguments
- * Universal call syntax
- * Variant with associated values
- * Effects
- * Contracts and invariants
- * Elaboration phase
- * Compile time reflection
- * Builtin package manager
- * Extendable syntax
-
 
 ## Fast errors
 
