@@ -332,9 +332,12 @@ _syntax-directive_ :=\
       [_syntax-effect_]\
     __|__ [_syntax-operator_]\
     __|__ [_syntax-signal_]\
+    __|__ [_syntax-metatype_]\
     __|__ [_syntax-unit_]
 
 _syntax-effect_ := `syntax` `effect` [_id_] __(__ `implies` `(` [_effect-list_] `)` __)?__ `;`
+
+_syntax-metatype_ := `syntax` `metatype` [_id_] [_fqname_] `;`
 
 _syntax-operator_ :=\
       `syntax` `operator` _associativity_ _precedence_ [_operator_] [_id_] `;`\
@@ -507,6 +510,11 @@ _yield-statement_ := `yield` [_expression_]__?__ `;`
 [_superscript-integer-literal_]: syntax/superscript_integer_literal.md
 [_switch-control-expression_]: syntax/switch_control_expression.md
 [_syntax-directive_]: syntax/syntax_directive.md
+[_syntax-effect_]: syntax/syntax_effect.md
+[_syntax-metatype_]: syntax/syntax_metatype.md
+[_syntax-operator_]: syntax/syntax_operator.md
+[_syntax-signal_]: syntax/syntax_signal.md
+[_syntax-unit_]: syntax/syntax_unit.md
 [_throw-statement_]: syntax/throw_statement.md
 [_try-control-expression_]: syntax/try_control_expression.md
 [_try-expression_]: syntax/try_expression.md

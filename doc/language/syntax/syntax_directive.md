@@ -1,11 +1,18 @@
 # syntax-directive
 
+[_syntax-effect_]: syntax_effect.md
+[_syntax-operator_]: syntax_operator.md
+[_syntax-signal_]: syntax_signal.md
+[_syntax-metatype_]: syntax_metatype.md
+[_syntax-unit_]: syntax_unit.md
+
 ## Syntax
 
 _syntax-directive_ :=\
       [_syntax-effect_]\
     __|__ [_syntax-operator_]\
     __|__ [_syntax-signal_]\
+    __|__ [_syntax-metatype_]\
     __|__ [_syntax-unit_]
 
 
