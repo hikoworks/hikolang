@@ -1,9 +1,9 @@
 
-#include "consume.hpp"
+#include "utility.hpp"
 
 namespace hk {
 
-void consume_rest_of_statement(token_iterator& it)
+void consume_statement_after_error(token_iterator& it)
 {
     while (true) {
         if (*it == '\0') {
